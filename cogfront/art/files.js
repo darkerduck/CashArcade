@@ -66,4 +66,13 @@ globalThis.CogfrontArtFiles = [
     'bg-foundry-mid.png',
     'bg-foundry-ground.png',
     'bg-foundry-front.png',
+    'icon-sword.png',
+    'icon-lancer.png',
+    'icon-musket.png',
+    'icon-shield.png',
+    'icon-mechanic.png',
+    'icon-burst.png',
+    'icon-charge.png',
+    'icon-overdrive.png',
+    'icon-dodge.png',
 ];

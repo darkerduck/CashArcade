@@ -486,12 +486,19 @@
             c.fillStyle = '#100b08cc'; c.fillRect(14, 40, 180, 22); c.fillStyle = '#ffe3c2'; c.font = '700 10px ui-monospace, monospace'; c.fillText('蒸汽列車', 22, 46);
             c.fillStyle = '#3a1a12'; c.fillRect(22, 52, 164, 6); c.fillStyle = '#ffd27a'; c.fillRect(22, 52, 164 * clamp(game.train.hp / game.train.maxHp, 0, 1), 6);
             // Skill dials.
-            const skills = [['K', '衝擊', h.burstCd, game.stats.burst.cooldown], ['L', '突進', h.chargeCd, game.stats.charge.cooldown], ['U', '超載', h.meter >= 100 ? 0 : 1, 1], ['␣', '翻滾', h.dodgeCd, HERO.dodge.cooldown]];
-            skills.forEach(([key, name, cd, max], i) => {
+            const skills = [['K', '衝擊', 'burst', h.burstCd, game.stats.burst.cooldown], ['L', '突進', 'charge', h.chargeCd, game.stats.charge.cooldown], ['U', '超載', 'overdrive', h.meter >= 100 ? 0 : 1, 1], ['␣', '翻滾', 'dodge', h.dodgeCd, HERO.dodge.cooldown]];
+            skills.forEach(([key, name, icon, cd, max], i) => {
                 const x = W - 210 + i * 50, y = H - 40, k = clamp(cd / max, 0, 1);
-                circle(c, x, y, 19, k > 0 ? '#2a1d16' : '#5b3a26', 2.5);
+                const drawn = art()?.drawSprite(c, `icon.${icon}`, 0, x - 18, y - 18, 1, 36 / 96);
+                if (!drawn) circle(c, x, y, 19, k > 0 ? '#2a1d16' : '#5b3a26', 2.5);
                 if (k > 0) { c.fillStyle = '#000000aa'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, 17, -Math.PI / 2, -Math.PI / 2 + k * TAU); c.closePath(); c.fill(); }
-                c.fillStyle = k > 0 ? '#9a8a74' : '#ffe3c2'; c.textAlign = 'center'; c.font = '800 12px ui-monospace, monospace'; c.fillText(key, x, y - 3);
+                c.textAlign = 'center';
+                if (drawn) {
+                    c.fillStyle = '#20170f'; c.fillRect(x - 21, y + 18, 42, 14);
+                    c.fillStyle = '#ffe3c2'; c.font = '700 10px system-ui, sans-serif'; c.fillText(`${key} ${name}`, x, y + 25);
+                    return;
+                }
+                c.fillStyle = k > 0 ? '#9a8a74' : '#ffe3c2'; c.font = '800 12px ui-monospace, monospace'; c.fillText(key, x, y - 3);
                 c.font = '600 8px system-ui, sans-serif'; c.fillText(name, x, y + 9);
             });
             c.fillStyle = '#ffe3c2'; c.font = '700 10px system-ui, sans-serif'; c.textAlign = 'right';

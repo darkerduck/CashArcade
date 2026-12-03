@@ -58,10 +58,19 @@
     });
     for (const [id, action] of [['t-left', 'left'], ['t-right', 'right'], ['t-attack', 'attack'], ['t-burst', 'burst'], ['t-charge', 'charge'], ['t-over', 'overdrive'], ['t-dodge', 'dodge'], ['t-order', 'order']]) input.bind($(id), action);
     const troopButtons = {};
+    function addIcon(button, kind) {
+        const file = globalThis.CogfrontArt?.SLOTS[`icon.${kind}`]?.file;
+        if (!globalThis.CogfrontArtFiles?.includes(file)) return;
+        const image = document.createElement('img');
+        image.src = `./art/${file}`; image.alt = ''; image.className = 'control-icon';
+        button.prepend(image);
+    }
+    for (const [id, kind] of [['t-burst', 'burst'], ['t-charge', 'charge'], ['t-over', 'overdrive'], ['t-dodge', 'dodge']]) addIcon($(id), kind);
     for (const [i, kind] of D.TROOP_ORDER.entries()) {
         const spec = D.TROOPS[kind], b = document.createElement('button');
         b.type = 'button'; b.id = `troop-${kind}`; b.innerHTML = `<b>${spec.short}</b><small>${i + 1} · ${spec.cost} 蒸汽</small><i></i>`;
         b.setAttribute('aria-label', `派出${spec.name}，花費 ${spec.cost} 蒸汽壓`);
+        addIcon(b, kind);
         input.bind(b, `deploy:${kind}`); $('troops').append(b); troopButtons[kind] = b;
     }
 

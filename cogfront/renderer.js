@@ -41,6 +41,7 @@
             this.screen = FX?.createFx({ maxShake: 12, maxParticles: 40 }) ?? null;
             this.camera = 0; this.clock = 0; this.last = 0; this.reduced = false; this.tiles = new Map(); this.ratio = 1;
             this.deaths = []; this.flash = 0;
+            this.attackStarts = new WeakMap();
         }
         get busy() { return Boolean(this.world?.busy || this.screen?.busy || this.deaths.length); }
         timeScale() { return this.screen?.timeScale() ?? 1; }
@@ -309,9 +310,17 @@
             c.beginPath(); c.arc(6, -54, r, Math.min(from, to), Math.max(from, to)); c.stroke();
             c.globalAlpha = .35; c.lineWidth = 18; c.stroke(); c.restore();
         }
+        unitSprite(c, family, unit, y, facing, scale, attackWindow) {
+            const key = `${family}-${unit.kind}`;
+            if (unit.attacking > 0) this.attackStarts.set(unit, unit.anim - (attackWindow - unit.attacking));
+            const elapsed = unit.anim - (this.attackStarts.get(unit) ?? -Infinity);
+            const attack = art()?.SLOTS[`${key}.attack`];
+            const inAttack = attack && elapsed < attack.frames / attack.fps;
+            return art()?.drawSprite(c, `${key}.${inAttack ? 'attack' : 'walk'}`, inAttack ? elapsed : unit.anim, unit.x, y, facing, scale);
+        }
         troop(c, a) {
             const spec = TROOPS[a.kind], y = GROUND + a.y * .6, attacking = a.attacking > 0;
-            if (art()?.drawSprite(c, `troop-${a.kind}.${attacking ? 'attack' : 'walk'}`, attacking ? .22 - a.attacking : a.anim, a.x, y, 1, a.kind === 'shield' ? .78 : .68)) return this.hpBar(c, a, y - 74);
+            if (this.unitSprite(c, 'troop', a, y, 1, a.kind === 'shield' ? .78 : .68, .22)) return this.hpBar(c, a, y - 74);
             c.save(); c.translate(a.x, y); if (a.hurt > 0) c.translate(-2, 0);
             const big = a.kind === 'shield' ? 1.18 : 1, step = Math.sin(a.anim * 11) * .6;
             c.scale(big * 1.4, big * 1.4);
@@ -378,6 +387,7 @@
         debris(c, d) {
             // Fallen machines collapse into spinning gears and bolts.
             const k = d.t / .9, y = GROUND + d.y * .6;
+            if (d.ally && art()?.drawSprite(c, `troop-${d.kind}.down`, d.t, d.x, y, 1, d.kind === 'shield' ? .78 : .68, 1 - k)) return;
             c.save(); c.globalAlpha = 1 - k;
             for (let i = 0; i < 4; i++) {
                 const a = i * 1.7 + 1, x = d.x + Math.cos(a) * k * 40 * (i % 2 ? 1 : -1), yy = y - 20 - Math.sin(k * Math.PI) * (30 + i * 8) + k * 16;

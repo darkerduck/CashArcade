@@ -24,6 +24,7 @@
         c.strokeStyle = color; c.lineWidth = width; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke();
         return [x2, y2];
     }
+    const enemyScale = { drone: .65, saw: .7, brute: .75, walker: .72, beetle: .6 };
     function circle(c, x, y, r, fill, width = 3) { c.beginPath(); c.arc(x, y, r, 0, TAU); shape(c, fill, width); }
     function ellipse(c, x, y, rx, ry, fill, width = 3, rot = 0) { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); shape(c, fill, width); }
     function rect(c, x, y, w, h, fill, width = 3) { c.beginPath(); c.rect(x, y, w, h); shape(c, fill, width); }
@@ -41,6 +42,7 @@
             this.screen = FX?.createFx({ maxShake: 12, maxParticles: 40 }) ?? null;
             this.camera = 0; this.clock = 0; this.last = 0; this.reduced = false; this.tiles = new Map(); this.ratio = 1;
             this.deaths = []; this.flash = 0;
+            this.attackStarts = new WeakMap();
         }
         get busy() { return Boolean(this.world?.busy || this.screen?.busy || this.deaths.length); }
         timeScale() { return this.screen?.timeScale() ?? 1; }
@@ -50,7 +52,9 @@
         consume(events, game) {
             const w = this.world, s = this.screen, y = GROUND - 34;
             for (const e of events) {
+                if (e.type === 'bossDown') this.bossDownAt = this.clock;
                 if (e.type === 'kill' || e.type === 'allyDown') this.deaths.push({ kind: e.kind, x: e.x, y: e.y || 0, t: 0, ally: e.type === 'allyDown' });
+                if (e.type === 'explode' && art()?.ready('enemy-beetle.attack')) this.deaths.push({ kind: 'beetle', x: e.x, y: 0, t: 0, detonated: true });
                 if (!w || !s) continue;
                 switch (e.type) {
                     case 'slash':
@@ -110,8 +114,10 @@
             // Depth-sort everyone by lane offset so the crowd overlaps naturally.
             const actors = [...game.allies.map(a => ['ally', a]), ...game.enemies.map(e => ['enemy', e])];
             if (game.hero.alive) actors.push(['hero', game.hero]);
+            else art()?.drawSprite(c, 'hero.down', HERO.respawn - h.respawn, h.x, GROUND + h.y * .6, h.facing, .78);
             actors.sort((a, b) => (a[1].y || 0) - (b[1].y || 0));
             if (game.boss && game.boss.kind === 'colossus') this.colossus(c, game.boss, game);
+            this.shadows(c, game, cam);
             for (const [type, obj] of actors) { if (obj.x < cam - 120 || obj.x > cam + W + 120) continue; type === 'hero' ? this.hero(c, obj, game) : type === 'ally' ? this.troop(c, obj) : this.enemy(c, obj); }
             if (game.boss && game.boss.kind === 'airship') this.airship(c, game.boss, game);
             for (const d of this.deaths) this.debris(c, d);
@@ -173,7 +179,7 @@
             const haze = c.createLinearGradient(0, GROUND - 160, 0, GROUND); haze.addColorStop(0, z.haze + '00'); haze.addColorStop(1, z.haze + '44'); c.fillStyle = haze; c.fillRect(0, GROUND - 160, W, 160);
         }
         mid(c, z, cam) {
-            if (art()?.drawLayer(c, `bg.${z.key}.mid`, cam, W, H, GROUND - 330, 380)) return;
+            if (art()?.drawLayer(c, `bg.${z.key}.mid`, cam, W, H, GROUND - 330, 380)) { this.veil(c, z); return; }
             this.strip(c, `mid:${z.key}`, 1400, 300, GROUND - 290, .45, cam, tc => {
                 tc.fillStyle = z.mid; tc.strokeStyle = INK; tc.lineWidth = 2;
                 for (let i = 0; i < 6; i++) {
@@ -249,10 +255,16 @@
         // ---------- characters (feet at GROUND + lane offset; procedural joints)
         hero(c, h, game) {
             const y = GROUND + h.y * .6, f = h.facing;
-            const anim = h.swing ? `slash${h.swing.index + 1}` : h.charging > 0 ? 'charge' : h.dodge > 0 ? 'dodge' : h.hurt > .15 ? 'hurt' : h.move ? 'run' : 'idle';
-            const t = h.swing ? h.swing.t : h.anim;
+            const burst = art()?.SLOTS['hero.burst'];
+            const burstTime = game.stats.burst.cooldown - h.burstCd;
+            let anim = h.move ? 'run' : 'idle', t = h.anim;
+            if (h.swing) { anim = `slash${h.swing.index + 1}`; t = h.swing.t; }
+            else if (h.charging > 0) anim = 'charge';
+            else if (h.dodge > 0) { anim = 'dodge'; t = HERO.dodge.time - h.dodge; }
+            else if (h.hurt > 0) { anim = 'hurt'; t = .25 - h.hurt; }
+            else if (burst && burstTime < burst.frames / burst.fps) { anim = 'burst'; t = burstTime; }
             const blink = h.inv > 0 && !this.reduced && Math.sin(this.clock * 40) > .4;
-            if (art()?.drawSprite(c, `hero.${anim}`, t, h.x, y, f, .78, blink ? .55 : 1)) { this.overdriveAura(c, h, y); return; }
+            if (art()?.ready(`hero.${anim}`)) { this.overdriveAura(c, h, y); art().drawSprite(c, `hero.${anim}`, t, h.x, y, f, .78, blink ? .55 : 1); return; }
             c.save(); c.translate(h.x, y); c.scale(f * 1.45, 1.45); if (blink) c.globalAlpha = .55;
             this.overdriveAura(c, { ...h, x: 0 }, 0, true);
             if (h.dodge > 0) { const k = 1 - h.dodge / HERO.dodge.time; c.translate(0, -18); c.rotate(k * TAU); c.translate(0, 18); }
@@ -289,6 +301,23 @@
             c.restore();
             c.restore();
         }
+        // Painted backdrops are as detailed as the units; a zone-tinted veil pushes them back so the
+        // brass crowd on the rails reads first.
+        veil(c, z) {
+            const g = c.createLinearGradient(0, GROUND - 330, 0, GROUND + 10);
+            g.addColorStop(0, z.near + '00'); g.addColorStop(.4, z.near + '66'); g.addColorStop(1, z.near + '99');
+            c.fillStyle = g; c.fillRect(0, GROUND - 330, W, 340);
+        }
+        // Contact shadows anchor every unit to the rails (drawn first so no shadow covers a body).
+        shadows(c, game, cam) {
+            const spot = (x, y, rx, alpha) => { if (x < cam - 160 || x > cam + W + 160) return; c.globalAlpha = alpha; c.beginPath(); c.ellipse(x, GROUND + y * .6 + 2, rx, rx * .22, 0, 0, TAU); c.fill(); };
+            c.save(); c.fillStyle = '#0a0604';
+            const h = game.hero; if (h.alive) spot(h.x, h.y || 0, 34, .5);
+            for (const a of game.allies) spot(a.x, a.y || 0, a.kind === 'shield' ? 24 : 19, .45);
+            for (const e of game.enemies) spot(e.x, e.y || 0, { drone: 14, saw: 18, brute: 32, walker: 30, beetle: 18 }[e.kind] ?? 20, e.kind === 'drone' ? .25 : .45);
+            const b = game.boss; if (b && !b.dead) spot(b.x, 0, b.kind === 'airship' ? 120 : 92, b.kind === 'airship' ? .3 : .5);
+            c.restore();
+        }
         overdriveAura(c, h, y, local = false) {
             if (!(h.overdrive > 0)) return;
             const x = local ? 0 : h.x, pulse = this.reduced ? 1 : 1 + Math.sin(this.clock * 12) * .08;
@@ -302,9 +331,17 @@
             c.beginPath(); c.arc(6, -54, r, Math.min(from, to), Math.max(from, to)); c.stroke();
             c.globalAlpha = .35; c.lineWidth = 18; c.stroke(); c.restore();
         }
+        unitSprite(c, family, unit, y, facing, scale, attackWindow) {
+            const key = `${family}-${unit.kind}`;
+            if (unit.attacking > 0) this.attackStarts.set(unit, unit.anim - (attackWindow - unit.attacking));
+            const elapsed = unit.anim - (this.attackStarts.get(unit) ?? -Infinity);
+            const attack = art()?.SLOTS[`${key}.attack`];
+            const inAttack = attack && elapsed < attack.frames / attack.fps;
+            return art()?.drawSprite(c, `${key}.${inAttack ? 'attack' : 'walk'}`, inAttack ? elapsed : unit.anim, unit.x, y, facing, scale);
+        }
         troop(c, a) {
             const spec = TROOPS[a.kind], y = GROUND + a.y * .6, attacking = a.attacking > 0;
-            if (art()?.drawSprite(c, `troop-${a.kind}.${attacking ? 'attack' : 'walk'}`, attacking ? .22 - a.attacking : a.anim, a.x, y, 1, a.kind === 'shield' ? .78 : .68)) return this.hpBar(c, a, y - 74);
+            if (this.unitSprite(c, 'troop', a, y, 1, a.kind === 'shield' ? .78 : .68, .22)) return this.hpBar(c, a, y - 74);
             c.save(); c.translate(a.x, y); if (a.hurt > 0) c.translate(-2, 0);
             const big = a.kind === 'shield' ? 1.18 : 1, step = Math.sin(a.anim * 11) * .6;
             c.scale(big * 1.4, big * 1.4);
@@ -325,8 +362,7 @@
         }
         enemy(c, e) {
             const spec = ENEMIES[e.kind], y = GROUND + e.y * .6, attacking = e.attacking > 0, flash = e.hurt > 0;
-            const scale = { drone: .65, saw: .7, brute: .75, walker: .72, beetle: .6 }[e.kind];
-            if (art()?.drawSprite(c, `enemy-${e.kind}.${attacking ? 'attack' : 'walk'}`, attacking ? .25 - e.attacking : e.anim, e.x, y, -1, scale)) return this.hpBar(c, e, y - 100);
+            if (this.unitSprite(c, 'enemy', e, y, -1, enemyScale[e.kind], .25)) return this.hpBar(c, e, y - 100);
             c.save(); c.translate(e.x, y); c.scale(-1.4, 1.4);
             if (e.idle) c.globalAlpha = .92;
             const body = flash ? '#ffffff' : FOE.rust, t = this.reduced ? 0 : e.anim;
@@ -371,6 +407,8 @@
         debris(c, d) {
             // Fallen machines collapse into spinning gears and bolts.
             const k = d.t / .9, y = GROUND + d.y * .6;
+            if (d.ally && art()?.drawSprite(c, `troop-${d.kind}.down`, d.t, d.x, y, 1, d.kind === 'shield' ? .78 : .68, 1 - k)) return;
+            if (!d.ally && art()?.drawSprite(c, `enemy-${d.kind}.${d.detonated ? 'attack' : 'down'}`, d.t, d.x, y, -1, enemyScale[d.kind], 1 - k)) return;
             c.save(); c.globalAlpha = 1 - k;
             for (let i = 0; i < 4; i++) {
                 const a = i * 1.7 + 1, x = d.x + Math.cos(a) * k * 40 * (i % 2 ? 1 : -1), yy = y - 20 - Math.sin(k * Math.PI) * (30 + i * 8) + k * 16;
@@ -380,8 +418,9 @@
         }
         colossus(c, b, game) {
             const y = GROUND, slam = game.telegraphs.find(t => t.kind === 'slam'), vent = b.venting > 0 || game.telegraphs.some(t => t.kind === 'vent');
-            const anim = slam ? 'slam' : vent ? 'vent' : 'idle';
-            if (art()?.drawSprite(c, `boss-colossus.${anim}`, slam ? slam.total - slam.time : b.anim, b.x, y, -1, .62)) return;
+            const anim = b.dead ? 'down' : slam ? 'slam' : vent ? 'vent' : 'idle';
+            const elapsed = b.dead ? this.clock - this.bossDownAt : slam ? slam.total - slam.time : b.anim;
+            if (art()?.drawSprite(c, `boss-colossus.${anim}`, elapsed, b.x, y, -1, .62)) return;
             c.save(); c.translate(b.x, y); c.scale(-1, 1); if (b.hurt > 0) c.translate(-3, 0);
             const t = this.reduced ? 0 : b.anim, body = b.hurt > .09 ? '#c98a72' : b.phase === 2 ? '#8a3a24' : FOE.rust;
             rect(c, -48, -90, 34, 90, FOE.iron, 4); rect(c, 14, -90, 34, 90, FOE.iron, 4);
@@ -397,8 +436,10 @@
             this.bossBar(c, b);
         }
         airship(c, b, game) {
-            const y = GROUND, bombing = game.telegraphs.some(t => t.kind === 'bomb');
-            if (art()?.drawSprite(c, `boss-airship.${bombing ? 'bombs' : 'idle'}`, b.anim, b.x, y, -1, .7)) return;
+            const y = GROUND, bomb = game.telegraphs.find(t => t.kind === 'bomb');
+            const anim = b.dead ? 'down' : bomb ? 'bombs' : 'idle';
+            const elapsed = b.dead ? this.clock - this.bossDownAt : bomb ? bomb.total - bomb.time : b.anim;
+            if (art()?.drawSprite(c, `boss-airship.${anim}`, elapsed, b.x, y, -1, .7)) return;
             c.save(); c.translate(b.x, y); c.scale(-1, 1); const t = this.reduced ? 0 : b.anim, bob = Math.sin(t * 1.6) * 6;
             c.translate(0, bob);
             ellipse(c, 0, -330, 200, 74, b.hurt > .09 ? '#9a5a44' : b.phase === 2 ? '#7a2a20' : '#6a3a2a', 4);
@@ -463,12 +504,19 @@
             c.fillStyle = '#100b08cc'; c.fillRect(14, 40, 180, 22); c.fillStyle = '#ffe3c2'; c.font = '700 10px ui-monospace, monospace'; c.fillText('蒸汽列車', 22, 46);
             c.fillStyle = '#3a1a12'; c.fillRect(22, 52, 164, 6); c.fillStyle = '#ffd27a'; c.fillRect(22, 52, 164 * clamp(game.train.hp / game.train.maxHp, 0, 1), 6);
             // Skill dials.
-            const skills = [['K', '衝擊', h.burstCd, game.stats.burst.cooldown], ['L', '突進', h.chargeCd, game.stats.charge.cooldown], ['U', '超載', h.meter >= 100 ? 0 : 1, 1], ['␣', '翻滾', h.dodgeCd, HERO.dodge.cooldown]];
-            skills.forEach(([key, name, cd, max], i) => {
+            const skills = [['K', '衝擊', 'burst', h.burstCd, game.stats.burst.cooldown], ['L', '突進', 'charge', h.chargeCd, game.stats.charge.cooldown], ['U', '超載', 'overdrive', h.meter >= 100 ? 0 : 1, 1], ['␣', '翻滾', 'dodge', h.dodgeCd, HERO.dodge.cooldown]];
+            skills.forEach(([key, name, icon, cd, max], i) => {
                 const x = W - 210 + i * 50, y = H - 40, k = clamp(cd / max, 0, 1);
-                circle(c, x, y, 19, k > 0 ? '#2a1d16' : '#5b3a26', 2.5);
+                const drawn = art()?.drawSprite(c, `icon.${icon}`, 0, x - 18, y - 18, 1, 36 / 96);
+                if (!drawn) circle(c, x, y, 19, k > 0 ? '#2a1d16' : '#5b3a26', 2.5);
                 if (k > 0) { c.fillStyle = '#000000aa'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, 17, -Math.PI / 2, -Math.PI / 2 + k * TAU); c.closePath(); c.fill(); }
-                c.fillStyle = k > 0 ? '#9a8a74' : '#ffe3c2'; c.textAlign = 'center'; c.font = '800 12px ui-monospace, monospace'; c.fillText(key, x, y - 3);
+                c.textAlign = 'center';
+                if (drawn) {
+                    c.fillStyle = '#20170f'; c.fillRect(x - 21, y + 18, 42, 14);
+                    c.fillStyle = '#ffe3c2'; c.font = '700 10px system-ui, sans-serif'; c.fillText(`${key} ${name}`, x, y + 25);
+                    return;
+                }
+                c.fillStyle = k > 0 ? '#9a8a74' : '#ffe3c2'; c.font = '800 12px ui-monospace, monospace'; c.fillText(key, x, y - 3);
                 c.font = '600 8px system-ui, sans-serif'; c.fillText(name, x, y + 9);
             });
             c.fillStyle = '#ffe3c2'; c.font = '700 10px system-ui, sans-serif'; c.textAlign = 'right';

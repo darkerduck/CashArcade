@@ -9,8 +9,7 @@ test('homepage resolves sixteen covers, including the approved text-free Assault
     const covers = [...html.matchAll(/<img\b[^>]*src="(\.\/assets\/covers\/[^"?]+)(?:\?[^"\s]*)?"[^>]*>/g)];
     assert.equal(covers.length, 16);
     for (const [tag, src] of covers) {
-        // Text-free SVG covers: Arena, and COGFRONT until its generated JPEG (docs/COGFRONT_ART_SPEC.md) lands.
-        if (src.endsWith('/arena.svg') || src.endsWith('/cogfront.svg')) {
+        if (src.endsWith('/arena.svg')) {
             const svg = readFileSync(new URL(src, root), 'utf8');
             assert.match(svg, /<svg/); assert.doesNotMatch(svg, /<text[ >]/i);
             continue;

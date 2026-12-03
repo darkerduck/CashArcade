@@ -50,8 +50,61 @@ test('art slots are opt-in: nothing loads without a file list, and listed files 
     class Image { set src(v) { loaded.push(v); } }
     const s = scope({ Image, CogfrontArtFiles: ['hero-idle.png', 'train.png', 'bg-works-far.png'] });
     assert.equal(s.CogfrontArt.load('./art/'), 3); assert.equal(s.CogfrontArt.load('./art/'), 0);
-    assert.deepEqual(loaded.sort(), ['./art/bg-works-far.png', './art/hero-idle.png', './art/train.png']);
+    assert.deepEqual(loaded.sort(), ['./art/bg-works-far.webp', './art/hero-idle.webp', './art/train.webp'], 'the browser fetches the WebP copies');
     const slots = s.CogfrontArt.SLOTS;
     assert.equal(slots['hero.run'].frames, 8); assert.equal(slots['boss-airship.idle'].w, 768);
     assert.ok(Object.keys(slots).length >= 70);
+});
+
+test('a stage loads only shared sprites, its own zone and its own boss, and can release the rest', () => {
+    const live = new Set();
+    class Image { set src(v) { if (v) live.add(v); else live.delete(this.url); this.url = v; } }
+    const names = ['hero-idle.png', 'train.png', 'bg-outskirts-mid.png', 'bg-works-mid.png', 'bg-foundry-sky.jpg', 'boss-colossus-idle.png', 'boss-airship-idle.png'];
+    const s = scope({ Image, CogfrontArtFiles: names }), A = s.CogfrontArt;
+    A.load('./art/', { zone: 'outskirts', boss: null });
+    assert.deepEqual([...live].sort(), ['./art/bg-outskirts-mid.webp', './art/hero-idle.webp', './art/train.webp']);
+    A.load('./art/', { zone: 'works', boss: 'colossus' });
+    assert.ok(live.has('./art/bg-outskirts-mid.webp'), 'preloading keeps the current stage');
+    A.load('./art/', { zone: 'works', boss: 'colossus' }, { release: true });
+    assert.deepEqual([...live].sort(), ['./art/bg-works-mid.webp', './art/boss-colossus-idle.webp', './art/hero-idle.webp', './art/train.webp']);
+    A.load('./art/', { zone: 'foundry', boss: 'airship' }, { release: true });
+    assert.deepEqual([...A.loaded()].filter(k => k.startsWith('bg.') || k.startsWith('boss-')).sort(), ['bg.foundry.sky', 'boss-airship.idle']);
+});
+
+test('generated burst, roll and defeat strips start from their own action clocks', () => {
+    class Image { complete = true; naturalWidth = 1; }
+    const names = ['hero-burst.png', 'hero-dodge.png', 'hero-down.png', 'boss-colossus-down.png'];
+    const web = name => name.replace('.png', '.webp');
+    const s = scope({ Image, CogfrontArtFiles: names });
+    s.CogfrontArt.load();
+    const cv = canvas(), renderer = new s.CogfrontRenderer.Renderer(cv);
+    const game = new s.Cogfront.Game({ stage: 4, seed: 2 });
+    const frames = new Map();
+    cv.getContext().drawImage = (image, x) => frames.set(image.src.split('/').pop(), x);
+    const advance = dt => {
+        game.update(dt);
+        renderer.consume(game.drain(), game);
+        renderer.render(game, { dt });
+    };
+    advance(.1);
+    game.skill('burst');
+    advance(.025);
+    assert.equal(frames.get(web('hero-burst.png')), 0);
+    advance(.08);
+    assert.equal(frames.get(web('hero-burst.png')), 192);
+    game.dodge();
+    advance(.025);
+    assert.equal(frames.get(web('hero-dodge.png')), 0);
+    game.hero.x = game.stageData.bossAt - 450;
+    advance(.05);
+    // Let dodge invulnerability expire before applying the finishing hit.
+    for (let i = 0; i < 5; i++) advance(.1);
+    game.damage(game.hero, 1e6, 0, 'test');
+    advance(.02);
+    assert.equal(frames.get(web('hero-down.png')), 0);
+    game.damage(game.boss, 1e6, 0, 'test');
+    advance(.02);
+    assert.equal(frames.get(web('boss-colossus-down.png')), 0);
+    advance(.15);
+    assert.equal(frames.get(web('boss-colossus-down.png')), 512);
 });

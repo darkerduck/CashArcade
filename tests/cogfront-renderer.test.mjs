@@ -55,3 +55,40 @@ test('art slots are opt-in: nothing loads without a file list, and listed files 
     assert.equal(slots['hero.run'].frames, 8); assert.equal(slots['boss-airship.idle'].w, 768);
     assert.ok(Object.keys(slots).length >= 70);
 });
+
+test('generated burst, roll and defeat strips start from their own action clocks', () => {
+    class Image { complete = true; naturalWidth = 1; }
+    const names = ['hero-burst.png', 'hero-dodge.png', 'hero-down.png', 'boss-colossus-down.png'];
+    const s = scope({ Image, CogfrontArtFiles: names });
+    s.CogfrontArt.load();
+    const cv = canvas(), renderer = new s.CogfrontRenderer.Renderer(cv);
+    const game = new s.Cogfront.Game({ stage: 4, seed: 2 });
+    const frames = new Map();
+    cv.getContext().drawImage = (image, x) => frames.set(image.src.split('/').pop(), x);
+    const advance = dt => {
+        game.update(dt);
+        renderer.consume(game.drain(), game);
+        renderer.render(game, { dt });
+    };
+    advance(.1);
+    game.skill('burst');
+    advance(.025);
+    assert.equal(frames.get('hero-burst.png'), 0);
+    advance(.08);
+    assert.equal(frames.get('hero-burst.png'), 192);
+    game.dodge();
+    advance(.025);
+    assert.equal(frames.get('hero-dodge.png'), 0);
+    game.hero.x = game.stageData.bossAt - 450;
+    advance(.05);
+    // Let dodge invulnerability expire before applying the finishing hit.
+    for (let i = 0; i < 5; i++) advance(.1);
+    game.damage(game.hero, 1e6, 0, 'test');
+    advance(.02);
+    assert.equal(frames.get('hero-down.png'), 0);
+    game.damage(game.boss, 1e6, 0, 'test');
+    advance(.02);
+    assert.equal(frames.get('boss-colossus-down.png'), 0);
+    advance(.15);
+    assert.equal(frames.get('boss-colossus-down.png'), 512);
+});

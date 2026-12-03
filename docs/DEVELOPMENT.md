@@ -160,7 +160,7 @@ globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1 });
 
 關卡格式：`garrisons` 是戰線上待命的駐軍（前線接近 430 px 內啟動），`peaks` 是依時間送出的增援（從畫面右外側進場），`trickle` 是穩定的細流。閘門與頭目受隊長傷害分別只吃 40%、60%，攻城靠士兵。`tests/cogfront-balance.mjs` 的自動駕駛只送出玩家按鍵，用來確認每關可過、首次接敵在 5 秒內、各關用時。
 
-美術 CG 由 [COGFRONT 美術規格](COGFRONT_ART_SPEC.md) 定義（該文件由 `cogfront/art.js` 的槽位產生）。新增圖檔時只需放進 `cogfront/art/` 並列入 `files.js`；`tests/cogfront-art-spec.test.mjs` 會檢查列出的檔案確實存在且是定義過的槽位。封面暫用無文字 SVG `assets/covers/cogfront.svg`，生成 JPEG 後依規格替換。
+美術 CG 由 [COGFRONT 美術規格](COGFRONT_ART_SPEC.md) 定義（該文件由 `cogfront/art.js` 的槽位產生）。新增圖檔時只需放進 `cogfront/art/` 並列入 `files.js`；`tests/cogfront-art-spec.test.mjs` 會檢查列出的檔案確實存在且是定義過的槽位。首頁使用無文字封面 `assets/covers/cogfront.jpg`。可執行 `python3 scripts/check-cogfront-art.py` 驗證完整素材，需要 Pillow 與 Node.js。
 
 ## 路徑、圖像與版本
 

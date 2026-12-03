@@ -52,6 +52,7 @@
         consume(events, game) {
             const w = this.world, s = this.screen, y = GROUND - 34;
             for (const e of events) {
+                if (e.type === 'bossDown') this.bossDownAt = this.clock;
                 if (e.type === 'kill' || e.type === 'allyDown') this.deaths.push({ kind: e.kind, x: e.x, y: e.y || 0, t: 0, ally: e.type === 'allyDown' });
                 if (e.type === 'explode' && art()?.ready('enemy-beetle.attack')) this.deaths.push({ kind: 'beetle', x: e.x, y: 0, t: 0, detonated: true });
                 if (!w || !s) continue;
@@ -399,8 +400,9 @@
         }
         colossus(c, b, game) {
             const y = GROUND, slam = game.telegraphs.find(t => t.kind === 'slam'), vent = b.venting > 0 || game.telegraphs.some(t => t.kind === 'vent');
-            const anim = slam ? 'slam' : vent ? 'vent' : 'idle';
-            if (art()?.drawSprite(c, `boss-colossus.${anim}`, slam ? slam.total - slam.time : b.anim, b.x, y, -1, .62)) return;
+            const anim = b.dead ? 'down' : slam ? 'slam' : vent ? 'vent' : 'idle';
+            const elapsed = b.dead ? this.clock - this.bossDownAt : slam ? slam.total - slam.time : b.anim;
+            if (art()?.drawSprite(c, `boss-colossus.${anim}`, elapsed, b.x, y, -1, .62)) return;
             c.save(); c.translate(b.x, y); c.scale(-1, 1); if (b.hurt > 0) c.translate(-3, 0);
             const t = this.reduced ? 0 : b.anim, body = b.hurt > .09 ? '#c98a72' : b.phase === 2 ? '#8a3a24' : FOE.rust;
             rect(c, -48, -90, 34, 90, FOE.iron, 4); rect(c, 14, -90, 34, 90, FOE.iron, 4);
@@ -416,8 +418,10 @@
             this.bossBar(c, b);
         }
         airship(c, b, game) {
-            const y = GROUND, bombing = game.telegraphs.some(t => t.kind === 'bomb');
-            if (art()?.drawSprite(c, `boss-airship.${bombing ? 'bombs' : 'idle'}`, b.anim, b.x, y, -1, .7)) return;
+            const y = GROUND, bomb = game.telegraphs.find(t => t.kind === 'bomb');
+            const anim = b.dead ? 'down' : bomb ? 'bombs' : 'idle';
+            const elapsed = b.dead ? this.clock - this.bossDownAt : bomb ? bomb.total - bomb.time : b.anim;
+            if (art()?.drawSprite(c, `boss-airship.${anim}`, elapsed, b.x, y, -1, .7)) return;
             c.save(); c.translate(b.x, y); c.scale(-1, 1); const t = this.reduced ? 0 : b.anim, bob = Math.sin(t * 1.6) * 6;
             c.translate(0, bob);
             ellipse(c, 0, -330, 200, 74, b.hurt > .09 ? '#9a5a44' : b.phase === 2 ? '#7a2a20' : '#6a3a2a', 4);

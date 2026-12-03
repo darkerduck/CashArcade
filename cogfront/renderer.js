@@ -24,6 +24,7 @@
         c.strokeStyle = color; c.lineWidth = width; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke();
         return [x2, y2];
     }
+    const enemyScale = { drone: .65, saw: .7, brute: .75, walker: .72, beetle: .6 };
     function circle(c, x, y, r, fill, width = 3) { c.beginPath(); c.arc(x, y, r, 0, TAU); shape(c, fill, width); }
     function ellipse(c, x, y, rx, ry, fill, width = 3, rot = 0) { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); shape(c, fill, width); }
     function rect(c, x, y, w, h, fill, width = 3) { c.beginPath(); c.rect(x, y, w, h); shape(c, fill, width); }
@@ -52,6 +53,7 @@
             const w = this.world, s = this.screen, y = GROUND - 34;
             for (const e of events) {
                 if (e.type === 'kill' || e.type === 'allyDown') this.deaths.push({ kind: e.kind, x: e.x, y: e.y || 0, t: 0, ally: e.type === 'allyDown' });
+                if (e.type === 'explode' && art()?.ready('enemy-beetle.attack')) this.deaths.push({ kind: 'beetle', x: e.x, y: 0, t: 0, detonated: true });
                 if (!w || !s) continue;
                 switch (e.type) {
                     case 'slash':
@@ -341,8 +343,7 @@
         }
         enemy(c, e) {
             const spec = ENEMIES[e.kind], y = GROUND + e.y * .6, attacking = e.attacking > 0, flash = e.hurt > 0;
-            const scale = { drone: .65, saw: .7, brute: .75, walker: .72, beetle: .6 }[e.kind];
-            if (art()?.drawSprite(c, `enemy-${e.kind}.${attacking ? 'attack' : 'walk'}`, attacking ? .25 - e.attacking : e.anim, e.x, y, -1, scale)) return this.hpBar(c, e, y - 100);
+            if (this.unitSprite(c, 'enemy', e, y, -1, enemyScale[e.kind], .25)) return this.hpBar(c, e, y - 100);
             c.save(); c.translate(e.x, y); c.scale(-1.4, 1.4);
             if (e.idle) c.globalAlpha = .92;
             const body = flash ? '#ffffff' : FOE.rust, t = this.reduced ? 0 : e.anim;
@@ -388,6 +389,7 @@
             // Fallen machines collapse into spinning gears and bolts.
             const k = d.t / .9, y = GROUND + d.y * .6;
             if (d.ally && art()?.drawSprite(c, `troop-${d.kind}.down`, d.t, d.x, y, 1, d.kind === 'shield' ? .78 : .68, 1 - k)) return;
+            if (!d.ally && art()?.drawSprite(c, `enemy-${d.kind}.${d.detonated ? 'attack' : 'down'}`, d.t, d.x, y, -1, enemyScale[d.kind], 1 - k)) return;
             c.save(); c.globalAlpha = 1 - k;
             for (let i = 0; i < 4; i++) {
                 const a = i * 1.7 + 1, x = d.x + Math.cos(a) * k * 40 * (i % 2 ? 1 : -1), yy = y - 20 - Math.sin(k * Math.PI) * (30 + i * 8) + k * 16;

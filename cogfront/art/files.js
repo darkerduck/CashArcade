@@ -1,6 +1,16 @@
 // List every generated CG file present in this folder (exact file names from docs/COGFRONT_ART_SPEC.md).
 // Only listed files are loaded; anything not listed keeps the procedural Canvas art.
 globalThis.CogfrontArtFiles = [
+    'hero-idle.png',
+    'hero-run.png',
+    'hero-slash1.png',
+    'hero-slash2.png',
+    'hero-slash3.png',
+    'hero-burst.png',
+    'hero-charge.png',
+    'hero-dodge.png',
+    'hero-hurt.png',
+    'hero-down.png',
     'train.png',
     'gate.png',
     'gate-damaged.png',

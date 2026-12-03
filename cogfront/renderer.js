@@ -110,6 +110,7 @@
             // Depth-sort everyone by lane offset so the crowd overlaps naturally.
             const actors = [...game.allies.map(a => ['ally', a]), ...game.enemies.map(e => ['enemy', e])];
             if (game.hero.alive) actors.push(['hero', game.hero]);
+            else art()?.drawSprite(c, 'hero.down', HERO.respawn - h.respawn, h.x, GROUND + h.y * .6, h.facing, .78);
             actors.sort((a, b) => (a[1].y || 0) - (b[1].y || 0));
             if (game.boss && game.boss.kind === 'colossus') this.colossus(c, game.boss, game);
             for (const [type, obj] of actors) { if (obj.x < cam - 120 || obj.x > cam + W + 120) continue; type === 'hero' ? this.hero(c, obj, game) : type === 'ally' ? this.troop(c, obj) : this.enemy(c, obj); }
@@ -249,8 +250,14 @@
         // ---------- characters (feet at GROUND + lane offset; procedural joints)
         hero(c, h, game) {
             const y = GROUND + h.y * .6, f = h.facing;
-            const anim = h.swing ? `slash${h.swing.index + 1}` : h.charging > 0 ? 'charge' : h.dodge > 0 ? 'dodge' : h.hurt > .15 ? 'hurt' : h.move ? 'run' : 'idle';
-            const t = h.swing ? h.swing.t : h.anim;
+            const burst = art()?.SLOTS['hero.burst'];
+            const burstTime = game.stats.burst.cooldown - h.burstCd;
+            let anim = h.move ? 'run' : 'idle', t = h.anim;
+            if (h.swing) { anim = `slash${h.swing.index + 1}`; t = h.swing.t; }
+            else if (h.charging > 0) anim = 'charge';
+            else if (h.dodge > 0) { anim = 'dodge'; t = HERO.dodge.time - h.dodge; }
+            else if (h.hurt > 0) { anim = 'hurt'; t = .25 - h.hurt; }
+            else if (burst && burstTime < burst.frames / burst.fps) { anim = 'burst'; t = burstTime; }
             const blink = h.inv > 0 && !this.reduced && Math.sin(this.clock * 40) > .4;
             if (art()?.drawSprite(c, `hero.${anim}`, t, h.x, y, f, .78, blink ? .55 : 1)) { this.overdriveAura(c, h, y); return; }
             c.save(); c.translate(h.x, y); c.scale(f * 1.45, 1.45); if (blink) c.globalAlpha = .55;

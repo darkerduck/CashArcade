@@ -117,6 +117,7 @@
             else art()?.drawSprite(c, 'hero.down', HERO.respawn - h.respawn, h.x, GROUND + h.y * .6, h.facing, .78);
             actors.sort((a, b) => (a[1].y || 0) - (b[1].y || 0));
             if (game.boss && game.boss.kind === 'colossus') this.colossus(c, game.boss, game);
+            this.shadows(c, game, cam);
             for (const [type, obj] of actors) { if (obj.x < cam - 120 || obj.x > cam + W + 120) continue; type === 'hero' ? this.hero(c, obj, game) : type === 'ally' ? this.troop(c, obj) : this.enemy(c, obj); }
             if (game.boss && game.boss.kind === 'airship') this.airship(c, game.boss, game);
             for (const d of this.deaths) this.debris(c, d);
@@ -178,7 +179,7 @@
             const haze = c.createLinearGradient(0, GROUND - 160, 0, GROUND); haze.addColorStop(0, z.haze + '00'); haze.addColorStop(1, z.haze + '44'); c.fillStyle = haze; c.fillRect(0, GROUND - 160, W, 160);
         }
         mid(c, z, cam) {
-            if (art()?.drawLayer(c, `bg.${z.key}.mid`, cam, W, H, GROUND - 330, 380)) return;
+            if (art()?.drawLayer(c, `bg.${z.key}.mid`, cam, W, H, GROUND - 330, 380)) { this.veil(c, z); return; }
             this.strip(c, `mid:${z.key}`, 1400, 300, GROUND - 290, .45, cam, tc => {
                 tc.fillStyle = z.mid; tc.strokeStyle = INK; tc.lineWidth = 2;
                 for (let i = 0; i < 6; i++) {
@@ -263,7 +264,7 @@
             else if (h.hurt > 0) { anim = 'hurt'; t = .25 - h.hurt; }
             else if (burst && burstTime < burst.frames / burst.fps) { anim = 'burst'; t = burstTime; }
             const blink = h.inv > 0 && !this.reduced && Math.sin(this.clock * 40) > .4;
-            if (art()?.drawSprite(c, `hero.${anim}`, t, h.x, y, f, .78, blink ? .55 : 1)) { this.overdriveAura(c, h, y); return; }
+            if (art()?.ready(`hero.${anim}`)) { this.overdriveAura(c, h, y); art().drawSprite(c, `hero.${anim}`, t, h.x, y, f, .78, blink ? .55 : 1); return; }
             c.save(); c.translate(h.x, y); c.scale(f * 1.45, 1.45); if (blink) c.globalAlpha = .55;
             this.overdriveAura(c, { ...h, x: 0 }, 0, true);
             if (h.dodge > 0) { const k = 1 - h.dodge / HERO.dodge.time; c.translate(0, -18); c.rotate(k * TAU); c.translate(0, 18); }
@@ -298,6 +299,23 @@
             c.beginPath(); c.moveTo(5, -4); c.lineTo(40, -6); c.lineTo(46, 0); c.lineTo(40, 5); c.lineTo(5, 4); c.closePath(); shape(c, h.overdrive > 0 ? '#ffcf9a' : '#dfe4e6', 2.5);
             c.strokeStyle = h.overdrive > 0 ? '#ff9a3c' : '#8a949b'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(10, 0); c.lineTo(38, 0); c.stroke();
             c.restore();
+            c.restore();
+        }
+        // Painted backdrops are as detailed as the units; a zone-tinted veil pushes them back so the
+        // brass crowd on the rails reads first.
+        veil(c, z) {
+            const g = c.createLinearGradient(0, GROUND - 330, 0, GROUND + 10);
+            g.addColorStop(0, z.near + '00'); g.addColorStop(.4, z.near + '66'); g.addColorStop(1, z.near + '99');
+            c.fillStyle = g; c.fillRect(0, GROUND - 330, W, 340);
+        }
+        // Contact shadows anchor every unit to the rails (drawn first so no shadow covers a body).
+        shadows(c, game, cam) {
+            const spot = (x, y, rx, alpha) => { if (x < cam - 160 || x > cam + W + 160) return; c.globalAlpha = alpha; c.beginPath(); c.ellipse(x, GROUND + y * .6 + 2, rx, rx * .22, 0, 0, TAU); c.fill(); };
+            c.save(); c.fillStyle = '#0a0604';
+            const h = game.hero; if (h.alive) spot(h.x, h.y || 0, 34, .5);
+            for (const a of game.allies) spot(a.x, a.y || 0, a.kind === 'shield' ? 24 : 19, .45);
+            for (const e of game.enemies) spot(e.x, e.y || 0, { drone: 14, saw: 18, brute: 32, walker: 30, beetle: 18 }[e.kind] ?? 20, e.kind === 'drone' ? .25 : .45);
+            const b = game.boss; if (b && !b.dead) spot(b.x, 0, b.kind === 'airship' ? 120 : 92, b.kind === 'airship' ? .3 : .5);
             c.restore();
         }
         overdriveAura(c, h, y, local = false) {

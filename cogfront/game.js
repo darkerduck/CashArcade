@@ -16,9 +16,11 @@
     let sound = silent, music = quiet;
     try { sound = CashArcadeAudio.create({ storageKey: 'casharcade-cogfront-sound-muted', toggleButton: $('sound-toggle'), outputLevel: .6, musicMix: true }); } catch { /* Sound is optional. */ }
     try { music = CashArcadeMusic.create({ score: CogfrontScore, storagePrefix: 'casharcade-cogfront-music', toggleButton: $('music-toggle'), volumeInput: $('music-volume'), volumeLabel: $('music-volume-value'), trackLabel: $('music-track'), audioOutput: sound.musicOutput, initialLevel: save.unlocked }); } catch { /* Music is optional. */ }
-    globalThis.CogfrontArt?.load('./art/');
+    // Art is fetched per stage: shared sprites plus that stage's zone and boss (see art.js).
+    const artFor = (stage, release = false) => { const s = D.STAGES[stage - 1]; if (s) globalThis.CogfrontArt?.load('./art/', { zone: globalThis.CogfrontArt.ZONES[s.zoneIndex], boss: s.boss || null }, { release }); };
     const renderer = new CogfrontRenderer.Renderer($('game-canvas'));
     let selected = save.unlocked, game = new Game({ stage: selected, seed: seed(), upgrades: save.upgrades, unlocked: save.unlocked });
+    artFor(selected);
     let mode = 'menu', previous = 0, ending = 0, uiTimer = 0;
     function seed() { return (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 || 1; }
     const reduced = () => save.reducedMotion || Boolean(motionQuery?.matches);
@@ -62,7 +64,7 @@
         const file = globalThis.CogfrontArt?.SLOTS[`icon.${kind}`]?.file;
         if (!globalThis.CogfrontArtFiles?.includes(file)) return;
         const image = document.createElement('img');
-        image.src = `./art/${file}`; image.alt = ''; image.className = 'control-icon';
+        image.src = `./art/${globalThis.CogfrontArt.webName(file)}`; image.alt = ''; image.className = 'control-icon';
         button.prepend(image);
     }
     for (const [id, kind] of [['t-burst', 'burst'], ['t-charge', 'charge'], ['t-over', 'overdrive'], ['t-dodge', 'dodge']]) addIcon($(id), kind);
@@ -77,6 +79,7 @@
     // ---------------- flow
     function start(stage = selected) {
         selected = Math.max(1, Math.min(save.unlocked, stage));
+        artFor(selected, true);
         game = new Game({ stage: selected, seed: seed(), upgrades: save.upgrades, unlocked: save.unlocked });
         renderer.reset(); input.clear(); ending = 0; mode = 'running';
         $('overlay').hidden = true; sound.resume(); music.start(selected);
@@ -92,6 +95,7 @@
     function finish() {
         mode = 'result'; music.pause(); input.clear();
         CogfrontStorage.record(save, game); persist();
+        if (game.state === 'won') artFor(Math.min(save.unlocked, game.level + 1));
         $('pause').disabled = true;
         const won = game.state === 'won', last = game.level === D.STAGES.length;
         overlay(won ? {
@@ -112,7 +116,7 @@
             const b = document.createElement('button'), locked = s.id > save.unlocked;
             b.type = 'button'; b.disabled = locked; b.setAttribute('aria-pressed', String(s.id === selected));
             b.innerHTML = `<b>${String(s.id).padStart(2, '0')} ${locked ? '🔒' : '★'.repeat(save.stars[s.id - 1]) + '☆'.repeat(3 - save.stars[s.id - 1])}</b>${s.name}<br><small>${s.zone}${s.boss ? ' · 頭目' : ''}</small>`;
-            b.addEventListener('click', () => { selected = s.id; renderStages(); updatePanels(true); });
+            b.addEventListener('click', () => { selected = s.id; artFor(s.id); renderStages(); updatePanels(true); });
             return b;
         }));
     }

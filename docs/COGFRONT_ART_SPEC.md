@@ -7,8 +7,9 @@
 1. 先生成主角與一名發條士兵的「設定圖」（正面＋側面＋細節），確認造型後作為後續所有動作條的參考圖，確保每一格同一個角色。
 2. 依下表逐檔生成。角色動作條是**橫向排列的等寬格子**，透明背景 PNG，角色一律**面向右**（敵人與頭目也畫面向右，遊戲會自動左右翻轉）。
 3. 每張圖檢查：格數、總尺寸、錨點（腳底所在的水平線）、每格比例一致、沒有文字或浮水印、去背乾淨。
-4. 把通過的檔名加進 `cogfront/art/files.js` 的陣列，例如 `globalThis.CogfrontArtFiles = ['hero-idle.png', 'train.png'];`，在瀏覽器實際遊玩確認對位。
-5. 封面：生成 `assets/covers/cogfront.jpg`（1672×941，無文字），首頁 `index.html` 的封面改指向 jpg 並更新 `?v=`，同時把 `tests/site-covers.test.mjs` 中 cogfront.svg 的例外移除。
+4. 把通過的檔名加進 `cogfront/art/files.js` 的陣列，例如 `globalThis.CogfrontArtFiles = ['hero-idle.png', 'train.png'];`。
+5. 執行 `python3 scripts/build-cogfront-art.py`（需要 Pillow）。依規格交付的 PNG／JPEG 留在 `cogfront/art/` 當原檔，腳本會在旁邊產生同名的 `.webp`，遊戲只下載 WebP（約為原檔的四分之一）。修改任何原檔後都要重跑；`tests/cogfront-art-spec.test.mjs` 會檢查每個列出的原檔都有尺寸相同的 WebP，且全部 WebP 合計不超過 10 MB。然後在瀏覽器實際遊玩確認對位。
+6. 封面：生成 `assets/covers/cogfront.jpg`（1672×941，無文字），首頁 `index.html` 的封面改指向 jpg 並更新 `?v=`，同時把 `tests/site-covers.test.mjs` 中 cogfront.svg 的例外移除。
 
 ## 共用風格（每個提示詞前都加上）
 

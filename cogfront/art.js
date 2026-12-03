@@ -30,16 +30,34 @@
     const ZONES = Object.freeze(['outskirts', 'works', 'foundry']);
 
     const images = new Map();
-    function load(base = './art/') {
+    // Masters keep the spec names (PNG/JPEG); the browser downloads the WebP copy that
+    // scripts/build-cogfront-art.py writes next to each master.
+    const webName = file => file.replace(/\.(png|jpe?g)$/i, '.webp');
+    // A stage needs the shared sprites, its own zone's backgrounds and its own boss only.
+    const wanted = (key, need) => {
+        if (!need) return true;
+        if (key.startsWith('bg.')) return key.split('.')[1] === need.zone;
+        if (key.startsWith('boss-')) return Boolean(need.boss) && key.startsWith(`boss-${need.boss}.`);
+        return true;
+    };
+    // load(base) requests every listed file; load(base, {zone, boss}) requests what that stage needs.
+    // With release, images of other zones and bosses are dropped so phones keep one stage in memory.
+    function load(base = './art/', need = null, { release = false } = {}) {
         const files = new Set(globalThis.CogfrontArtFiles || []);
         if (typeof globalThis.Image !== 'function' || !files.size) return 0;
         let requested = 0;
         for (const [key, slot] of Object.entries(SLOTS)) {
-            if (!files.has(slot.file) || images.has(key)) continue;
-            const img = new Image(); img.decoding = 'async'; img.src = base + slot.file; images.set(key, img); requested++;
+            if (!files.has(slot.file)) continue;
+            if (!wanted(key, need)) {
+                if (release && images.has(key)) { images.get(key).src = ''; images.delete(key); }
+                continue;
+            }
+            if (images.has(key)) continue;
+            const img = new Image(); img.decoding = 'async'; img.src = base + webName(slot.file); images.set(key, img); requested++;
         }
         return requested;
     }
+    const loaded = () => [...images.keys()];
     const ready = key => { const img = images.get(key); return Boolean(img && img.complete && img.naturalWidth > 0); };
     // Draw frame `t` (seconds) of a sprite slot at world point (x, y) facing ±1; returns false when no art.
     function drawSprite(ctx, key, t, x, y, facing = 1, scale = 1, alpha = 1) {
@@ -60,6 +78,6 @@
         for (; x < viewW; x += w) ctx.drawImage(img, x, y, w + 1, height);
         return true;
     }
-    globalThis.CogfrontArt = Object.freeze({ SLOTS: Object.freeze(SLOTS), ZONES, load, ready, drawSprite, drawLayer });
+    globalThis.CogfrontArt = Object.freeze({ SLOTS: Object.freeze(SLOTS), ZONES, webName, load, loaded, ready, drawSprite, drawLayer });
     if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.CogfrontArt;
 })();

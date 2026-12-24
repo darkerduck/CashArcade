@@ -309,35 +309,34 @@ export class Renderer {
     this.fx?.apply(ctx);
     this.ambience(game,light,reducedMotion);
     ctx.lineCap='round';ctx.lineJoin='round';
-    const glow=(color,size=12)=>{ctx.shadowColor=color;ctx.shadowBlur=light||reducedMotion?0:size;};
 
     const exit=center(level.exit);
     const playerPos=center({x:mix(game.previous.x,game.player.x,alpha),y:mix(game.previous.y,game.player.y,alpha)});
     const playerColor=game.cloaked?'#9fffcc':(level.accent||'#43e6ff');
 
-    // Dynamic additive floor light pools (dark mode) for depth & presence
+    // Dynamic additive floor light pools (dark mode) replacing expensive shadowBlur
     if(!light){
       ctx.save();
       ctx.globalCompositeOperation='lighter';
-      radialGlow(ctx,playerPos.x,playerPos.y,0,76,playerColor,game.cloaked?.22:.28);
+      radialGlow(ctx,playerPos.x,playerPos.y,0,78,playerColor,game.cloaked?.24:.32);
       for(const p0 of level.nodes){
         if(!game.nodes.has(pointKey(p0)))continue;
         const p=center(p0),pulse=1+Math.sin(time*4+p0.x+p0.y)*.08;
-        radialGlow(ctx,p.x,p.y,0,34*pulse,'#43e6ff',.19);
+        radialGlow(ctx,p.x,p.y,0,38*pulse,'#43e6ff',.25);
       }
       for(const p0 of level.shards){
         if(!game.shards.has(pointKey(p0)))continue;
         const p=center(p0);
-        radialGlow(ctx,p.x,p.y,0,38,'#ffd37b',.22);
+        radialGlow(ctx,p.x,p.y,0,42,'#ffd37b',.28);
       }
       for(const p0 of level.cloaks){
         if(!game.cloaks.has(pointKey(p0)))continue;
         const p=center(p0);
-        radialGlow(ctx,p.x,p.y,0,34,'#8cffbf',.18);
+        radialGlow(ctx,p.x,p.y,0,38,'#8cffbf',.24);
       }
       if(game.exitOpen){
         const pulse=1+Math.sin(this.clock*5)*.1;
-        radialGlow(ctx,exit.x,exit.y,0,72*pulse,'#8cffbf',.30);
+        radialGlow(ctx,exit.x,exit.y,0,76*pulse,'#8cffbf',.34);
       }
       ctx.restore();
     }
@@ -346,23 +345,27 @@ export class Renderer {
     for(const gate of level.gates){
       const p=center(gate),open=gate.phase===game.phase,color=gate.phase===0?'#ffba63':'#b68aff';
       ctx.save();
-      glow(color,open?4:16);
+      if(!open&&!light){ctx.globalCompositeOperation='lighter';radialGlow(ctx,p.x,p.y,0,34,color,.22);ctx.globalCompositeOperation='source-over';}
       rounded(ctx,p.x-18,p.y-18,36,36,7);
       ctx.fillStyle=light?(open?'rgba(255,255,255,.55)':'#ffffff'):(open?'rgba(18,32,56,.42)':rgba(color,.14));
       ctx.fill();
       ctx.strokeStyle=color;ctx.lineWidth=open?1.5:2.5;
       ctx.setLineDash(open?[3,4]:[]);ctx.stroke();ctx.setLineDash([]);
       if(!open){
-        ctx.lineWidth=3.2;
+        ctx.strokeStyle=rgba(color,.42);ctx.lineWidth=6;
         for(let i=-10;i<=10;i+=10){
           ctx.beginPath();ctx.moveTo(p.x+i-6,p.y-13);ctx.lineTo(p.x+i+6,p.y+13);ctx.stroke();
         }
-        ctx.shadowBlur=0;ctx.strokeStyle=light?'rgba(255,255,255,.7)':'rgba(255,255,255,.65)';ctx.lineWidth=1;
+        ctx.strokeStyle=color;ctx.lineWidth=2.6;
+        for(let i=-10;i<=10;i+=10){
+          ctx.beginPath();ctx.moveTo(p.x+i-6,p.y-13);ctx.lineTo(p.x+i+6,p.y+13);ctx.stroke();
+        }
+        ctx.strokeStyle=light?'rgba(255,255,255,.7)':'rgba(255,255,255,.72)';ctx.lineWidth=1;
         for(let i=-10;i<=10;i+=10){
           ctx.beginPath();ctx.moveTo(p.x+i-6,p.y-13);ctx.lineTo(p.x+i+6,p.y+13);ctx.stroke();
         }
       }
-      ctx.shadowBlur=0;ctx.font='700 10px ui-monospace, monospace';ctx.textAlign='center';
+      ctx.font='700 10px ui-monospace, monospace';ctx.textAlign='center';
       ctx.fillStyle=light?'#354b68':'#f5f2ff';
       ctx.fillText(gate.phase===0?'A':'B',p.x,p.y+3.5);
       ctx.restore();
@@ -372,14 +375,13 @@ export class Renderer {
     for(const sw of level.switches){
       const p=center(sw),color=game.phase===0?'#ffba63':'#b68aff';
       ctx.save();
-      if(!light){ctx.globalCompositeOperation='lighter';radialGlow(ctx,p.x,p.y,0,30,color,.18);ctx.globalCompositeOperation='source-over';}
-      glow(color,14);
-      ctx.strokeStyle=color;ctx.lineWidth=2;
+      if(!light){ctx.globalCompositeOperation='lighter';radialGlow(ctx,p.x,p.y,0,34,color,.24);ctx.globalCompositeOperation='source-over';}
+      ctx.strokeStyle=color;ctx.lineWidth=2.2;
       ctx.beginPath();ctx.arc(p.x,p.y,14,0,Math.PI*2);ctx.stroke();
       ctx.beginPath();ctx.arc(p.x,p.y,9.5,time*1.6,time*1.6+Math.PI*1.45);ctx.stroke();
       ctx.beginPath();ctx.arc(p.x,p.y,6,-time*2.2,-time*2.2+Math.PI*1.2);ctx.stroke();
       ctx.fillStyle=light?color:'#fff6ea';
-      diamond(ctx,p.x,p.y,3.6);ctx.fill();
+      diamond(ctx,p.x,p.y,3.8);ctx.fill();
       ctx.restore();
     }
 
@@ -387,29 +389,32 @@ export class Renderer {
     for(const laser of level.lasers){
       const p=center(laser),state=laserState(game.tickCount,laser.offset),active=state==='active';
       ctx.save();
-      if(active&&!light){
+      if((active||state==='warning')&&!light){
         ctx.globalCompositeOperation='lighter';
-        radialGlow(ctx,p.x,p.y,0,46,'#ff5e4d',.32);
+        radialGlow(ctx,p.x,p.y,0,active?50:32,active?'#ff5e4d':'#ffbd70',active?.38:.18);
         ctx.globalCompositeOperation='source-over';
       }
       ctx.fillStyle=active?(light?'rgba(255,108,82,.26)':'rgba(255,86,64,.20)'):(light?'rgba(207,150,80,.18)':'rgba(255,129,77,.09)');
       rounded(ctx,p.x-18,p.y-18,36,36,5);ctx.fill();
       const stroke=active?'#ff624d':state==='warning'?'#ffbd70':light?'#c49a74':'#845242';
-      ctx.strokeStyle=stroke;ctx.lineWidth=active?5.5:state==='warning'?3:2;
-      glow(stroke,active?20:state==='warning'?11:0);
       if(state==='warning'&&!reducedMotion){ctx.globalAlpha=.5+Math.sin(this.clock*30)*.45;}
       if(active&&!reducedMotion){
         const j=Math.sin(this.clock*80)*1.1;ctx.translate(j,-j);
         if(this.fx&&Math.sin(this.clock*13+laser.x)>.92)this.fx.burst(p.x,p.y,{kind:'spark',color:'#ffb48e',count:1,speed:170,life:.25,size:1.7});
       }
       if(!active)ctx.setLineDash([3,5]);
+      if(active){
+        ctx.strokeStyle='rgba(255,98,77,.35)';ctx.lineWidth=11;
+        ctx.beginPath();ctx.moveTo(p.x-17,p.y-15);ctx.lineTo(p.x+17,p.y+15);ctx.moveTo(p.x+17,p.y-15);ctx.lineTo(p.x-17,p.y+15);ctx.stroke();
+      }
+      ctx.strokeStyle=stroke;ctx.lineWidth=active?5:state==='warning'?3:2;
       ctx.beginPath();ctx.moveTo(p.x-17,p.y-15);ctx.lineTo(p.x+17,p.y+15);ctx.moveTo(p.x+17,p.y-15);ctx.lineTo(p.x-17,p.y+15);ctx.stroke();
       ctx.setLineDash([]);
       if(active){
-        ctx.shadowBlur=0;ctx.strokeStyle='#fff4dd';ctx.lineWidth=1.8;
+        ctx.strokeStyle='#fff4dd';ctx.lineWidth=1.9;
         ctx.beginPath();ctx.moveTo(p.x-16,p.y-14);ctx.lineTo(p.x+16,p.y+14);ctx.moveTo(p.x+16,p.y-14);ctx.lineTo(p.x-16,p.y+14);ctx.stroke();
       }
-      ctx.shadowBlur=0;ctx.fillStyle=active?'#ffebb8':'#b97953';
+      ctx.fillStyle=active?'#ffebb8':'#b97953';
       for(const kx of [-1,1])for(const ky of [-1,1])ctx.fillRect(p.x+kx*16-2.5,p.y+ky*15-2.5,5,5);
       ctx.restore();
     }
@@ -428,7 +433,6 @@ export class Renderer {
     }
     ctx.save();
     const exitColor=game.exitOpen?'#8cffbf':light?'#8696ad':'#4d6280';
-    glow(exitColor,game.exitOpen?24:0);
     rounded(ctx,exit.x-17,exit.y-17,34,34,8);
     ctx.fillStyle=game.exitOpen?(light?'#b8f3d2':'#0e3e32'):(light?'#d2deea':'#162439');ctx.fill();
     ctx.strokeStyle=exitColor;ctx.lineWidth=game.exitOpen?2.4:1.8;ctx.stroke();
@@ -445,12 +449,10 @@ export class Renderer {
       if(!game.nodes.has(pointKey(p0)))continue;
       const p=center(p0),pulse=1+Math.sin(time*4.5+p0.x+p0.y)*.09;
       ctx.save();
-      glow('#43e6ff',16);
-      ctx.strokeStyle=light?'#1490ab':'#47d8f5';ctx.lineWidth=1.3;
+      ctx.strokeStyle=light?'#1490ab':'#47d8f5';ctx.lineWidth=1.4;
       diamond(ctx,p.x,p.y,12.5*pulse);ctx.stroke();
-      diamond(ctx,p.x,p.y,7.2*pulse);ctx.fillStyle=light?'#077c9c':'#6df0ff';ctx.fill();
-      ctx.shadowBlur=0;
-      diamond(ctx,p.x,p.y,3.2*pulse);ctx.fillStyle='#ffffff';ctx.fill();
+      diamond(ctx,p.x,p.y,7.5*pulse);ctx.fillStyle=light?'#077c9c':'#6df0ff';ctx.fill();
+      diamond(ctx,p.x,p.y,3.4*pulse);ctx.fillStyle='#ffffff';ctx.fill();
       ctx.restore();
     }
 
@@ -459,10 +461,9 @@ export class Renderer {
       if(!game.shards.has(pointKey(p0)))continue;
       const p=center(p0),glint=1+Math.sin(time*5.5+p0.x)*.12;
       ctx.save();
-      glow('#ffd272',18);
       ctx.fillStyle=light?'#b97709':'#ffd478';diamond(ctx,p.x,p.y,10.5*glint);ctx.fill();
-      ctx.fillStyle=light?'#ffebad':'#fff6d6';diamond(ctx,p.x,p.y-1,4.6*glint);ctx.fill();
-      ctx.strokeStyle=light?'rgba(255,244,200,.8)':'rgba(255,250,230,.75)';ctx.lineWidth=1.2;
+      ctx.fillStyle=light?'#ffebad':'#fff6d6';diamond(ctx,p.x,p.y-1,4.8*glint);ctx.fill();
+      ctx.strokeStyle=light?'rgba(255,244,200,.8)':'rgba(255,250,230,.78)';ctx.lineWidth=1.2;
       ctx.beginPath();ctx.moveTo(p.x-13*glint,p.y);ctx.lineTo(p.x+13*glint,p.y);ctx.moveTo(p.x,p.y-13*glint);ctx.lineTo(p.x,p.y+13*glint);ctx.stroke();
       ctx.restore();
     }
@@ -472,10 +473,9 @@ export class Renderer {
       if(!game.cloaks.has(pointKey(p0)))continue;
       const p=center(p0);
       ctx.save();
-      glow('#8effba',15);
       hex(ctx,p.x,p.y,12.5,Math.PI/6);
       ctx.fillStyle=light?'rgba(24,149,94,.16)':'rgba(14,68,48,.52)';ctx.fill();
-      ctx.strokeStyle=light?'#168a58':'#91ffd0';ctx.lineWidth=2;ctx.stroke();
+      ctx.strokeStyle=light?'#168a58':'#91ffd0';ctx.lineWidth=2.1;ctx.stroke();
       ctx.fillStyle=light?'#127d4e':'#dcffec';
       ctx.fillRect(p.x-6,p.y-2,12,4);ctx.fillRect(p.x-2,p.y-6,4,12);
       ctx.restore();
@@ -488,27 +488,27 @@ export class Renderer {
       const dx=Math.sign(target.x-patrol.x),dy=Math.sign(target.y-patrol.y);
       ctx.save();
       ctx.translate(p.x,p.y);
+      if(!light){ctx.globalCompositeOperation='lighter';radialGlow(ctx,0,0,0,34,'#ff5d8d',.26);ctx.globalCompositeOperation='source-over';}
       ctx.rotate(Math.atan2(dy,dx));
 
       // Directional scanner cone
       const cone=ctx.createLinearGradient(8,0,46,0);
-      cone.addColorStop(0,light?'rgba(205,46,96,.28)':'rgba(255,78,128,.34)');
+      cone.addColorStop(0,light?'rgba(205,46,96,.28)':'rgba(255,78,128,.36)');
       cone.addColorStop(1,'rgba(255,78,128,0)');
       ctx.fillStyle=cone;
       ctx.beginPath();ctx.moveTo(8,-4);ctx.lineTo(44,-16);ctx.lineTo(44,16);ctx.lineTo(8,4);ctx.closePath();ctx.fill();
 
-      glow('#ff5d8d',18);
       hex(ctx,0,0,15);
       const hull=ctx.createRadialGradient(-3,-3,2,0,0,16);
       if(light){hull.addColorStop(0,'#df4874');hull.addColorStop(1,'#9e1f48');}
       else{hull.addColorStop(0,'#7b234e');hull.addColorStop(1,'#2d0d24');}
       ctx.fillStyle=hull;ctx.fill();
-      ctx.strokeStyle=light?'#a81e48':'#ff7aa8';ctx.lineWidth=2;ctx.stroke();
+      ctx.strokeStyle=light?'#a81e48':'#ff7aa8';ctx.lineWidth=2.1;ctx.stroke();
 
       // Visor lens & hot optic slit
       ctx.fillStyle=light?'#fff5f8':'#ffeaf4';rounded(ctx,-3,-6,9.5,12,3);ctx.fill();
       ctx.fillStyle='#ff3c7b';ctx.fillRect(2,-3.5,4.2,7);
-      ctx.shadowBlur=0;ctx.fillStyle='#ffffff';ctx.fillRect(3.2,-2,1.6,4);
+      ctx.fillStyle='#ffffff';ctx.fillRect(3.2,-2,1.6,4);
 
       // Travel direction chevron
       ctx.strokeStyle=light?'rgba(188,73,100,.6)':'rgba(255,112,150,.55)';ctx.lineWidth=1.8;
@@ -519,9 +519,8 @@ export class Renderer {
     // Player Signal Core (tapered light trail + stealth halo + radiant chassis)
     const before=center(game.previous);
     ctx.save();
-    glow(playerColor,22);
     if(!reducedMotion&&game.state==='running'){
-      ctx.lineWidth=12;ctx.strokeStyle=rgba(playerColor,.28);
+      ctx.lineWidth=12;ctx.strokeStyle=rgba(playerColor,.30);
       ctx.beginPath();ctx.moveTo(before.x,before.y);ctx.lineTo(playerPos.x,playerPos.y);ctx.stroke();
       this.afterimages.push({x:playerPos.x,y:playerPos.y});
       if(this.afterimages.length>7)this.afterimages.shift();

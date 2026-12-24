@@ -5,7 +5,7 @@ import { create as createStorage, recordWin } from './storage.mjs';
 
 const $=id=>document.getElementById(id);
 const storage=createStorage(),settings=storage.load(),canvas=$('game-canvas'),renderer=new Renderer(canvas);
-const machine=$('machine')||document.querySelector('.machine');
+const machine=$('machine')||document.querySelector('.machine'),hudControls=$('hud-controls');
 const silent={play(){},resume(){},musicOutput(){return null;}},quiet={start(){},pause(){},resume(){},wake(){}};
 let sound=silent,music=quiet;
 try{sound=globalThis.CashArcadeAudio?.create({storageKey:'casharcade-circuit-sound-muted',toggleButton:$('sound-toggle'),outputLevel:.65,musicMix:true})||silent;}catch{}
@@ -19,7 +19,7 @@ const GLOW={strength:1.35,spread:1.15,threshold:.54,gain:1};
 const CHROME_IDLE_MS=2400;
 
 let game=new Game(settings.selected),theme='dark',previous=0,lastRender=0,lastHud=0,dirty=true,swipe=null;
-let drawerOpen=false,autoPausedByDrawer=false,chromeTimer=0,fallbackFullscreen=false;
+let drawerOpen=false,autoPausedByDrawer=false,lastFocusBeforeDrawer=null,chromeTimer=0,fallbackFullscreen=false;
 const directionNames={up:'↑ 上',down:'↓ 下',left:'← 左',right:'→ 右'};
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)');
 try{theme=localStorage.getItem('casharcade-theme')==='light'?'light':'dark';}catch{}
@@ -28,6 +28,8 @@ document.documentElement.dataset.theme=theme;
 function syncThemeButton(){
   const btn=$('theme-toggle');
   if(btn)btn.textContent=theme==='dark'?'◐ 深色主題':'☀ 淺色主題';
+  const meta=document.querySelector?.('meta[name="theme-color"]');
+  if(meta&&meta!==machine)meta.setAttribute?.('content',theme==='light'?'#e8f0f9':'#060b16');
 }
 function syncQuickAudio(){
   const st=$('sound-toggle'),mt=$('music-toggle'),qs=$('quick-sound'),qm=$('quick-music');
@@ -41,7 +43,11 @@ function scheduleChromeIdle(){
   cancelTimer(chromeTimer);
   chromeTimer=0;
   if(game.state==='running'&&!drawerOpen){
-    chromeTimer=scheduleTimer(()=>{if(game.state==='running'&&!drawerOpen)setChrome('idle');},CHROME_IDLE_MS);
+    chromeTimer=scheduleTimer(()=>{
+      if(game.state==='running'&&!drawerOpen&&!hudControls?.matches?.(':hover')&&!hudControls?.contains?.(document.activeElement)){
+        setChrome('idle');
+      }
+    },CHROME_IDLE_MS);
   }
 }
 function wakeChrome(){
@@ -57,6 +63,12 @@ function syncStageState(){
 }
 function isFullscreen(){
   return Boolean(document.fullscreenElement)||fallbackFullscreen;
+}
+function exitFallbackFullscreen(){
+  if(!fallbackFullscreen)return false;
+  fallbackFullscreen=false;
+  syncFullscreenUi();
+  return true;
 }
 function syncFullscreenUi(){
   const active=isFullscreen();
@@ -94,14 +106,24 @@ async function toggleFullscreen(){
   }
   syncFullscreenUi();
 }
+function setBackgroundInert(flag){
+  const drawer=$('game-drawer'),backdrop=$('drawer-backdrop');
+  for(const child of machine?.children||[]){
+    if(child&&child!==drawer&&child!==backdrop)child.inert=flag;
+  }
+}
 function openDrawer(){
   if(drawerOpen)return;
+  lastFocusBeforeDrawer=document.activeElement;
   drawerOpen=true;
   if(game.state==='running'){
     autoPausedByDrawer=true;
     game.brake();game.pause();music.pause();clearInput();
+  }else{
+    autoPausedByDrawer=false;
   }
   if(machine)machine.dataset.drawer='open';
+  setBackgroundInert(true);
   const drawer=$('game-drawer'),backdrop=$('drawer-backdrop'),toggle=$('menu-toggle');
   if(drawer)drawer.inert=false;
   if(backdrop)backdrop.hidden=false;
@@ -111,19 +133,26 @@ function openDrawer(){
   $('drawer-close')?.focus({preventScroll:true});
 }
 function closeDrawer(shouldResume=true){
-  if(!drawerOpen)return;
+  if(!drawerOpen)return false;
   drawerOpen=false;
   if(machine)machine.dataset.drawer='closed';
+  setBackgroundInert(false);
   const drawer=$('game-drawer'),backdrop=$('drawer-backdrop'),toggle=$('menu-toggle');
   if(drawer)drawer.inert=true;
   if(backdrop)backdrop.hidden=true;
   if(toggle)toggle.setAttribute('aria-expanded','false');
   const resume=shouldResume&&autoPausedByDrawer&&game.state==='paused';
   autoPausedByDrawer=false;
-  if(resume){start();return;}
+  if(resume){start();return true;}
+  if(game.state==='paused'&&$('overlay').hidden){
+    overlay('CONNECTION PAUSED','電路，等你回來。','時間與巡邏都已停止。繼續後，輸入方向就能重新出發。','繼續連線 →');
+  }
   syncStageState();
   hud();
-  canvas.focus({preventScroll:true});
+  if(game.state==='running')canvas.focus({preventScroll:true});
+  else if(lastFocusBeforeDrawer?.isConnected&&!drawer?.contains?.(lastFocusBeforeDrawer))lastFocusBeforeDrawer.focus?.({preventScroll:true});
+  else $('menu-toggle')?.focus({preventScroll:true});
+  return true;
 }
 
 function save(){if(!storage.save(settings))$('storage-note').textContent='瀏覽器無法保存紀錄；仍可在本頁免費遊玩。';}
@@ -220,6 +249,10 @@ machine?.addEventListener('pointermove',event=>{
   if(event.pointerType==='touch')return;
   if(game.state==='running'&&!drawerOpen)wakeChrome();
 });
+hudControls?.addEventListener('pointerenter',wakeChrome);
+hudControls?.addEventListener('pointerleave',wakeChrome);
+hudControls?.addEventListener('focusin',wakeChrome);
+$('edge-handle')?.addEventListener('pointerenter',wakeChrome);
 
 for(const button of document.querySelectorAll('[data-direction]')){
   button.addEventListener('pointerdown',event=>{event.preventDefault();if(game.state!=='running')return;turn(button.dataset.direction);button.classList.add('active');button.setPointerCapture?.(event.pointerId);});
@@ -237,10 +270,20 @@ const endSwipe=event=>{if(swipe?.id===event.pointerId)swipe=null;};canvas.addEve
 
 const keys={ArrowUp:'up',KeyW:'up',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left'};
 document.addEventListener('keydown',event=>{
-  if(event.target.matches('input,select,textarea')||((event.code==='Space'||event.code==='Enter')&&event.target.closest('button,a')))return;
-  if(event.code==='Escape'&&drawerOpen){event.preventDefault();closeDrawer();return;}
+  if(event.ctrlKey||event.metaKey||event.altKey)return;
+  if(event.target.matches('input,select,textarea')){
+    if(!event.repeat&&event.code==='Escape'&&(closeDrawer()||exitFallbackFullscreen()))event.preventDefault();
+    return;
+  }
+  if((event.code==='Space'||event.code==='Enter')&&event.target.closest('button,a'))return;
   if(event.code==='KeyM'&&!event.repeat){event.preventDefault();if(drawerOpen)closeDrawer();else openDrawer();return;}
   if(event.code==='KeyF'&&!event.repeat){event.preventDefault();toggleFullscreen();return;}
+  if(event.code==='Escape'&&!event.repeat){
+    event.preventDefault();
+    if(closeDrawer()||exitFallbackFullscreen())return;
+    pause();
+    return;
+  }
   if(drawerOpen)return;
   if(keys[event.code]){event.preventDefault();turn(keys[event.code]);return;}
   if(event.repeat)return;
@@ -251,8 +294,18 @@ document.addEventListener('keydown',event=>{
   if(event.code==='Enter'&&game.state!=='running'){event.preventDefault();start();}
 });
 
-window.addEventListener('blur',()=>{if(game.state==='running')pause();clearInput();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&game.state==='running')pause();clearInput();});
+function onInterrupt(){
+  if(autoPausedByDrawer){
+    autoPausedByDrawer=false;
+    if(game.state==='paused'&&$('overlay').hidden){
+      overlay('CONNECTION PAUSED','電路，等你回來。','時間與巡邏都已停止。繼續後，輸入方向就能重新出發。','繼續連線 →');
+    }
+  }
+  if(game.state==='running')pause();
+  clearInput();
+}
+window.addEventListener('blur',()=>{onInterrupt();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)onInterrupt();else clearInput();});
 window.addEventListener('pagehide',()=>{if(game.state==='running')pause();music.pause();save();});
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)fallbackFullscreen=false;syncFullscreenUi();});
 window.addEventListener('resize',()=>{dirty=true;});

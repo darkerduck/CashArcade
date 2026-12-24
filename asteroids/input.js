@@ -3,7 +3,7 @@
     const keys = { a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right',
         w: 'thrust', arrowup: 'thrust', ' ': 'fire' };
     function create({ root = document, buttons, active, pause, retry, wake, changed,
-        toggleFullscreen, toggleMenu, closeDrawer }) {
+        toggleFullscreen, toggleMenu, closeDrawer, exitFallbackFullscreen, isDrawerOpen }) {
         const down = new Map(), pointers = new Map();
         function value() {
             const result = { left: false, right: false, thrust: false, fire: false };
@@ -29,12 +29,21 @@
             if (event.altKey || event.metaKey || event.ctrlKey) return;
             const key = event.key.toLowerCase();
             if (event.target.closest?.('input, select, textarea, [contenteditable]')) {
-                if (key === 'escape' && !event.repeat && closeDrawer?.()) event.preventDefault();
+                if (key === 'escape' && !event.repeat && (closeDrawer?.() || exitFallbackFullscreen?.())) event.preventDefault();
                 return;
             }
             if (key === ' ' && event.target.closest?.('button:not([data-action]), a, summary')) return;
             if (!keys[key] && !['p', 'escape', 'r', 'f', 'm'].includes(key)) return;
             if ((key === 'f' && !toggleFullscreen) || (key === 'm' && !toggleMenu)) return;
+            if (isDrawerOpen?.()) {
+                if (!['escape', 'm', 'f'].includes(key)) return;
+                event.preventDefault();
+                if (event.repeat) return;
+                if (key === 'escape') closeDrawer?.();
+                else if (key === 'm') toggleMenu();
+                else if (key === 'f') toggleFullscreen();
+                return;
+            }
             event.preventDefault();
             if (keys[key]) {
                 if (!active()) return;
@@ -45,7 +54,7 @@
                 if (key === 'r') retry();
                 else if (key === 'f') toggleFullscreen();
                 else if (key === 'm') toggleMenu();
-                else if (key === 'escape' && closeDrawer?.()) return;
+                else if (key === 'escape' && (closeDrawer?.() || exitFallbackFullscreen?.())) return;
                 else pause();
             }
         });

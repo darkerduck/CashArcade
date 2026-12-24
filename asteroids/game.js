@@ -33,7 +33,8 @@
     const input = StarshardInput.create({
         buttons: [...document.querySelectorAll('[data-action]')],
         active, pause, retry, wake,
-        toggleFullscreen, toggleMenu: toggleDrawer, closeDrawer,
+        toggleFullscreen, toggleMenu: toggleDrawer, closeDrawer, exitFallbackFullscreen,
+        isDrawerOpen: () => drawerOpen,
         changed: ({ thrust: held }) => thrust.update(held && active() && !audio.isMuted())
     });
 
@@ -70,17 +71,24 @@
         }
     }
 
+    function setBackgroundInert(flag) {
+        for (const child of machine.children || []) {
+            if (child && child !== drawer && child !== backdrop) child.inert = flag;
+        }
+    }
+
     function openDrawer() {
         if (drawerOpen) return;
         lastFocusBeforeDrawer = document.activeElement;
+        drawerOpen = true;
         if (active() || view === 'aftermath') {
             pausedByDrawer = true;
-            pause();
+            pause(true);
         } else {
             pausedByDrawer = false;
         }
-        drawerOpen = true;
         machine.dataset.drawer = 'open';
+        setBackgroundInert(true);
         drawer.inert = false;
         backdrop.hidden = false;
         $('menu-toggle').setAttribute('aria-expanded', 'true');
@@ -92,6 +100,7 @@
         if (!drawerOpen) return false;
         drawerOpen = false;
         machine.dataset.drawer = 'closed';
+        setBackgroundInert(false);
         drawer.inert = true;
         backdrop.hidden = true;
         $('menu-toggle').setAttribute('aria-expanded', 'false');
@@ -99,12 +108,14 @@
         pausedByDrawer = false;
         if (shouldResume) {
             pause();
-        } else if (active()) {
-            canvas.focus({ preventScroll: true });
-        } else if (lastFocusBeforeDrawer?.isConnected && !drawer.contains(lastFocusBeforeDrawer)) {
-            lastFocusBeforeDrawer.focus({ preventScroll: true });
         } else {
-            $('menu-toggle').focus({ preventScroll: true });
+            if (view === 'paused') show();
+            if (active()) canvas.focus({ preventScroll: true });
+            else if (lastFocusBeforeDrawer?.isConnected && !drawer.contains(lastFocusBeforeDrawer)) {
+                lastFocusBeforeDrawer.focus({ preventScroll: true });
+            } else {
+                $('menu-toggle').focus({ preventScroll: true });
+            }
         }
         showChrome();
         return true;
@@ -181,7 +192,7 @@
 
         $('practice').disabled = active() || view === 'aftermath';
         $('new').disabled = view === 'aftermath';
-        if (view === 'running' || view === 'aftermath') overlay.hidden = true;
+        if (view === 'running' || view === 'aftermath' || (view === 'paused' && drawerOpen && pausedByDrawer)) overlay.hidden = true;
         else if (view === 'paused') screen('飛行暫停', '繼續後按鍵才會重新生效。', '繼續飛行', game.practice ? '離開練習' : '');
         else if (view === 'lost') screen(game.failure === 'hole' ? '飛船被黑洞吞噬' : '船體已損毀',
             '重試將還原本關起點的船體、武器與分數。', '免費重試本關');
@@ -199,7 +210,7 @@
 
         const drawerResume = $('drawer-resume');
         drawerResume.disabled = view === 'aftermath';
-        drawerResume.textContent = view === 'running' ? '繼續飛行' : $('start').textContent;
+        drawerResume.textContent = (view === 'running' || (view === 'paused' && pausedByDrawer)) ? '繼續飛行' : $('start').textContent;
 
         notice();
         showChrome();
@@ -259,7 +270,8 @@
         view = aftermath > 0 ? 'aftermath' : result;
         show();
     }
-    function pause() {
+    function pause(silent = false) {
+        const quiet = silent === true;
         if (view === 'paused') {
             if (drawerOpen) closeDrawer({ resume: false });
             view = previousView;
@@ -272,6 +284,7 @@
             previousView = view;
             stop();
             view = 'paused';
+            if (!quiet) pausedByDrawer = false;
             show();
         }
     }
@@ -316,7 +329,7 @@
             beginPractice();
         }
     });
-    $('pause').addEventListener('click', pause);
+    $('pause').addEventListener('click', () => pause());
     $('retry').addEventListener('click', () => { closeDrawer({ resume: false }); retry(); });
     $('overlay-retry').addEventListener('click', retry);
     $('overlay-menu').addEventListener('click', openDrawer);
@@ -342,7 +355,11 @@
     hudControls.addEventListener('focusin', showChrome);
     $('edge-tab').addEventListener('pointerenter', showChrome);
 
-    const autoPause = () => { if (active() || view === 'aftermath') pause(); else input.clear(); };
+    const autoPause = () => {
+        if (pausedByDrawer) { pausedByDrawer = false; if (view === 'paused') show(); }
+        if (active() || view === 'aftermath') pause();
+        else input.clear();
+    };
     window.addEventListener('blur', autoPause);
     document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
     window.addEventListener('resize', () => { dirty = true; });
@@ -355,6 +372,8 @@
         const isLight = theme === 'light';
         $('theme-toggle').setAttribute('aria-pressed', String(isLight));
         setText('theme-toggle', isLight ? '☀ 淺色主題' : '◐ 深色主題');
+        const meta = document.querySelector?.('meta[name="theme-color"]');
+        if (meta && meta !== machine) meta.setAttribute?.('content', isLight ? '#e8f0f9' : '#080f20');
         dirty = true;
     }
     $('theme-toggle').addEventListener('click', () => {
@@ -367,6 +386,12 @@
         return document.fullscreenElement === machine
             || document.webkitFullscreenElement === machine
             || machine.classList.contains('fullscreen-fallback');
+    }
+    function exitFallbackFullscreen() {
+        if (!machine.classList.contains('fullscreen-fallback')) return false;
+        machine.classList.remove('fullscreen-fallback');
+        fullscreenLabel();
+        return true;
     }
     function fullscreenLabel() {
         const expanded = isFullscreen();

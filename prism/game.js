@@ -79,17 +79,25 @@
         }
     }
 
+    function setBackgroundInert(flag) {
+        for (const child of machine.children || []) {
+            if (child && child !== drawer && child !== backdrop) child.inert = flag;
+        }
+    }
+
     function openDrawer() {
         if (drawerOpen) return;
         lastFocusBeforeDrawer = document.activeElement;
+        drawerOpen = true;
         if (game.state === 'running') {
             pausedByDrawer = true;
-            pause();
+            pause(true);
+            $('drawer-resume').textContent = '繼續';
         } else {
             pausedByDrawer = false;
         }
-        drawerOpen = true;
         machine.dataset.drawer = 'open';
+        setBackgroundInert(true);
         drawer.inert = false;
         backdrop.hidden = false;
         $('menu-toggle').setAttribute?.('aria-expanded', 'true');
@@ -101,6 +109,7 @@
         if (!drawerOpen) return false;
         drawerOpen = false;
         machine.dataset.drawer = 'closed';
+        setBackgroundInert(false);
         drawer.inert = true;
         backdrop.hidden = true;
         $('menu-toggle').setAttribute?.('aria-expanded', 'false');
@@ -108,12 +117,16 @@
         pausedByDrawer = false;
         if (shouldResume) {
             start();
-        } else if (game.state === 'running') {
-            $('canvas').focus({ preventScroll: true });
-        } else if (lastFocusBeforeDrawer?.isConnected && !drawer.contains?.(lastFocusBeforeDrawer)) {
-            lastFocusBeforeDrawer.focus?.({ preventScroll: true });
         } else {
-            $('menu-toggle').focus({ preventScroll: true });
+            if (game.state === 'paused' && $('overlay').hidden) {
+                overlay('讓光，停留片刻。', '棋盤已暫停。準備好再繼續接線。', '繼續 →');
+            }
+            if (game.state === 'running') $('canvas').focus({ preventScroll: true });
+            else if (lastFocusBeforeDrawer?.isConnected && !drawer.contains?.(lastFocusBeforeDrawer)) {
+                lastFocusBeforeDrawer.focus?.({ preventScroll: true });
+            } else {
+                $('menu-toggle').focus({ preventScroll: true });
+            }
         }
         showChrome();
         return true;
@@ -128,6 +141,14 @@
         return document.fullscreenElement === machine
             || document.webkitFullscreenElement === machine
             || fallbackFullscreen;
+    }
+
+    function exitFallbackFullscreen() {
+        if (!fallbackFullscreen) return false;
+        fallbackFullscreen = false;
+        machine.classList?.remove('fullscreen-fallback');
+        fullscreenLabel();
+        return true;
     }
 
     function fullscreenLabel() {
@@ -217,10 +238,14 @@
         dirty = true;
     }
 
-    function pause() {
+    function pause(silent = false) {
+        const quiet = silent === true;
         if (game.state === 'running') {
             game.pause(); music.pause(); soft = false; swipe = null; record();
-            overlay('讓光，停留片刻。', '棋盤已暫停。準備好再繼續接線。', '繼續 →');
+            if (!quiet) {
+                pausedByDrawer = false;
+                overlay('讓光，停留片刻。', '棋盤已暫停。準備好再繼續接線。', '繼續 →');
+            }
             const pauseBtn = $('pause');
             pauseBtn.textContent = '▶';
             pauseBtn.setAttribute?.('aria-label', '繼續接線 (P)'); pauseBtn.setAttribute?.('title', '繼續 (P)');
@@ -257,7 +282,7 @@
     for (const id of ['left', 'right', 'rotate', 'drop', 'hold']) $(id).addEventListener('click', () => act(id));
     $('start').addEventListener('click', start);
     $('drawer-resume').addEventListener('click', start);
-    $('pause').addEventListener('click', pause);
+    $('pause').addEventListener('click', () => pause());
     $('retry').addEventListener('click', retry);
     $('retry-quick').addEventListener('click', retry);
     $('overlay-retry').addEventListener('click', retry);
@@ -280,25 +305,29 @@
     $('edge-tab').addEventListener('pointerenter', showChrome);
 
     document.addEventListener('keydown', event => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (event.target.matches?.('input,select,textarea,[contenteditable="true"]') || event.target.isContentEditable) {
-            if (!event.repeat && event.code === 'Escape' && closeDrawer()) event.preventDefault();
+            if (!event.repeat && event.code === 'Escape' && (closeDrawer() || exitFallbackFullscreen())) event.preventDefault();
             return;
         }
         if (['Space', 'Enter'].includes(event.code) && event.target.closest?.('button,a')) return;
+        if (!event.repeat && event.code === 'KeyM') { event.preventDefault(); toggleDrawer(); return; }
+        if (!event.repeat && event.code === 'KeyF') { event.preventDefault(); toggleFullscreen(); return; }
+        if (!event.repeat && event.code === 'Escape') {
+            event.preventDefault();
+            if (closeDrawer() || exitFallbackFullscreen()) return;
+            wake(); pause();
+            return;
+        }
+        if (drawerOpen) return;
         const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'rotate', KeyX: 'rotate', KeyZ: 'counter', Space: 'drop', KeyC: 'hold' };
-        if (map[event.code] && !drawerOpen) {
+        if (map[event.code]) {
             event.preventDefault();
             if (!event.repeat || ['ArrowLeft', 'ArrowRight'].includes(event.code)) act(map[event.code]);
         }
-        if (event.code === 'ArrowDown' && !drawerOpen) { event.preventDefault(); wake(); soft = game.state === 'running'; }
-        if (!event.repeat && event.code === 'Escape') {
-            event.preventDefault();
-            if (!closeDrawer()) { wake(); pause(); }
-        }
+        if (event.code === 'ArrowDown') { event.preventDefault(); wake(); soft = game.state === 'running'; }
         if (!event.repeat && event.code === 'KeyP') { event.preventDefault(); wake(); pause(); }
         if (!event.repeat && event.code === 'KeyR') { event.preventDefault(); wake(); retry(); }
-        if (!event.repeat && event.code === 'KeyF') { event.preventDefault(); toggleFullscreen(); }
-        if (!event.repeat && event.code === 'KeyM') { event.preventDefault(); toggleDrawer(); }
     });
     document.addEventListener('keyup', event => { if (event.code === 'ArrowDown') soft = false; });
 
@@ -316,7 +345,16 @@
     });
     for (const event of ['pointercancel', 'lostpointercapture']) $('canvas').addEventListener(event, e => { if (swipe?.id === e.pointerId) swipe = null; });
 
-    function hide() { swipe = null; soft = false; prev = 0; if (game.state === 'running') pause(); }
+    function hide() {
+        swipe = null; soft = false; prev = 0;
+        if (pausedByDrawer) {
+            pausedByDrawer = false;
+            if (game.state === 'paused' && $('overlay').hidden) {
+                overlay('讓光，停留片刻。', '棋盤已暫停。準備好再繼續接線。', '繼續 →');
+            }
+        }
+        if (game.state === 'running') pause();
+    }
     window.addEventListener('blur', hide);
     document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); });
     window.addEventListener('pagehide', () => { hide(); music.pause(); record(); });
@@ -332,6 +370,8 @@
         const isLight = document.documentElement.dataset.theme === 'light';
         $('theme').setAttribute?.('aria-pressed', String(isLight));
         $('theme').textContent = isLight ? '☀ 淺色主題' : '◐ 深色主題';
+        const meta = document.querySelector?.('meta[name="theme-color"]');
+        if (meta && meta !== machine) meta.setAttribute?.('content', isLight ? '#e8f0f9' : '#070d19');
         dirty = true;
     }
     try { document.documentElement.dataset.theme = local?.getItem('casharcade-theme') === 'light' ? 'light' : 'dark'; } catch {}

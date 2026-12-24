@@ -17,6 +17,7 @@
     applyTheme();
 
     const finePointer = globalThis.matchMedia?.('(pointer: fine)') ?? { matches: false };
+    const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
     const restored = storage.load();
     let game = new NeonArena.Game(restored || fresh()), best = storage.best(), mode = 'ready';
     let previous = 0, accumulator = 0, transition = 0, pausedMode = 'running', hudTime = 0, renderDirty = true;
@@ -38,7 +39,8 @@
     const input = NeonArenaInput.create({
         canvas: $('game-canvas'), joystick: $('joystick'), knob: $('stick-knob'), dash: $('dash'),
         onDash: dash, onPause: togglePause, onRetry: retry,
-        onFullscreen: toggleFullscreen, onMenu: toggleDrawer, closeDrawer,
+        onFullscreen: toggleFullscreen, onMenu: toggleDrawer, closeDrawer, exitFallbackFullscreen,
+        isDrawerOpen: () => drawerOpen,
         active: () => mode === 'running'
     });
 
@@ -46,6 +48,8 @@
         const isLight = document.documentElement.dataset.theme === 'light';
         $('theme-toggle').setAttribute('aria-pressed', String(isLight));
         $('theme-toggle').textContent = isLight ? '☀ 淺色主題' : '◐ 深色主題';
+        const meta = document.querySelector?.('meta[name="theme-color"]');
+        if (meta && meta !== machine) meta.setAttribute?.('content', isLight ? '#e8f0f9' : '#070d1c');
     }
 
     function syncAudioUi() {
@@ -71,17 +75,25 @@
         }
     }
 
+    function setBackgroundInert(flag) {
+        for (const child of machine.children || []) {
+            if (child && child !== drawer && child !== backdrop) child.inert = flag;
+        }
+    }
+
     function openDrawer() {
         if (drawerOpen) return;
         lastFocusBeforeDrawer = document.activeElement;
+        drawerOpen = true;
         if (mode === 'running' || mode === 'transition') {
             pausedByDrawer = true;
-            pause();
+            pause(true);
+            $('drawer-resume').textContent = '繼續戰役';
         } else {
             pausedByDrawer = false;
         }
-        drawerOpen = true;
         machine.dataset.drawer = 'open';
+        setBackgroundInert(true);
         drawer.inert = false;
         backdrop.hidden = false;
         $('menu-toggle').setAttribute('aria-expanded', 'true');
@@ -93,6 +105,7 @@
         if (!drawerOpen) return false;
         drawerOpen = false;
         machine.dataset.drawer = 'closed';
+        setBackgroundInert(false);
         drawer.inert = true;
         backdrop.hidden = true;
         $('menu-toggle').setAttribute('aria-expanded', 'false');
@@ -100,12 +113,16 @@
         pausedByDrawer = false;
         if (doResume) {
             resume();
-        } else if (mode === 'running') {
-            $('game-canvas').focus({ preventScroll: true });
-        } else if (lastFocusBeforeDrawer?.isConnected && !drawer.contains?.(lastFocusBeforeDrawer)) {
-            lastFocusBeforeDrawer.focus?.({ preventScroll: true });
         } else {
-            $('menu-toggle').focus({ preventScroll: true });
+            if (mode === 'paused' && $('overlay').hidden) {
+                overlay('機甲連線暫停', '戰場與冷卻已凍結。準備好後，繼續突破。', '繼續戰役');
+            }
+            if (mode === 'running') $('game-canvas').focus({ preventScroll: true });
+            else if (lastFocusBeforeDrawer?.isConnected && !drawer.contains?.(lastFocusBeforeDrawer)) {
+                lastFocusBeforeDrawer.focus?.({ preventScroll: true });
+            } else {
+                $('menu-toggle').focus({ preventScroll: true });
+            }
         }
         showChrome();
         return true;
@@ -120,6 +137,14 @@
         return document.fullscreenElement === machine
             || document.webkitFullscreenElement === machine
             || fallbackFullscreen;
+    }
+
+    function exitFallbackFullscreen() {
+        if (!fallbackFullscreen) return false;
+        fallbackFullscreen = false;
+        machine.classList.remove('fullscreen-fallback');
+        fullscreenLabel();
+        return true;
     }
 
     function fullscreenLabel() {
@@ -300,10 +325,14 @@
         }
     }
 
-    function pause() {
+    function pause(silent = false) {
+        const quiet = silent === true;
         if (!['running', 'transition'].includes(mode)) return;
         pausedMode = mode; mode = 'paused'; clear(); music.pause(); persist();
-        overlay('機甲連線暫停', '戰場與冷卻已凍結。準備好後，繼續突破。', '繼續戰役');
+        if (!quiet) {
+            pausedByDrawer = false;
+            overlay('機甲連線暫停', '戰場與冷卻已凍結。準備好後，繼續突破。', '繼續戰役');
+        }
         $('status').textContent = '已暫停';
         hud(); showChrome();
     }
@@ -397,8 +426,18 @@
     document.addEventListener('fullscreenchange', onFullscreenChange);
     document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
-    window.addEventListener('blur', () => { clear(); pause(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { clear(); pause(); } });
+    const onInterrupt = () => {
+        clear();
+        if (pausedByDrawer) {
+            pausedByDrawer = false;
+            if (mode === 'paused' && $('overlay').hidden) {
+                overlay('機甲連線暫停', '戰場與冷卻已凍結。準備好後，繼續突破。', '繼續戰役');
+            }
+        }
+        pause();
+    };
+    window.addEventListener('blur', onInterrupt);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) onInterrupt(); });
     window.addEventListener('pagehide', () => { persist(); music.pause(); });
     window.addEventListener('resize', () => { clear(); renderer.resize(); });
 
@@ -412,7 +451,7 @@
             if (game.state !== 'running') {
                 music.pause(); persist(); clear();
                 if (game.state === 'lost') settle();
-                else { mode = 'transition'; transition = 1.1; }
+                else { mode = 'transition'; transition = reduceMotion.matches ? .35 : 1.1; }
             }
         } else if (mode === 'transition') {
             renderer.update(dt);

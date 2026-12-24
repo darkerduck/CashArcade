@@ -25,6 +25,8 @@
         const isLight = theme === 'light';
         $('theme-toggle').setAttribute('aria-pressed', String(isLight));
         $('theme-toggle').textContent = isLight ? '☀ 淺色主題' : '◐ 深色主題';
+        const meta = document.querySelector?.('meta[name="theme-color"]');
+        if (meta && meta !== machine) meta.setAttribute?.('content', isLight ? '#e8f0f9' : '#070e1d');
         renderKey = '';
     }
 
@@ -57,17 +59,25 @@
         }
     }
 
+    function setBackgroundInert(flag) {
+        for (const child of machine.children || []) {
+            if (child && child !== drawer && child !== backdrop) child.inert = flag;
+        }
+    }
+
     function openDrawer() {
         if (drawerOpen) return;
         lastFocusBeforeDrawer = document.activeElement;
+        drawerOpen = true;
         if (game.state === 'running') {
             pausedByDrawer = true;
-            pause();
+            pause(true);
+            $('drawer-resume').textContent = '繼續配送';
         } else {
             pausedByDrawer = false;
         }
-        drawerOpen = true;
         machine.dataset.drawer = 'open';
+        setBackgroundInert(true);
         drawer.inert = false;
         backdrop.hidden = false;
         $('menu-toggle').setAttribute('aria-expanded', 'true');
@@ -79,6 +89,7 @@
         if (!drawerOpen) return false;
         drawerOpen = false;
         machine.dataset.drawer = 'closed';
+        setBackgroundInert(false);
         drawer.inert = true;
         backdrop.hidden = true;
         $('menu-toggle').setAttribute('aria-expanded', 'false');
@@ -86,12 +97,16 @@
         pausedByDrawer = false;
         if (shouldResume) {
             begin();
-        } else if (game.state === 'running') {
-            $('game-canvas').focus({ preventScroll: true });
-        } else if (lastFocusBeforeDrawer?.isConnected && !drawer.contains?.(lastFocusBeforeDrawer)) {
-            lastFocusBeforeDrawer.focus?.({ preventScroll: true });
         } else {
-            $('menu-toggle').focus({ preventScroll: true });
+            if (game.state === 'paused' && $('overlay').hidden) {
+                overlay('DELIVERY ON HOLD', '這束光，等你回來。', '時間和機關都已停止。準備好後，繼續這趟配送。', '繼續配送 →', 'P / Esc 或點擊繼續');
+            }
+            if (game.state === 'running') $('game-canvas').focus({ preventScroll: true });
+            else if (lastFocusBeforeDrawer?.isConnected && !drawer.contains?.(lastFocusBeforeDrawer)) {
+                lastFocusBeforeDrawer.focus?.({ preventScroll: true });
+            } else {
+                $('menu-toggle').focus({ preventScroll: true });
+            }
         }
         showChrome();
         return true;
@@ -163,10 +178,15 @@
         $('overlay').hidden = true; sync(); showChrome(); syncAudioUi(); $('game-canvas').focus({ preventScroll: true });
     }
     function retry() { closeDrawer({ resume: false }); music.pause(); clearInput(); game = new Game(settings.selected); renderer.effects = []; reported = false; begin(); }
-    function pause() {
-        if (game.state === 'running') { game.pause(); music.pause(); clearInput(); sync(); showChrome();
-            overlay('DELIVERY ON HOLD', '這束光，等你回來。', '時間和機關都已停止。準備好後，繼續這趟配送。', '繼續配送 →', 'P / Esc 或點擊繼續'); }
-        else if (game.state === 'paused') begin();
+    function pause(silent = false) {
+        const quiet = silent === true;
+        if (game.state === 'running') {
+            game.pause(); music.pause(); clearInput(); sync(); showChrome();
+            if (!quiet) {
+                pausedByDrawer = false;
+                overlay('DELIVERY ON HOLD', '這束光，等你回來。', '時間和機關都已停止。準備好後，繼續這趟配送。', '繼續配送 →', 'P / Esc 或點擊繼續');
+            }
+        } else if (game.state === 'paused') begin();
     }
     function flip() { if (game.state === 'running') { wakeAudio(); game.flip(); sync(); } }
 
@@ -174,6 +194,12 @@
         return document.fullscreenElement === machine
             || document.webkitFullscreenElement === machine
             || machine.classList.contains('fullscreen-fallback');
+    }
+    function exitFallbackFullscreen() {
+        if (!machine.classList.contains('fullscreen-fallback')) return false;
+        machine.classList.remove('fullscreen-fallback');
+        fullscreenLabel();
+        return true;
     }
     function fullscreenLabel() {
         const expanded = isFullscreen();
@@ -224,7 +250,7 @@
 
     $('start').addEventListener('click', begin);
     $('drawer-resume').addEventListener('click', begin);
-    $('pause').addEventListener('click', pause);
+    $('pause').addEventListener('click', () => pause());
     $('retry').addEventListener('click', retry);
     $('retry-quick').addEventListener('click', retry);
     $('overlay-retry').addEventListener('click', retry);
@@ -256,20 +282,37 @@
     }
     $('flip').addEventListener('click', event => { if (event.detail === 0) flip(); });
     document.addEventListener('keydown', event => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (event.target.matches?.('input,select,textarea')) {
-            if (!event.repeat && event.code === 'Escape' && closeDrawer()) event.preventDefault();
+            if (!event.repeat && event.code === 'Escape' && (closeDrawer() || exitFallbackFullscreen())) event.preventDefault();
             return;
         }
         if ((event.code === 'Space' || event.code === 'Enter') && event.target.closest?.('button,a')) return;
-        if (event.code === 'Space') { event.preventDefault(); if (!event.repeat) { if (game.state === 'running') flip(); else if (!drawerOpen) begin(); } }
-        if (!event.repeat && event.code === 'Escape') { event.preventDefault(); if (!closeDrawer()) pause(); }
+        if (!event.repeat && event.code === 'KeyM') { event.preventDefault(); toggleDrawer(); return; }
+        if (!event.repeat && event.code === 'KeyF') { event.preventDefault(); toggleFullscreen(); return; }
+        if (!event.repeat && event.code === 'Escape') {
+            event.preventDefault();
+            if (closeDrawer() || exitFallbackFullscreen()) return;
+            pause();
+            return;
+        }
+        if (drawerOpen) return;
+        if (event.code === 'Space') { event.preventDefault(); if (!event.repeat) { if (game.state === 'running') flip(); else begin(); } }
         if (!event.repeat && event.code === 'KeyP') { event.preventDefault(); pause(); }
         if (!event.repeat && event.code === 'KeyR') { event.preventDefault(); retry(); }
-        if (!event.repeat && event.code === 'KeyF') { event.preventDefault(); toggleFullscreen(); }
-        if (!event.repeat && event.code === 'KeyM') { event.preventDefault(); toggleDrawer(); }
     });
-    window.addEventListener('blur', () => { if (game.state === 'running') pause(); clearInput(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && game.state === 'running') pause(); clearInput(); previous = 0; });
+    const onInterrupt = () => {
+        if (pausedByDrawer) {
+            pausedByDrawer = false;
+            if (game.state === 'paused' && $('overlay').hidden) {
+                overlay('DELIVERY ON HOLD', '這束光，等你回來。', '時間和機關都已停止。準備好後，繼續這趟配送。', '繼續配送 →', 'P / Esc 或點擊繼續');
+            }
+        }
+        if (game.state === 'running') pause();
+        clearInput();
+    };
+    window.addEventListener('blur', onInterrupt);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { onInterrupt(); previous = 0; } else { clearInput(); previous = 0; } });
     window.addEventListener('pagehide', () => { if (game.state === 'running') pause(); music.pause(); save(); });
     window.addEventListener('resize', () => { renderKey = ''; });
     $('motion').checked = settings.reducedMotion; $('motion').addEventListener('change', () => { settings.reducedMotion = $('motion').checked; save(); renderKey = ''; });

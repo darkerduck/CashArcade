@@ -23,6 +23,8 @@
         const isLight = theme === 'light';
         $('theme-toggle').setAttribute('aria-pressed', String(isLight));
         $('theme-toggle').textContent = isLight ? '☀ 淺色主題' : '◐ 深色主題';
+        const meta = document.querySelector?.('meta[name="theme-color"]');
+        if (meta && meta !== machine) meta.setAttribute?.('content', isLight ? '#e8f0f9' : '#070e1d');
         lastRenderKey = '';
     }
 
@@ -39,17 +41,25 @@
         }
     }
 
+    function setBackgroundInert(flag) {
+        for (const child of machine.children || []) {
+            if (child && child !== drawer && child !== backdrop) child.inert = flag;
+        }
+    }
+
     function openDrawer() {
         if (drawerOpen) return;
         lastFocusBeforeDrawer = document.activeElement;
+        drawerOpen = true;
         if (game.state === 'running') {
             pausedByDrawer = true;
-            pause('開啟選單已自動暫停。');
+            pause('開啟選單已自動暫停。', true);
+            $('drawer-resume').textContent = '繼續演奏';
         } else {
             pausedByDrawer = false;
         }
-        drawerOpen = true;
         machine.setAttribute('data-drawer', 'open');
+        setBackgroundInert(true);
         drawer.inert = false;
         backdrop.hidden = false;
         $('menu-toggle').setAttribute('aria-expanded', 'true');
@@ -61,6 +71,7 @@
         if (!drawerOpen) return false;
         drawerOpen = false;
         machine.setAttribute('data-drawer', 'closed');
+        setBackgroundInert(false);
         drawer.inert = true;
         backdrop.hidden = true;
         $('menu-toggle').setAttribute('aria-expanded', 'false');
@@ -68,12 +79,16 @@
         pausedByDrawer = false;
         if (shouldResume) {
             start();
-        } else if (game.state === 'running') {
-            $('game-canvas').focus({ preventScroll: true });
-        } else if (lastFocusBeforeDrawer?.isConnected && !drawer.contains?.(lastFocusBeforeDrawer)) {
-            lastFocusBeforeDrawer.focus?.({ preventScroll: true });
         } else {
-            $('menu-toggle').focus({ preventScroll: true });
+            if (game.state === 'paused' && $('overlay').hidden) {
+                overlay('節奏，為你停留。', '離開畫面已自動暫停。 繼續前有兩拍預備；長音請按回原軌。', '繼續演奏 →', 'PAUSED / 暫停');
+            }
+            if (game.state === 'running') $('game-canvas').focus({ preventScroll: true });
+            else if (lastFocusBeforeDrawer?.isConnected && !drawer.contains?.(lastFocusBeforeDrawer)) {
+                lastFocusBeforeDrawer.focus?.({ preventScroll: true });
+            } else {
+                $('menu-toggle').focus({ preventScroll: true });
+            }
         }
         showChrome();
         return true;
@@ -88,6 +103,14 @@
         return document.fullscreenElement === machine
             || document.webkitFullscreenElement === machine
             || fallbackFullscreen;
+    }
+
+    function exitFallbackFullscreen() {
+        if (!fallbackFullscreen) return false;
+        fallbackFullscreen = false;
+        machine.classList.remove('fullscreen-fallback');
+        fullscreenLabel();
+        return true;
     }
 
     function fullscreenLabel() {
@@ -218,13 +241,17 @@
         showChrome();
     }
 
-    function pause(reason = '休息一下，下一拍等你。') {
+    function pause(reason = '休息一下，下一拍等你。', silent = false) {
+        const quiet = silent === true;
         if (game.state === 'running') {
             controller.pause(); clear();
             const pauseBtn = $('pause');
             pauseBtn.textContent = '▶';
             pauseBtn.setAttribute('aria-label', '繼續演奏 (P)'); pauseBtn.setAttribute('title', '繼續 (P)');
-            overlay('節奏，為你停留。', reason + ' 繼續前有兩拍預備；長音請按回原軌。', '繼續演奏 →', 'PAUSED / 暫停');
+            if (!quiet) {
+                pausedByDrawer = false;
+                overlay('節奏，為你停留。', reason + ' 繼續前有兩拍預備；長音請按回原軌。', '繼續演奏 →', 'PAUSED / 暫停');
+            }
             hud();
             showChrome();
         } else if (game.state === 'paused') {
@@ -425,26 +452,28 @@
     // F / ArrowLeft = Left rail, J / ArrowRight = Right rail (do NOT bind bare F to fullscreen!)
     const keyLanes = { KeyF: 0, ArrowLeft: 0, KeyJ: 1, ArrowRight: 1 }, calKeys = new Set();
     document.addEventListener('keydown', e => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.target.matches?.('input,select,textarea')) {
-            if (!e.repeat && e.code === 'Escape' && closeDrawer()) e.preventDefault();
+            if (!e.repeat && e.code === 'Escape' && (closeDrawer() || exitFallbackFullscreen())) e.preventDefault();
             return;
         }
-        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (!e.repeat && e.code === 'KeyM') { e.preventDefault(); toggleDrawer(); return; }
+        if (!e.repeat && e.code === 'Escape') {
+            e.preventDefault();
+            if (closeDrawer() || exitFallbackFullscreen()) return;
+            if (calibration) ready(); else pause();
+            return;
+        }
+        if (drawerOpen) return;
         const lane = keyLanes[e.code];
-        if (lane !== undefined && !drawerOpen) {
+        if (lane !== undefined) {
             e.preventDefault();
             if (!e.repeat && !calKeys.has(e.code)) { calKeys.add(e.code); down('key-' + e.code, lane, e); }
             return;
         }
         if (calibration && e.code === 'Space') { e.preventDefault(); if (!e.repeat) tapCalibration(eventTime(e)); return; }
-        if (!e.repeat && e.code === 'Escape') {
-            e.preventDefault();
-            if (closeDrawer()) return;
-            if (calibration) ready(); else pause();
-        }
         if (!e.repeat && e.code === 'KeyP') { e.preventDefault(); if (calibration) ready(); else pause(); }
         if (!e.repeat && e.code === 'KeyR') { e.preventDefault(); closeDrawer({ resume: false }); ready(); }
-        if (!e.repeat && e.code === 'KeyM') { e.preventDefault(); toggleDrawer(); }
     });
     document.addEventListener('keyup', e => { calKeys.delete(e.code); if (keyLanes[e.code] !== undefined) up('key-' + e.code, e); });
 
@@ -452,6 +481,12 @@
         calKeys.clear();
         if (starting) { token++; starting = false; $('start').disabled = false; audio.stop(); }
         if (calibration) { ready(); $('calibration-note').textContent = '校正因離開畫面而停止，原設定保留。'; }
+        if (pausedByDrawer) {
+            pausedByDrawer = false;
+            if (game.state === 'paused' && $('overlay').hidden) {
+                overlay('節奏，為你停留。', '離開畫面已自動暫停。 繼續前有兩拍預備；長音請按回原軌。', '繼續演奏 →', 'PAUSED / 暫停');
+            }
+        }
         if (game.state === 'running') pause('離開畫面已自動暫停。');
         clear();
     }

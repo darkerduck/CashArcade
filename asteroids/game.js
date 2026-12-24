@@ -5,13 +5,19 @@
     const { prefix, fresh, create } = NeonAsteroidsStorage;
     const { levels, sectors } = NeonAsteroidsData;
     const store = create(), canvas = $('game-canvas'), overlay = $('overlay'), machine = $('machine');
+    const drawer = $('game-drawer'), backdrop = $('drawer-backdrop'), hudControls = $('hud-controls');
+    const hullPips = [...$('hull-pips').querySelectorAll('i')];
     const saved = store.load();
     const newSeed = () => globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Date.now() >>> 0;
     let checkpoint = saved, seen = store.tutorialSeen(), best = store.best();
     let game = new Game(checkpoint ?? fresh(newSeed()));
     let view = 'ready', previousView = null, dirty = true, accumulator = 0, lastTime, hudElapsed = 0, aftermath = 0;
     let pendingNew = false;
+    let drawerOpen = false, pausedByDrawer = false, lastFocusBeforeDrawer = null;
+    let chromeTimer = null;
 
+    const CHROME_IDLE_MS = 2200;
+    const finePointer = matchMedia('(pointer: fine)');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const renderer = new NeonAsteroidsRenderer(canvas);
     renderer.reduced = reduce.matches;
@@ -24,30 +30,109 @@
         storagePrefix: prefix, audioOutput: audio.musicOutput, initialLevel: game.level });
     const active = () => view === 'running';
     const wake = () => { audio.resume(); music.wake(); };
-    const input = StarshardInput.create({ buttons: [...document.querySelectorAll('[data-action]')],
-        active, pause, retry, wake, changed: ({ thrust: held }) => thrust.update(held && active() && !audio.isMuted()) });
-    $('sound-toggle').addEventListener('click', () => thrust.update(input.value().thrust && active() && !audio.isMuted()));
+    const input = StarshardInput.create({
+        buttons: [...document.querySelectorAll('[data-action]')],
+        active, pause, retry, wake,
+        toggleFullscreen, toggleMenu: toggleDrawer, closeDrawer,
+        changed: ({ thrust: held }) => thrust.update(held && active() && !audio.isMuted())
+    });
 
     const names = { pulse: '脈衝主砲', spread: '散射砲', laser: '穿透雷射' };
     function setText(id, value) {
         const element = $(id);
-        if (element.textContent !== String(value)) element.textContent = value;
+        if (element && element.textContent !== String(value)) element.textContent = value;
     }
     function notice() {
         setText('storage-note', store.unavailable ? '無法使用瀏覽器儲存。這個分頁仍可遊玩及重試，重載後可能無法恢復。' : '');
     }
+
+    function syncAudioUi() {
+        const sfxOn = !audio.isMuted();
+        setText('drawer-sound', sfxOn ? '♪ 音效：開' : '♪ 音效：關');
+        $('drawer-sound').setAttribute('aria-pressed', String(sfxOn));
+        const musicOn = $('music-toggle').getAttribute('aria-pressed') === 'true';
+        $('music-quick').setAttribute('aria-pressed', String(musicOn));
+        const musicLabel = musicOn ? '關閉背景音樂' : '開啟背景音樂';
+        $('music-quick').setAttribute('aria-label', musicLabel);
+        $('music-quick').setAttribute('title', musicOn ? '背景音樂：開' : '背景音樂：關');
+    }
+
+    function showChrome() {
+        machine.dataset.chrome = 'active';
+        if (chromeTimer !== null) { clearTimeout(chromeTimer); chromeTimer = null; }
+        if (active() && !drawerOpen && finePointer.matches) {
+            chromeTimer = setTimeout(() => {
+                chromeTimer = null;
+                if (active() && !drawerOpen && !hudControls.matches(':hover') && !hudControls.contains(document.activeElement)) {
+                    machine.dataset.chrome = 'idle';
+                }
+            }, CHROME_IDLE_MS);
+        }
+    }
+
+    function openDrawer() {
+        if (drawerOpen) return;
+        lastFocusBeforeDrawer = document.activeElement;
+        if (active() || view === 'aftermath') {
+            pausedByDrawer = true;
+            pause();
+        } else {
+            pausedByDrawer = false;
+        }
+        drawerOpen = true;
+        machine.dataset.drawer = 'open';
+        drawer.inert = false;
+        backdrop.hidden = false;
+        $('menu-toggle').setAttribute('aria-expanded', 'true');
+        showChrome();
+        $('drawer-close').focus({ preventScroll: true });
+    }
+
+    function closeDrawer({ resume = true } = {}) {
+        if (!drawerOpen) return false;
+        drawerOpen = false;
+        machine.dataset.drawer = 'closed';
+        drawer.inert = true;
+        backdrop.hidden = true;
+        $('menu-toggle').setAttribute('aria-expanded', 'false');
+        const shouldResume = resume && pausedByDrawer && view === 'paused';
+        pausedByDrawer = false;
+        if (shouldResume) {
+            pause();
+        } else if (active()) {
+            canvas.focus({ preventScroll: true });
+        } else if (lastFocusBeforeDrawer?.isConnected && !drawer.contains(lastFocusBeforeDrawer)) {
+            lastFocusBeforeDrawer.focus({ preventScroll: true });
+        } else {
+            $('menu-toggle').focus({ preventScroll: true });
+        }
+        showChrome();
+        return true;
+    }
+
+    function toggleDrawer() {
+        if (drawerOpen) closeDrawer();
+        else openDrawer();
+    }
+
     function renderHud() {
         const p = game.player, format = n => String(n).padStart(6, '0');
+        const levelText = game.practice ? Math.min(game.lesson + 1, training.length) + ' / ' + training.length :
+            String(game.level).padStart(2, '0') + ' / 09';
+        const missionName = game.practice ? '操作練習' : game.data.name;
         setText('score', format(game.practice ? 0 : game.score));
         setText('best', format(best));
         setText('hull', p.hull + ' / 3');
+        hullPips.forEach((pip, i) => pip.classList.toggle('empty', i >= p.hull));
+        $('hull-pips').dataset.low = String(p.hull <= 1);
         setText('speed', Math.round(Math.hypot(p.vx, p.vy)) + ' px/s');
         setText('weapon', names[p.weapon] + (p.weapon === 'pulse' ? '' : ' Lv.' + p[p.weapon]));
         setText('gear', '護盾 ' + (p.shield ? '●' : '—') + ' · 護航 ' + p.escorts);
         setText('sector', game.practice ? '飛行訓練' : sectors[game.data.sector]);
-        setText('mission', game.practice ? '操作練習' : game.data.name);
-        setText('level', game.practice ? Math.min(game.lesson + 1, training.length) + ' / ' + training.length :
-            String(game.level).padStart(2, '0') + ' / 09');
+        setText('mission', missionName);
+        setText('hud-mission-name', missionName);
+        setText('level', levelText);
+        setText('hud-level', levelText);
         setText('status', game.practice ? '轉向、推進、漂移與射擊' : game.data.goal);
         let objective = '等待部署';
         if (game.practice) objective = training[game.lesson] ?? '練習完成';
@@ -62,9 +147,12 @@
             objective = '場上目標 ' + (game.enemies.length + game.warnings.length) + ' · 待部署 ' + pending + ' 批';
         }
         setText('objective', objective);
+        setText('hud-objective', objective);
+        machine.dataset.sector = String(game.practice ? 0 : game.data.sector);
         $('flight-tip').hidden = !(game.practice && active() && game.mode === 'running');
         setText('flight-tip', training[game.lesson] ?? '');
     }
+
     function screen(title, message, action, secondary = '') {
         setText('overlay-title', title);
         setText('overlay-message', message);
@@ -73,12 +161,24 @@
         $('skip').hidden = !secondary;
         overlay.hidden = false;
     }
+
     function show() {
+        machine.dataset.view = view;
         renderHud();
-        $('pause').disabled = !(active() || view === 'paused' || view === 'aftermath');
-        $('pause').textContent = view === 'paused' ? '繼續' : '暫停';
-        $('retry').disabled = !['running', 'paused', 'lost'].includes(view) || game.mode === 'won' || game.mode === 'clear';
-        $('retry').textContent = game.practice ? '重試練習' : '重試本關';
+        const pauseBtn = $('pause');
+        pauseBtn.disabled = !(active() || view === 'paused' || view === 'aftermath');
+        pauseBtn.textContent = view === 'paused' ? '▶' : '⏸';
+        const pauseLabel = view === 'paused' ? '繼續飛行 (P)' : '暫停遊戲 (P)';
+        pauseBtn.setAttribute('aria-label', pauseLabel);
+        pauseBtn.setAttribute('title', pauseLabel);
+
+        const retryDisabled = !['running', 'paused', 'lost'].includes(view) || game.mode === 'won' || game.mode === 'clear';
+        const retryText = game.practice ? '重試練習' : '重試本關';
+        $('retry').disabled = retryDisabled;
+        $('retry').textContent = retryText;
+        $('overlay-retry').hidden = !(view === 'paused' && !retryDisabled);
+        $('overlay-retry').textContent = retryText;
+
         $('practice').disabled = active() || view === 'aftermath';
         $('new').disabled = view === 'aftermath';
         if (view === 'running' || view === 'aftermath') overlay.hidden = true;
@@ -96,9 +196,16 @@
             '」的起點繼續。', '繼續戰役');
         else if (seen) screen('準備起飛', '旋轉船頭、推進與開火。放開推進後，飛船仍會漂移。', '開始戰役');
         else screen('準備起飛', '透過五個短步驟掌握慣性飛行。', '開始飛行練習', '跳過練習');
+
+        const drawerResume = $('drawer-resume');
+        drawerResume.disabled = view === 'aftermath';
+        drawerResume.textContent = view === 'running' ? '繼續飛行' : $('start').textContent;
+
         notice();
+        showChrome();
         dirty = true;
     }
+
     function stop() {
         view = 'ready';
         input.clear();
@@ -106,7 +213,9 @@
         music.pause();
         accumulator = 0;
     }
+
     function start(next, practice = false) {
+        closeDrawer({ resume: false });
         stop();
         game = new Game(next, { practice });
         renderer.reset();
@@ -116,11 +225,12 @@
         }
         view = 'running';
         show();
-        canvas.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         canvas.focus({ preventScroll: true });
-        wake();
-        if (!practice) music.start(game.level, 0);
+        audio.resume();
+        music.start(game.level, 0);
+        syncAudioUi();
     }
+
     function beginPractice() { start(fresh(17), true); }
     function finishPractice() {
         seen = true;
@@ -151,12 +261,13 @@
     }
     function pause() {
         if (view === 'paused') {
+            if (drawerOpen) closeDrawer({ resume: false });
             view = previousView;
             input.clear();
             accumulator = 0;
             show();
             canvas.focus({ preventScroll: true });
-            if (active() && !game.practice) { audio.resume(); music.resume(); }
+            if (active()) { audio.resume(); music.resume(); }
         } else if (active() || view === 'aftermath') {
             previousView = view;
             stop();
@@ -169,6 +280,7 @@
         start(game.checkpoint(), game.practice);
     }
     function newCampaign() { start(fresh(newSeed())); }
+
     $('start').addEventListener('click', () => {
         if (view === 'paused') pause();
         else if (view === 'lost') retry();
@@ -179,8 +291,13 @@
             else beginPractice();
         }
     });
+    $('drawer-resume').addEventListener('click', () => {
+        if (view === 'paused') { closeDrawer({ resume: false }); pause(); }
+        else { closeDrawer({ resume: false }); $('start').click(); }
+    });
     $('new').addEventListener('click', () => {
         if (pendingNew || view === 'aftermath') return;
+        closeDrawer({ resume: false });
         if (!checkpoint && !game.practice) { finishPractice(); newCampaign(); return; }
         if (active()) pause();
         const returnTo = view;
@@ -194,20 +311,50 @@
         else if (view === 'ready') { finishPractice(); newCampaign(); }
     });
     $('practice').addEventListener('click', () => {
-        if (!active() && view !== 'confirm' && view !== 'aftermath') beginPractice();
+        if (!active() && view !== 'confirm' && view !== 'aftermath') {
+            closeDrawer({ resume: false });
+            beginPractice();
+        }
     });
     $('pause').addEventListener('click', pause);
-    $('retry').addEventListener('click', retry);
+    $('retry').addEventListener('click', () => { closeDrawer({ resume: false }); retry(); });
+    $('overlay-retry').addEventListener('click', retry);
+    $('overlay-menu').addEventListener('click', openDrawer);
+    $('menu-toggle').addEventListener('click', toggleDrawer);
+    $('edge-tab').addEventListener('click', openDrawer);
+    $('drawer-close').addEventListener('click', () => closeDrawer());
+    backdrop.addEventListener('click', () => closeDrawer());
+
+    $('sound-toggle').addEventListener('click', () => {
+        thrust.update(input.value().thrust && active() && !audio.isMuted());
+        syncAudioUi();
+    });
+    $('drawer-sound').addEventListener('click', () => $('sound-toggle').click());
+    $('music-toggle').addEventListener('click', syncAudioUi);
+    $('music-quick').addEventListener('click', () => $('music-toggle').click());
+
+    machine.addEventListener('pointermove', event => {
+        if (event.pointerType === 'mouse' || event.pointerType === '') showChrome();
+    });
+    machine.addEventListener('pointerdown', showChrome);
+    hudControls.addEventListener('pointerenter', showChrome);
+    hudControls.addEventListener('pointerleave', showChrome);
+    hudControls.addEventListener('focusin', showChrome);
+    $('edge-tab').addEventListener('pointerenter', showChrome);
+
     const autoPause = () => { if (active() || view === 'aftermath') pause(); else input.clear(); };
     window.addEventListener('blur', autoPause);
     document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+    window.addEventListener('resize', () => { dirty = true; });
 
     let theme = 'dark';
     try { if (localStorage.getItem('casharcade-theme') === 'light') theme = 'light'; }
     catch { /* Theme preference is optional. */ }
     function displayTheme() {
         document.documentElement.dataset.theme = theme;
-        $('theme-toggle').setAttribute('aria-pressed', String(theme === 'light'));
+        const isLight = theme === 'light';
+        $('theme-toggle').setAttribute('aria-pressed', String(isLight));
+        setText('theme-toggle', isLight ? '☀ 淺色主題' : '◐ 深色主題');
         dirty = true;
     }
     $('theme-toggle').addEventListener('click', () => {
@@ -215,34 +362,74 @@
         try { localStorage.setItem('casharcade-theme', theme); } catch { /* Keep the current theme. */ }
         displayTheme();
     });
+
+    function isFullscreen() {
+        return document.fullscreenElement === machine
+            || document.webkitFullscreenElement === machine
+            || machine.classList.contains('fullscreen-fallback');
+    }
     function fullscreenLabel() {
-        const expanded = document.fullscreenElement === machine || machine.classList.contains('fullscreen-fallback');
-        setText('fullscreen', expanded ? '離開全螢幕' : '全螢幕');
+        const expanded = isFullscreen();
+        const label = expanded ? '離開全螢幕 (F)' : '全螢幕 (F)';
+        $('fullscreen').textContent = expanded ? '⤢' : '⛶';
+        $('fullscreen').setAttribute('aria-label', label);
+        $('fullscreen').setAttribute('title', label);
         $('fullscreen').setAttribute('aria-pressed', String(expanded));
+        setText('overlay-fullscreen', expanded ? '⤢ 離開全螢幕' : '⛶ 全螢幕');
+        setText('drawer-fullscreen', expanded ? '⤢ 離開全螢幕' : '⛶ 全螢幕');
+        $('drawer-fullscreen').setAttribute('aria-pressed', String(expanded));
         dirty = true;
     }
-    $('fullscreen').addEventListener('click', async () => {
+    async function toggleFullscreen() {
         if (machine.classList.contains('fullscreen-fallback')) {
             machine.classList.remove('fullscreen-fallback');
-            document.body.classList.remove('machine-expanded');
             fullscreenLabel();
             return;
         }
         try {
-            if (document.fullscreenElement === machine) await document.exitFullscreen();
-            else await machine.requestFullscreen();
+            if (document.fullscreenElement === machine) {
+                await document.exitFullscreen();
+            } else if (document.webkitFullscreenElement === machine) {
+                await document.webkitExitFullscreen?.();
+            } else if (document.fullscreenEnabled !== false && machine.requestFullscreen) {
+                const req = machine.requestFullscreen();
+                if (req && typeof req.then === 'function') {
+                    await Promise.race([req, new Promise((_, reject) => setTimeout(() => reject(new Error('Fullscreen timeout')), 300))]);
+                }
+                if (document.fullscreenElement !== machine && document.webkitFullscreenElement !== machine) {
+                    throw new Error('Fullscreen request did not activate');
+                }
+            } else if (machine.webkitRequestFullscreen) {
+                await machine.webkitRequestFullscreen();
+                if (document.fullscreenElement !== machine && document.webkitFullscreenElement !== machine) {
+                    throw new Error('Fullscreen request did not activate');
+                }
+            } else {
+                throw new Error('Fullscreen API unavailable');
+            }
         } catch {
             machine.classList.add('fullscreen-fallback');
-            document.body.classList.add('machine-expanded');
-            fullscreenLabel();
         }
-    });
-    document.addEventListener('fullscreenchange', fullscreenLabel);
+        fullscreenLabel();
+    }
+    $('fullscreen').addEventListener('click', toggleFullscreen);
+    $('overlay-fullscreen').addEventListener('click', toggleFullscreen);
+    $('drawer-fullscreen').addEventListener('click', toggleFullscreen);
+    const onFullscreenChange = () => {
+        if (document.fullscreenElement === machine || document.webkitFullscreenElement === machine) {
+            machine.classList.remove('fullscreen-fallback');
+        }
+        fullscreenLabel();
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
     $('preview-sound').addEventListener('click', () => {
         audio.resume();
         audio.play('starPulse');
         audio.play('starRock', 0.20);
     });
+
     function consume() {
         const events = game.drain();
         renderer.consume(events);
@@ -258,6 +445,7 @@
             notice();
         }
     }
+
     function frame(now) {
         const dt = lastTime === undefined ? 0 : Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
         lastTime = now;
@@ -281,9 +469,12 @@
             if (aftermath <= 0) { view = game.mode; show(); }
             dirty = true;
         }
-        if (dirty) { renderer.draw(game, theme); globalThis.CashArcadeNeon?.apply(canvas,{theme,strength:1.2,threshold:.68}); dirty = false; }
+        if (dirty) { renderer.draw(game, theme); globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1.35, spread: 1.15, threshold: .54, gain: 1 }); dirty = false; }
         requestAnimationFrame(frame);
     }
+
+    syncAudioUi();
+    fullscreenLabel();
     displayTheme();
     show();
     requestAnimationFrame(frame);

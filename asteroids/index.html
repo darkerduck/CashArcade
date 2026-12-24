@@ -11,86 +11,152 @@
     <link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16">
     <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
     <link rel="manifest" href="../site.webmanifest?v=1">
-    <link rel="stylesheet" href="../arena/style.css?v=1">
     <link rel="stylesheet" href="../brand.css?v=2">
-    <link rel="stylesheet" href="./style.css?v=1">
+    <link rel="stylesheet" href="./style.css?v=3">
 </head>
 <body>
-<main class="shell">
-    <header class="site-header">
-        <a class="brand" href="../" aria-label="CashArcade 首頁">
-            <img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt="">
-            <span><strong>CashArcade</strong><small>POCKET-SIZED ARCADE</small></span>
-        </a>
-        <div class="header-controls">
-            <button type="button" id="sound-toggle" aria-label="切換音效" aria-pressed="true">♪</button>
-            <button type="button" id="theme-toggle" aria-label="切換亮暗主題">◐</button>
-        </div>
-    </header>
-    <section class="heading"><h1>碎星獵手 <span>STARSHARD HUNTER</span></h1></section>
-    <div class="layout">
-        <section class="machine" id="machine" aria-label="碎星獵手機台">
-            <div class="hud">
-                <div><small>分數 / SCORE</small><strong id="score">000000</strong></div>
-                <div><small>單局最高 / BEST</small><strong id="best">000000</strong></div>
-                <div><small>船體 / HULL</small><strong id="hull">3 / 3</strong></div>
-            </div>
-            <div class="battlefield">
-                <canvas id="game-canvas" width="720" height="720" tabindex="0" aria-label="環繞星域。左右鍵旋轉，上鍵推進，空白鍵開火。"></canvas>
-                <div class="overlay" id="overlay" aria-labelledby="overlay-title">
-                    <h2 id="overlay-title">碎星邊境</h2>
-                    <p id="overlay-message">旋轉船頭、推進與開火。放開推進後，飛船仍會漂移。</p>
+<main class="app-stage machine" id="machine" data-sector="0" data-view="ready" data-chrome="active" data-drawer="closed" aria-label="碎星獵手遊戲舞台">
+    <h1 class="sr-only">碎星獵手 STARSHARD HUNTER</h1>
+    <div class="stage-ambient" aria-hidden="true"></div>
+
+    <div class="stage-core">
+        <div class="battlefield">
+            <canvas id="game-canvas" width="720" height="720" tabindex="0" aria-label="環繞星域。左右鍵旋轉，上鍵推進，空白鍵開火。"></canvas>
+            <div class="overlay" id="overlay" aria-labelledby="overlay-title">
+                <p class="overlay-kicker" id="overlay-kicker">STARSHARD HUNTER · 碎星獵手</p>
+                <h2 id="overlay-title">準備起飛</h2>
+                <p id="overlay-message">透過五個短步驟掌握慣性飛行。</p>
+                <div class="overlay-actions">
                     <button type="button" id="start" class="primary">開始飛行練習</button>
                     <button type="button" id="skip">跳過練習</button>
                 </div>
-                <p id="flight-tip" class="flight-tip" hidden></p>
-            </div>
-            <div class="combat-bar"><span id="weapon">脈衝主砲</span><span id="gear">護盾 — · 護航 0</span><span id="speed">0 px/s</span></div>
-            <div class="touch-controls" aria-label="觸控飛行">
-                <div class="flight-buttons">
-                    <button type="button" data-action="left" aria-label="左轉">↶ <small>左轉</small></button>
-                    <button type="button" data-action="right" aria-label="右轉">↷ <small>右轉</small></button>
+                <div class="overlay-quick" id="overlay-quick">
+                    <button type="button" id="overlay-retry" hidden>重試本關</button>
+                    <button type="button" id="overlay-menu">☰ 選單設定</button>
+                    <button type="button" id="overlay-fullscreen">⛶ 全螢幕</button>
                 </div>
-                <div class="flight-buttons">
-                    <button type="button" data-action="thrust" aria-label="推進">▲ <small>推進</small></button>
-                    <button type="button" data-action="fire" aria-label="開火">✦ <small>開火</small></button>
+                <small class="overlay-hint" id="overlay-hint">←→ / AD 轉向 · ↑ / W 推進 · Space 開火 · F 全螢幕 · M 選單</small>
+            </div>
+            <p id="flight-tip" class="flight-tip" hidden></p>
+        </div>
+    </div>
+
+    <div class="hud-layer" aria-label="遊戲資訊與快捷控制">
+        <div class="hud-top-left">
+            <div class="hud-scores">
+                <div class="stat"><small>SCORE</small><strong id="score">000000</strong></div>
+                <div class="stat best-stat"><small>BEST</small><strong id="best">000000</strong></div>
+            </div>
+            <div class="hud-mission" id="hud-mission">
+                <div class="mission-badge"><b id="hud-level">01 / 09</b><span id="hud-mission-name">碎星邊境</span></div>
+                <div class="mission-obj" id="hud-objective">等待部署</div>
+            </div>
+        </div>
+
+        <div class="hud-top-right">
+            <div class="hud-vitals">
+                <div class="hull-readout" aria-label="船體耐久">
+                    <small>HULL</small>
+                    <span class="hull-pips" id="hull-pips" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <strong id="hull">3 / 3</strong>
                 </div>
+                <div class="gear-readout" id="gear">護盾 — · 護航 0</div>
             </div>
-            <div class="actions">
-                <button type="button" id="pause" disabled>暫停</button>
-                <button type="button" id="retry" disabled>重試本關</button>
-                <button type="button" id="new">新戰役</button>
-                <button type="button" id="fullscreen">全螢幕</button>
+            <div class="hud-controls" id="hud-controls" role="toolbar" aria-label="遊戲內控制列">
+                <button type="button" id="sound-toggle" class="icon-btn" aria-label="切換音效" aria-pressed="true" title="切換音效">♪</button>
+                <button type="button" id="music-quick" class="icon-btn" aria-label="切換背景音樂" aria-pressed="true" title="切換背景音樂">♫</button>
+                <button type="button" id="pause" class="icon-btn" aria-label="暫停遊戲" title="暫停 (P)" disabled>⏸</button>
+                <button type="button" id="fullscreen" class="icon-btn" aria-label="切換全螢幕" aria-pressed="false" title="全螢幕 (F)">⛶</button>
+                <button type="button" id="menu-toggle" class="icon-btn menu-btn" aria-label="開啟選單" aria-expanded="false" aria-controls="game-drawer" title="選單與設定 (M)">☰</button>
             </div>
-        </section>
-        <aside class="deck">
-            <section class="mission-panel">
+        </div>
+
+        <div class="hud-bottom-left">
+            <span class="weapon-pill" id="weapon">脈衝主砲</span>
+            <span class="speed-pill" id="speed">0 px/s</span>
+        </div>
+
+        <div class="hud-bottom-right" aria-hidden="true">
+            <span><kbd>M</kbd> 選單</span>
+            <span><kbd>F</kbd> 全螢幕</span>
+            <span><kbd>P</kbd> 暫停</span>
+        </div>
+
+        <button type="button" class="edge-tab" id="edge-tab" aria-label="開啟遊戲選單" title="開啟選單 (M)">
+            <span aria-hidden="true"></span>
+        </button>
+    </div>
+
+    <div class="touch-controls" aria-label="觸控飛行">
+        <div class="flight-buttons flight-turn">
+            <button type="button" data-action="left" aria-label="左轉">↶ <small>左轉</small></button>
+            <button type="button" data-action="right" aria-label="右轉">↷ <small>右轉</small></button>
+        </div>
+        <div class="flight-buttons flight-drive">
+            <button type="button" data-action="thrust" aria-label="推進">▲ <small>推進</small></button>
+            <button type="button" data-action="fire" aria-label="開火">✦ <small>開火</small></button>
+        </div>
+    </div>
+
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <aside class="game-drawer" id="game-drawer" aria-label="遊戲選單與設定" inert>
+        <header class="drawer-header">
+            <a class="brand" href="../" aria-label="CashArcade 首頁">
+                <img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt="">
+                <span><strong>碎星獵手</strong><small>STARSHARD HUNTER</small></span>
+            </a>
+            <button type="button" id="drawer-close" class="icon-btn" aria-label="關閉選單" title="關閉 (Esc)">✕</button>
+        </header>
+
+        <div class="drawer-body">
+            <section class="drawer-section mission-panel">
                 <p class="eyebrow" id="sector">碎星礦帶</p>
                 <div class="mission-title"><h2 id="mission">碎星邊境</h2><span id="level">01 / 09</span></div>
                 <p id="status">擊碎隕石。穿過邊界會從另一側出現。</p>
                 <p class="build" id="objective">等待部署</p>
+                <div class="drawer-actions">
+                    <button type="button" id="drawer-resume" class="primary">繼續飛行</button>
+                    <button type="button" id="retry" disabled>重試本關</button>
+                    <button type="button" id="new">新戰役</button>
+                    <button type="button" id="practice">飛行練習</button>
+                </div>
             </section>
-            <section class="music-panel" aria-label="背景音樂控制">
-                <div class="music-top"><p class="eyebrow">原創 8-BIT</p><button type="button" id="music-toggle">♫ 音樂：開</button></div>
+
+            <section class="drawer-section music-panel" aria-label="音訊與畫面控制">
+                <div class="music-top">
+                    <p class="eyebrow">音訊與顯示</p>
+                    <button type="button" id="music-toggle">♫ 音樂：開</button>
+                </div>
                 <p id="music-track"></p>
                 <label for="music-volume">音樂音量 <output id="music-volume-value" for="music-volume">65%</output></label>
                 <input id="music-volume" type="range" min="0" max="100" step="5" value="65">
-                <button type="button" id="preview-sound">♪ 試播碎裂與主砲</button>
+                <div class="drawer-toggles">
+                    <button type="button" id="drawer-sound">♪ 音效：開</button>
+                    <button type="button" id="theme-toggle" aria-label="切換亮暗主題">◐ 切換主題</button>
+                    <button type="button" id="drawer-fullscreen">⛶ 全螢幕</button>
+                    <button type="button" id="preview-sound">♪ 試播音效</button>
+                </div>
             </section>
-            <details class="guide" open>
-                <summary>飛行手冊</summary>
+
+            <details class="drawer-section guide">
+                <summary>飛行手冊與操作</summary>
                 <p><kbd>←</kbd><kbd>→</kbd> 或 <kbd>A</kbd><kbd>D</kbd> 轉向<br>
                     <kbd>↑</kbd> 或 <kbd>W</kbd> 推進 · <kbd>Space</kbd> 開火<br>
-                    <kbd>P</kbd> 或 <kbd>Esc</kbd> 暫停 · <kbd>R</kbd> 重試</p>
+                    <kbd>P</kbd> 或 <kbd>Esc</kbd> 暫停 · <kbd>R</kbd> 重試<br>
+                    <kbd>F</kbd> 切換全螢幕 · <kbd>M</kbd> 開關選單</p>
                 <p>實線指向船頭，紫色虛線指向目前速度。要減速，先轉向速度的反方向再推進。</p>
                 <p>橘色黑洞核心會立即毀船，護盾也無法抵擋。金色道具提供散射、雷射、護航、護盾或修復。</p>
-                <button type="button" id="practice">飛行練習</button>
-                <p><a href="../tests/asteroids-gallery.html">視覺與音訊驗收</a></p>
             </details>
-        </aside>
-    </div>
-    <p id="storage-note" class="notice" role="status"></p>
-    <footer><a href="../">← 返回 CashArcade</a><a href="https://github.com/darkerduck/CashArcade">原始碼 ↗</a></footer>
+
+            <p id="storage-note" class="notice" role="status"></p>
+        </div>
+
+        <footer class="drawer-footer">
+            <a href="../">← CashArcade</a>
+            <a href="../tests/asteroids-gallery.html">視覺音訊驗收</a>
+            <a href="https://github.com/darkerduck/CashArcade" target="_blank" rel="noopener">原始碼 ↗</a>
+        </footer>
+    </aside>
 </main>
 <script src="../audio.js?v=10" defer></script>
 <script src="../music.js?v=2" defer></script>
@@ -98,10 +164,11 @@
 <script src="./storage.js?v=1" defer></script>
 <script src="./engine.js?v=2" defer></script>
 <script src="../arcade-fx.js?v=1" defer></script>
-<script src="./renderer.js?v=3" defer></script>
-<script src="./input.js?v=1" defer></script>
+<script src="./renderer.js?v=6" defer></script>
+<script src="./input.js?v=2" defer></script>
 <script src="./music.js?v=1" defer></script>
 <script src="./sound.js?v=1" defer></script>
-<script src="../neon-glow.js?v=1" defer></script><script src="./game.js?v=3" defer></script>
+<script src="../neon-glow.js?v=1" defer></script>
+<script src="./game.js?v=7" defer></script>
 </body>
 </html>

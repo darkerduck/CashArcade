@@ -1,21 +1,179 @@
 <!doctype html>
-<html lang="zh-Hant"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a1020"><meta name="description" content="雙軌節奏 Pulse Switch：三首原創 8-bit 電子樂，點擊、蓄能長音與雙軌閘門。電腦手機免費遊玩，支援延遲校正與靜音視覺拍點。">
-<title>CashArcade — 雙軌節奏 Pulse Switch</title>
-<link rel="icon" href="../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256"><link rel="icon" href="../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32"><link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16"><link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180"><link rel="manifest" href="../site.webmanifest?v=1"><link rel="stylesheet" href="./style.css?v=1"><link rel="stylesheet" href="../brand.css?v=2">
-</head><body><main class="shell">
-<header class="site-header"><a class="brand" href="../" aria-label="CashArcade 首頁"><img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt="" aria-hidden="true"><span><strong>CashArcade</strong><small>POCKET-SIZED ARCADE</small></span></a><button id="theme-toggle" aria-label="切換亮暗主題">◐</button></header>
-<section class="heading"><div><p class="eyebrow">TWO RAILS. ONE HEARTBEAT.</p><h1>雙軌節奏 <span>PULSE SWITCH</span></h1></div><span class="pill">● FREE PLAY · ORIGINAL MUSIC</span></section>
-<div class="layout"><section class="machine" aria-label="雙軌節奏遊戲機台">
-<div class="hud"><div><small>SCORE / 分數</small><strong id="score">0000000</strong></div><div><small>ACCURACY / 準確</small><strong id="accuracy">100.0%</strong></div><div><small>COMBO / 連段</small><strong id="combo">000</strong></div><div><small>TIME / 剩餘</small><strong id="time">69.8</strong></div></div>
-<div class="arena"><canvas id="game-canvas" width="800" height="800" tabindex="0" aria-label="雙軌節奏：左軌 F 或左方向鍵，右軌 J 或右方向鍵。音符抵達判定線時按下。長音按住並在尾端放開，金色閘門同時按兩軌。"></canvas>
-<div class="overlay" id="overlay"><p class="eyebrow" id="overlay-kicker">FIND YOUR FREQUENCY</p><div class="emblem" aria-hidden="true">Ⅱ</div><h2 id="overlay-title">把心跳，交給兩道光。</h2><p id="overlay-message">音符抵達亮線時點按。長音按住蓄能，在尾端放開；金色閘門同時按下雙軌。</p><button class="primary" id="start">開始演奏 →</button><button class="subtle" id="silent-start" hidden>以視覺拍點靜音遊玩</button><small id="overlay-hint">F / J 或 ← / → · 手機按下方雙軌</small></div></div>
-<div class="status-strip"><span id="section">READY / 待命</span><span id="bpm">110 BPM</span><span id="judgement">準備好了嗎？</span></div>
-<div class="touch-controls" aria-label="雙軌觸控"><button id="rail-left" aria-label="左軌；點按音符，按住長音">Ⅰ <span>左軌</span><small>F / ←</small></button><button id="rail-right" aria-label="右軌；點按音符，按住長音">Ⅱ <span>右軌</span><small>J / →</small></button></div>
-<div class="actions"><button id="pause" disabled>暫停</button><button id="retry">重新準備</button><button id="fullscreen">全螢幕</button></div>
-</section><aside class="deck">
-<section class="panel"><p class="eyebrow">THREE ORIGINAL FREQUENCIES</p><h2>選一段夜色。</h2><div id="tracks" class="tracks"></div><p id="track-note" class="muted"></p><label for="difficulty">譜面難度</label><select id="difficulty"><option value="easy">巡航 · 入門</option><option value="normal">脈衝 · 進階</option></select><p id="chart-note" class="muted"></p><div class="record"><span>本曲 / 難度最高分</span><strong id="best-score">—</strong></div><div class="record"><span>最佳準確率 / 連段</span><strong id="best-detail">—</strong></div></section>
-<section class="panel guide"><p class="eyebrow">TAP. CHARGE. RELEASE.</p><h2>讓光，落在拍點。</h2><ol><li><b>短音點按</b><p>色塊抵達亮線才按下。越接近拍點，判定與分數越高。</p></li><li><b>長音蓄能</b><p>從頭按住，尾端抵達亮線時放開。起點、尾端各有一次判定，提前或太晚放開都會失誤。</p></li><li><b>雙軌閘門</b><p>金色連線是雙音：同時按下兩軌。手機可用兩個拇指一起按。</p></li></ol><p class="muted">空拍會打斷連段。P / Esc 暫停，R 回到準備畫面。切換分頁會自動暫停；繼續有兩拍預備，長音請按回原軌。所有曲目與重玩全程免費。</p></section>
-<section class="panel sound"><p class="eyebrow">YOUR MIX / YOUR TIMING</p><div class="sound-buttons"><button id="sound-toggle" aria-pressed="true">♪ 音效：開</button><button id="music-toggle" aria-pressed="true">♫ 音樂：開</button></div><label for="volume">音樂音量 <output id="volume-value">55%</output></label><input id="volume" type="range" min="0" max="100" step="5" value="55"><label for="sfx-volume">音效音量 <output id="sfx-value">35%</output></label><input id="sfx-volume" type="range" min="0" max="100" step="5" value="35"><label for="offset">輸入延遲校正 <output id="offset-value">0 ms</output></label><input id="offset" type="range" min="-250" max="250" step="1" value="0"><div class="cal-actions"><button id="calibrate">跟拍校正</button><button id="offset-reset">歸零</button></div><p id="calibration-note" class="muted" role="status">正值補償晚按，負值補償早按。建議使用手機喇叭或有線耳機；藍牙延遲可能較大。</p><label class="check"><input id="motion" type="checkbox"> 減少動態效果</label><p class="muted">靜音也能跟隨亮線與拍點遊玩。音樂與音效的開關、音量分別保存，演奏中調整延遲會回到準備畫面。</p></section>
-</aside></div><p id="storage-note" class="notice" role="status"></p><p id="audio-note" class="notice" role="status"></p><p id="live" class="sr-only" aria-live="polite"></p><footer><a href="../">← ALL GAMES</a><span>TWO RAILS. ONE HEARTBEAT.</span><a href="https://github.com/darkerduck/CashArcade">SOURCE ↗</a></footer>
-</main><script src="../music.js?v=2" defer></script><script src="./tracks.js?v=1" defer></script><script src="./engine.js?v=1" defer></script><script src="./storage.js?v=1" defer></script><script src="./audio.js?v=2" defer></script><script src="./controller.js?v=1" defer></script><script src="../arcade-fx.js?v=1" defer></script><script src="./renderer.js?v=2" defer></script><script src="../neon-glow.js?v=1" defer></script><script src="./game.js?v=3" defer></script></body></html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#070e1d">
+    <meta name="description" content="雙軌節奏 Pulse Switch：三首原創 8-bit 電子樂，點擊、蓄能長音與雙軌閘門。電腦手機免費遊玩，支援延遲校正與靜音視覺拍點。">
+    <title>CashArcade — 雙軌節奏 Pulse Switch</title>
+    <link rel="icon" href="../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
+    <link rel="icon" href="../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32">
+    <link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16">
+    <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
+    <link rel="manifest" href="../site.webmanifest?v=1">
+    <link rel="stylesheet" href="../brand.css?v=2">
+    <link rel="stylesheet" href="./style.css?v=2">
+</head>
+<body>
+<main class="app-stage machine" id="machine" data-track="0" data-state="ready" data-chrome="active" data-drawer="closed" aria-label="雙軌節奏遊戲舞台">
+    <h1 class="sr-only">雙軌節奏 PULSE SWITCH</h1>
+    <div class="stage-ambient" aria-hidden="true"></div>
+
+    <div class="stage-core">
+        <div class="arena">
+            <canvas id="game-canvas" width="800" height="800" tabindex="0" aria-label="雙軌節奏：左軌 F 或左方向鍵，右軌 J 或右方向鍵。音符抵達判定線時按下。長音按住並在尾端放開，金色閘門同時按兩軌。"></canvas>
+            <div class="overlay" id="overlay">
+                <p class="eyebrow" id="overlay-kicker">FIND YOUR FREQUENCY</p>
+                <div class="emblem" aria-hidden="true">Ⅱ</div>
+                <h2 id="overlay-title">把心跳，交給兩道光。</h2>
+                <p id="overlay-message">音符抵達亮線時點按。長音按住蓄能，在尾端放開；金色閘門同時按下雙軌。</p>
+                <div class="overlay-actions">
+                    <button type="button" class="primary" id="start">開始演奏 →</button>
+                    <button type="button" class="subtle" id="silent-start" hidden>以視覺拍點靜音遊玩</button>
+                </div>
+                <div class="overlay-quick" id="overlay-quick">
+                    <button type="button" id="overlay-retry" hidden>重新準備</button>
+                    <button type="button" id="overlay-menu">☰ 曲目與設定</button>
+                    <button type="button" id="overlay-fullscreen">⛶ 全螢幕</button>
+                </div>
+                <small id="overlay-hint">F / J 或 ← / → 敲擊 · M 曲目與設定 · P 暫停</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="hud-layer" aria-label="遊戲資訊與快捷控制">
+        <div class="hud-top-left">
+            <div class="hud">
+                <div class="stat score-stat"><small>SCORE</small><strong id="score">0000000</strong></div>
+                <div class="stat"><small>ACC</small><strong id="accuracy">100.0%</strong></div>
+                <div class="stat"><small>COMBO</small><strong id="combo">000</strong></div>
+                <div class="stat"><small>TIME</small><strong id="time">69.8</strong></div>
+            </div>
+            <div class="hud-track-pill">
+                <span id="hud-track-name">夜行脈衝</span>
+                <b id="bpm">110 BPM</b>
+            </div>
+        </div>
+
+        <div class="hud-top-right">
+            <div class="hud-controls" id="hud-controls" role="toolbar" aria-label="遊戲內控制列">
+                <button type="button" id="sound-quick" class="icon-btn" aria-label="切換音效" aria-pressed="true" title="切換音效">♪</button>
+                <button type="button" id="music-quick" class="icon-btn" aria-label="切換背景音樂" aria-pressed="true" title="切換背景音樂">♫</button>
+                <button type="button" id="pause" class="icon-btn" aria-label="暫停遊戲" title="暫停 (P)" disabled>⏸</button>
+                <button type="button" id="retry-quick" class="icon-btn" aria-label="重新準備" title="重新準備 (R)">↻</button>
+                <button type="button" id="fullscreen" class="icon-btn" aria-label="切換全螢幕" aria-pressed="false" title="全螢幕">⛶</button>
+                <button type="button" id="menu-toggle" class="icon-btn menu-btn" aria-label="開啟曲目與設定選單" aria-expanded="false" aria-controls="game-drawer" title="曲目與設定 (M)">☰</button>
+            </div>
+        </div>
+
+        <div class="hud-bottom-left">
+            <div class="status-strip">
+                <span id="section">READY / 待命</span>
+                <span id="judgement">準備好了嗎？</span>
+            </div>
+        </div>
+
+        <div class="hud-bottom-right" aria-hidden="true">
+            <span><kbd>F</kbd><kbd>J</kbd> / <kbd>←</kbd><kbd>→</kbd> 雙軌</span>
+            <span><kbd>M</kbd> 曲目設定</span>
+            <span><kbd>P</kbd> 暫停</span>
+        </div>
+
+        <button type="button" class="edge-tab" id="edge-tab" aria-label="展開曲目與設定選單" title="曲目與設定 (M)">
+            <span aria-hidden="true"></span>
+        </button>
+    </div>
+
+    <div class="touch-controls" aria-label="雙軌觸控">
+        <button type="button" id="rail-left" aria-label="左軌；點按音符，按住長音">Ⅰ <span>左軌</span><small>F / ←</small></button>
+        <button type="button" id="rail-right" aria-label="右軌；點按音符，按住長音">Ⅱ <span>右軌</span><small>J / →</small></button>
+    </div>
+
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <aside class="game-drawer" id="game-drawer" aria-label="曲目、混音與延遲設定" inert>
+        <header class="drawer-header">
+            <a class="brand" href="../" aria-label="CashArcade 首頁">
+                <img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt="">
+                <span><strong>雙軌節奏</strong><small>PULSE SWITCH</small></span>
+            </a>
+            <button type="button" id="drawer-close" class="icon-btn" aria-label="關閉選單" title="關閉 (Esc)">✕</button>
+        </header>
+
+        <div class="drawer-body">
+            <section class="drawer-section tracks-panel">
+                <p class="eyebrow">THREE ORIGINAL FREQUENCIES</p>
+                <h2>選一段夜色</h2>
+                <div id="tracks" class="tracks"></div>
+                <p id="track-note" class="muted"></p>
+                <label class="select-label" for="difficulty">譜面難度</label>
+                <select id="difficulty">
+                    <option value="easy">巡航 · 入門</option>
+                    <option value="normal">脈衝 · 進階</option>
+                </select>
+                <p id="chart-note" class="muted"></p>
+                <div class="record"><span>本曲 / 難度最高分</span><strong id="best-score">—</strong></div>
+                <div class="record"><span>最佳準確率 / 連段</span><strong id="best-detail">—</strong></div>
+                <div class="drawer-actions">
+                    <button type="button" id="drawer-resume" class="primary">開始演奏</button>
+                    <button type="button" id="retry">重新準備</button>
+                </div>
+            </section>
+
+            <section class="drawer-section sound" aria-label="混音與延遲校正">
+                <p class="eyebrow">YOUR MIX / YOUR TIMING</p>
+                <div class="sound-buttons">
+                    <button type="button" id="sound-toggle" aria-pressed="true">♪ 音效：開</button>
+                    <button type="button" id="music-toggle" aria-pressed="true">♫ 音樂：開</button>
+                </div>
+                <label for="volume">音樂音量 <output id="volume-value">55%</output></label>
+                <input id="volume" type="range" min="0" max="100" step="5" value="55">
+                <label for="sfx-volume">音效音量 <output id="sfx-value">35%</output></label>
+                <input id="sfx-volume" type="range" min="0" max="100" step="5" value="35">
+                <label for="offset">輸入延遲校正 <output id="offset-value">0 ms</output></label>
+                <input id="offset" type="range" min="-250" max="250" step="1" value="0">
+                <div class="cal-actions">
+                    <button type="button" id="calibrate">跟拍校正</button>
+                    <button type="button" id="offset-reset">歸零</button>
+                </div>
+                <p id="calibration-note" class="muted" role="status">正值補償晚按，負值補償早按。建議使用手機喇叭或有線耳機；藍牙延遲可能較大。</p>
+                <div class="drawer-toggles">
+                    <button type="button" id="theme-toggle" aria-label="切換亮暗主題">◐ 深色主題</button>
+                    <button type="button" id="drawer-fullscreen">⛶ 全螢幕</button>
+                </div>
+                <label class="check"><input id="motion" type="checkbox"> 減少動態效果</label>
+            </section>
+
+            <details class="drawer-section guide">
+                <summary>操作與判定說明</summary>
+                <ol>
+                    <li><b>短音點按</b><p>色塊抵達亮線才按下。越接近拍點，判定與分數越高。</p></li>
+                    <li><b>長音蓄能</b><p>從頭按住，尾端抵達亮線時放開。起點、尾端各有一次判定，提前或太晚放開都會失誤。</p></li>
+                    <li><b>雙軌閘門</b><p>金色連線是雙音：同時按下兩軌。手機可用兩個拇指一起按。</p></li>
+                </ol>
+                <p class="muted">空拍會打斷連段。F / J 或 ← / → 敲擊，P / Esc 暫停，R 回到準備畫面，M 開關選單。繼續有兩拍預備，長音請按回原軌。</p>
+            </details>
+
+            <p id="storage-note" class="notice" role="status"></p>
+            <p id="audio-note" class="notice" role="status"></p>
+        </div>
+
+        <footer class="drawer-footer">
+            <a href="../">← CashArcade</a>
+            <a href="https://github.com/darkerduck/CashArcade" target="_blank" rel="noopener">原始碼 ↗</a>
+        </footer>
+    </aside>
+
+    <p id="live" class="sr-only" aria-live="polite"></p>
+</main>
+<script src="../music.js?v=2" defer></script>
+<script src="./tracks.js?v=1" defer></script>
+<script src="./engine.js?v=1" defer></script>
+<script src="./storage.js?v=1" defer></script>
+<script src="./audio.js?v=2" defer></script>
+<script src="./controller.js?v=1" defer></script>
+<script src="../arcade-fx.js?v=1" defer></script>
+<script src="./renderer.js?v=3" defer></script>
+<script src="../neon-glow.js?v=1" defer></script>
+<script src="./game.js?v=4" defer></script>
+</body>
+</html>

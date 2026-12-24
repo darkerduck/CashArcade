@@ -1,22 +1,173 @@
 <!doctype html>
-<html lang="zh-Hant"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080e1c"><meta name="description" content="重力快遞 Gravity Courier：一鍵翻轉重力，穿越浮動月台與脈衝雷射。十段原創配送路線、金色碎片與限時星章，電腦手機免費挑戰。">
-<title>CashArcade — 重力快遞 Gravity Courier</title>
-<link rel="icon" href="../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256"><link rel="icon" href="../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32"><link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16"><link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180"><link rel="manifest" href="../site.webmanifest?v=1"><link rel="stylesheet" href="./style.css?v=1"><link rel="stylesheet" href="../brand.css?v=2">
-</head><body><main class="shell">
-<header class="site-header"><a class="brand" href="../" aria-label="CashArcade 首頁"><img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt="" aria-hidden="true"><span><strong>CashArcade</strong><small>POCKET-SIZED ARCADE</small></span></a><button id="theme-toggle" aria-label="切換亮暗主題">◐</button></header>
-<section class="heading"><div><p class="eyebrow">GRAVITY IS A DIRECTION. NOT A LIMIT.</p><h1>重力快遞 <span>GRAVITY COURIER</span></h1></div><span class="pill">● FREE PLAY / 10 ROUTES</span></section>
-<div class="layout"><section class="machine" aria-label="重力快遞遊戲機台">
-<div class="hud"><div><small>ROUTE / 路線</small><strong id="level">01 <em>/ 10</em></strong></div><div><small>TIME / 配送時間</small><strong id="time">0.00</strong></div><div><small>SHARDS / 碎片</small><strong id="shards">0 <em>/ 3</em></strong></div><div><small>CORE / 核心</small><strong id="core">運送中</strong></div></div>
-<div class="arena"><canvas id="game-canvas" width="1000" height="600" tabindex="0" aria-label="自動向右前進。按 Space 或輕點畫面翻轉重力，避開紅色尖刺與亮起的雷射。P 或 Escape 暫停，R 免費重試。"></canvas>
-<div class="overlay" id="overlay"><p class="eyebrow" id="overlay-kicker">ONE BUTTON. TWO DIRECTIONS.</p><div class="emblem" aria-hidden="true">⇅<span>◈</span></div><h2 id="overlay-title">把城市的光，送到另一邊。</h2><p id="overlay-message">自動前進，按一下翻轉重力。帶著能量核心穿越上下通道，將每一束光準時送達。</p><div id="result-stars" class="result-stars" hidden aria-label="本次星章"></div><button class="primary" id="start">開始配送 <span aria-hidden="true">→</span></button><small id="overlay-hint">Space 或輕點翻轉 · 十條路線 · 免費重試</small></div></div>
-<div class="route-progress" id="progress" role="progressbar" aria-label="配送進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progress-fill"></span></div>
-<div class="status-line"><span id="status">核心已裝載，等待出發。</span><span id="goal">限時目標 11.36s</span></div>
-<div class="touch-controls"><button id="flip" class="flip-button" disabled aria-label="翻轉重力"><span aria-hidden="true">⇅</span><b>翻轉重力<small>SPACE / TAP</small></b><span id="gravity-arrow" aria-hidden="true">↓</span></button></div>
-<div class="actions"><button id="pause" disabled>暫停</button><button id="retry">免費重試</button><button id="fullscreen">全螢幕</button></div>
-</section>
-<aside class="deck"><section class="panel routes-panel"><div class="panel-heading"><div><p class="eyebrow">DELIVERY NETWORK</p><h2>今夜的配送路線</h2></div><span id="total-stars" class="total-stars">0 / 30 ★</span></div><div id="levels" class="levels" aria-label="選擇已解鎖的路線"></div><p class="mission-title" id="mission-title">01 / 第一束光</p><p class="muted" id="mission-tip"></p><div class="record"><span>本路線星章</span><strong id="best-stars">☆☆☆</strong></div><div class="record"><span>最快配送</span><strong id="best-time">—</strong></div></section>
-<section class="panel guide"><p class="eyebrow">A SMALL PARCEL. A BIG CITY.</p><h2>一個按鈕，兩種可能。</h2><ol><li><b>翻轉方向</b><p>按 Space、輕點畫面或下方按鈕。信使會自動向右跑，再按一次便翻回來。</p></li><li><b>讀懂通道</b><p>避開紅色尖刺。雷射紅光會傷害你，金色虛線是預警；青色浮台可以乘搭。</p></li><li><b>挑戰三星</b><p>送達得一星；限時內再得一星；集齊三個金色碎片再得一星。碎片有一秒加速，空中的碎片值得冒險。</p></li></ol><p class="muted">P / Esc 暫停 · R 免費重試。切換分頁會自動暫停。只保存已完成的路線與紀錄，重載後從本關起點出發。</p></section>
-<section class="panel sound"><p class="eyebrow">CHIPTUNE / AFTER DARK</p><p id="music-track" class="muted">重力快遞 · 原創晶片配樂</p><div class="sound-buttons"><button id="sound-toggle" aria-pressed="true">音效：開</button><button id="music-toggle" aria-pressed="true">音樂：開</button></div><label for="music-volume">音樂音量 <output id="music-volume-value">65%</output></label><input id="music-volume" type="range" min="0" max="100" step="5" value="65"><label class="check"><input id="motion" type="checkbox"> 減少動態效果</label></section></aside></div>
-<p id="storage-note" class="notice" role="status"></p><p id="live" class="sr-only" aria-live="polite"></p><footer><a href="../">← ALL GAMES</a><span>DELIVER A LITTLE LIGHT.</span><a href="https://github.com/darkerduck/CashArcade">SOURCE ↗</a></footer>
-</main><script src="../audio.js?v=3" defer></script><script src="../music.js?v=3" defer></script><script src="../expansion-scores.js?v=1" defer></script><script src="./engine.js?v=2" defer></script><script src="./storage.js?v=1" defer></script><script src="../arcade-fx.js?v=1" defer></script><script src="./renderer.js?v=2" defer></script><script src="../neon-glow.js?v=1" defer></script><script src="./game.js?v=3" defer></script></body></html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#070e1d">
+    <meta name="description" content="重力快遞 Gravity Courier：一鍵翻轉重力，穿越浮動月台與脈衝雷射。十段原創配送路線、金色碎片與限時星章，電腦手機免費挑戰。">
+    <title>CashArcade — 重力快遞 Gravity Courier</title>
+    <link rel="icon" href="../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
+    <link rel="icon" href="../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32">
+    <link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16">
+    <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
+    <link rel="manifest" href="../site.webmanifest?v=1">
+    <link rel="stylesheet" href="../brand.css?v=2">
+    <link rel="stylesheet" href="./style.css?v=2">
+</head>
+<body>
+<main class="app-stage machine" id="machine" data-state="ready" data-chrome="active" data-drawer="closed" aria-label="重力快遞遊戲舞台">
+    <h1 class="sr-only">重力快遞 GRAVITY COURIER</h1>
+    <div class="stage-ambient" aria-hidden="true"></div>
+
+    <div class="route-progress" id="progress" role="progressbar" aria-label="配送進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span id="progress-fill"></span>
+    </div>
+
+    <div class="stage-core">
+        <div class="arena">
+            <canvas id="game-canvas" width="1000" height="600" tabindex="0" aria-label="自動向右前進。按 Space 或輕點畫面翻轉重力，避開紅色尖刺與亮起的雷射。P 或 Escape 暫停，R 免費重試。"></canvas>
+            <div class="overlay" id="overlay" data-state="ready">
+                <p class="eyebrow" id="overlay-kicker">ONE BUTTON. TWO DIRECTIONS.</p>
+                <div class="emblem" aria-hidden="true">⇅<span>◈</span></div>
+                <h2 id="overlay-title">把城市的光，送到另一邊。</h2>
+                <p id="overlay-message">自動前進，按一下翻轉重力。帶著能量核心穿越上下通道，將每一束光準時送達。</p>
+                <div id="result-stars" class="result-stars" hidden aria-label="本次星章"></div>
+                <div class="overlay-actions">
+                    <button type="button" class="primary" id="start">開始配送 <span aria-hidden="true">→</span></button>
+                </div>
+                <div class="overlay-quick" id="overlay-quick">
+                    <button type="button" id="overlay-retry" hidden>免費重試</button>
+                    <button type="button" id="overlay-menu">☰ 路線與設定</button>
+                    <button type="button" id="overlay-fullscreen">⛶ 全螢幕</button>
+                </div>
+                <small id="overlay-hint">Space 或輕點翻轉 · F 全螢幕 · M 路線選單 · 免費重試</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="hud-layer" aria-label="遊戲資訊與快捷控制">
+        <div class="hud-top-left">
+            <div class="hud">
+                <div class="stat"><small>ROUTE</small><strong id="level">01 <em>/ 10</em></strong></div>
+                <div class="stat"><small>TIME</small><strong id="time">0.00</strong></div>
+                <div class="stat"><small>SHARDS</small><strong id="shards">0 <em>/ 3</em></strong></div>
+                <div class="stat core-stat"><small>CORE</small><strong id="core">運送中</strong></div>
+            </div>
+        </div>
+
+        <div class="hud-top-right">
+            <div class="hud-controls" id="hud-controls" role="toolbar" aria-label="遊戲內控制列">
+                <button type="button" id="sound-quick" class="icon-btn" aria-label="切換音效" aria-pressed="true" title="切換音效">♪</button>
+                <button type="button" id="music-quick" class="icon-btn" aria-label="切換背景音樂" aria-pressed="true" title="切換背景音樂">♫</button>
+                <button type="button" id="pause" class="icon-btn" aria-label="暫停遊戲" title="暫停 (P)" disabled>⏸</button>
+                <button type="button" id="retry-quick" class="icon-btn" aria-label="免費重試" title="免費重試 (R)">↻</button>
+                <button type="button" id="fullscreen" class="icon-btn" aria-label="切換全螢幕" aria-pressed="false" title="全螢幕 (F)">⛶</button>
+                <button type="button" id="menu-toggle" class="icon-btn menu-btn" aria-label="開啟路線與設定選單" aria-expanded="false" aria-controls="game-drawer" title="路線與設定 (M)">☰</button>
+            </div>
+        </div>
+
+        <div class="hud-bottom-left">
+            <div class="status-line">
+                <span id="status">核心已裝載，等待出發。</span>
+                <span id="goal">限時目標 11.36s</span>
+            </div>
+        </div>
+
+        <div class="hud-bottom-right" aria-hidden="true">
+            <span><kbd>Space</kbd> 翻轉</span>
+            <span><kbd>R</kbd> 重試</span>
+            <span><kbd>F</kbd> 全螢幕</span>
+            <span><kbd>M</kbd> 選單</span>
+        </div>
+
+        <button type="button" class="edge-tab" id="edge-tab" aria-label="展開路線與設定選單" title="路線與設定 (M)">
+            <span aria-hidden="true"></span>
+        </button>
+    </div>
+
+    <div class="touch-controls">
+        <button type="button" id="flip" class="flip-button" disabled aria-label="翻轉重力">
+            <span aria-hidden="true">⇅</span>
+            <b>翻轉重力<small>SPACE / TAP</small></b>
+            <span id="gravity-arrow" aria-hidden="true">↓</span>
+        </button>
+    </div>
+
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <aside class="game-drawer" id="game-drawer" aria-label="路線與設定選單" inert>
+        <header class="drawer-header">
+            <a class="brand" href="../" aria-label="CashArcade 首頁">
+                <img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt="">
+                <span><strong>重力快遞</strong><small>GRAVITY COURIER</small></span>
+            </a>
+            <button type="button" id="drawer-close" class="icon-btn" aria-label="關閉選單" title="關閉 (Esc)">✕</button>
+        </header>
+
+        <div class="drawer-body">
+            <section class="drawer-section routes-panel">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">DELIVERY NETWORK</p>
+                        <h2>今夜的配送路線</h2>
+                    </div>
+                    <span id="total-stars" class="total-stars">0 / 30 ★</span>
+                </div>
+                <div id="levels" class="levels" aria-label="選擇已解鎖的路線"></div>
+                <p class="mission-title" id="mission-title">01 / 第一束光</p>
+                <p class="muted" id="mission-tip"></p>
+                <div class="record"><span>本路線星章</span><strong id="best-stars">☆☆☆</strong></div>
+                <div class="record"><span>最快配送</span><strong id="best-time">—</strong></div>
+                <div class="drawer-actions">
+                    <button type="button" id="drawer-resume" class="primary">開始配送</button>
+                    <button type="button" id="retry">免費重試</button>
+                </div>
+            </section>
+
+            <section class="drawer-section sound" aria-label="音訊與顯示設定">
+                <p class="eyebrow">CHIPTUNE / AFTER DARK</p>
+                <p id="music-track" class="muted">重力快遞 · 原創晶片配樂</p>
+                <div class="sound-buttons">
+                    <button type="button" id="sound-toggle" aria-pressed="true">♪ 音效：開</button>
+                    <button type="button" id="music-toggle" aria-pressed="true">♫ 音樂：開</button>
+                </div>
+                <label for="music-volume">音樂音量 <output id="music-volume-value">65%</output></label>
+                <input id="music-volume" type="range" min="0" max="100" step="5" value="65">
+                <div class="drawer-toggles">
+                    <button type="button" id="theme-toggle" aria-label="切換亮暗主題">◐ 深色主題</button>
+                    <button type="button" id="drawer-fullscreen">⛶ 全螢幕</button>
+                </div>
+                <label class="check"><input id="motion" type="checkbox"> 減少動態效果</label>
+            </section>
+
+            <details class="drawer-section guide">
+                <summary>操作與三星攻略</summary>
+                <ol>
+                    <li><b>翻轉方向</b><p>按 Space、輕點畫面或下方按鈕。信使會自動向右跑，再按一次便翻回來。</p></li>
+                    <li><b>讀懂通道</b><p>避開紅色尖刺。雷射紅光會傷害你，金色虛線是預警；青色浮台可以乘搭。</p></li>
+                    <li><b>挑戰三星</b><p>送達得一星；限時內再得一星；集齊三個金色碎片再得一星。碎片有一秒加速，空中的碎片值得冒險。</p></li>
+                </ol>
+                <p class="muted">P / Esc 暫停 · R 免費重試 · F 全螢幕 · M 開關選單。切換分頁會自動暫停。</p>
+            </details>
+
+            <p id="storage-note" class="notice" role="status"></p>
+        </div>
+
+        <footer class="drawer-footer">
+            <a href="../">← CashArcade</a>
+            <a href="https://github.com/darkerduck/CashArcade" target="_blank" rel="noopener">原始碼 ↗</a>
+        </footer>
+    </aside>
+
+    <p id="live" class="sr-only" aria-live="polite"></p>
+</main>
+<script src="../audio.js?v=3" defer></script>
+<script src="../music.js?v=3" defer></script>
+<script src="../expansion-scores.js?v=1" defer></script>
+<script src="./engine.js?v=2" defer></script>
+<script src="./storage.js?v=1" defer></script>
+<script src="../arcade-fx.js?v=1" defer></script>
+<script src="./renderer.js?v=3" defer></script>
+<script src="../neon-glow.js?v=1" defer></script>
+<script src="./game.js?v=4" defer></script>
+</body>
+</html>

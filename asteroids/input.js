@@ -3,7 +3,7 @@
     const keys = { a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right',
         w: 'thrust', arrowup: 'thrust', ' ': 'fire' };
     function create({ root = document, buttons, active, pause, retry, wake, changed,
-        toggleFullscreen, toggleMenu, closeDrawer, exitFallbackFullscreen, isDrawerOpen }) {
+        toggleFullscreen, toggleMenu, closeDrawer, exitFallbackFullscreen, isDrawerOpen, onConfirm }) {
         const down = new Map(), pointers = new Map();
         function value() {
             const result = { left: false, right: false, thrust: false, fire: false };
@@ -32,9 +32,9 @@
                 if (key === 'escape' && !event.repeat && (closeDrawer?.() || exitFallbackFullscreen?.())) event.preventDefault();
                 return;
             }
-            if (key === ' ' && event.target.closest?.('button:not([data-action]), a, summary')) return;
-            if (!keys[key] && !['p', 'escape', 'r', 'f', 'm'].includes(key)) return;
-            if ((key === 'f' && !toggleFullscreen) || (key === 'm' && !toggleMenu)) return;
+            if ((key === ' ' || key === 'enter') && event.target.closest?.('button:not([data-action]), a, summary')) return;
+            if (!keys[key] && !['p', 'escape', 'r', 'f', 'm', 'enter'].includes(key)) return;
+            if ((key === 'f' && !toggleFullscreen) || (key === 'm' && !toggleMenu) || (key === 'enter' && (!onConfirm || active()))) return;
             if (isDrawerOpen?.()) {
                 if (!['escape', 'm', 'f'].includes(key)) return;
                 event.preventDefault();
@@ -51,7 +51,8 @@
                 down.set(key, keys[key]);
                 sync();
             } else if (!event.repeat) {
-                if (key === 'r') retry();
+                if (key === 'enter') onConfirm();
+                else if (key === 'r') retry();
                 else if (key === 'f') toggleFullscreen();
                 else if (key === 'm') toggleMenu();
                 else if (key === 'escape' && (closeDrawer?.() || exitFallbackFullscreen?.())) return;

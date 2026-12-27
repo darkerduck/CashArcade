@@ -320,6 +320,7 @@
             return;
         }
         if (drawerOpen) return;
+        if (!event.repeat && event.code === 'Enter' && game.state !== 'running') { event.preventDefault(); start(); return; }
         const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'rotate', KeyX: 'rotate', KeyZ: 'counter', Space: 'drop', KeyC: 'hold' };
         if (map[event.code]) {
             event.preventDefault();

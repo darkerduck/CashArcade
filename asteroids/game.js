@@ -35,6 +35,7 @@
         active, pause, retry, wake,
         toggleFullscreen, toggleMenu: toggleDrawer, closeDrawer, exitFallbackFullscreen,
         isDrawerOpen: () => drawerOpen,
+        onConfirm: () => { if (!active() && view !== 'aftermath') $('start').click(); },
         changed: ({ thrust: held }) => thrust.update(held && active() && !audio.isMuted())
     });
 

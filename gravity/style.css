@@ -335,6 +335,23 @@ html[data-theme="light"] .stage-ambient {
     font: 11px/1.6 system-ui, -apple-system, sans-serif;
     color: #9cb4ce;
 }
+html[data-theme="light"] .overlay {
+    background: linear-gradient(108deg, rgba(242, 248, 255, 0.92), rgba(232, 243, 253, 0.88) 58%, rgba(224, 238, 251, 0.86));
+    color: var(--g-text);
+}
+html[data-theme="light"] .overlay .eyebrow { color: var(--g-accent); }
+html[data-theme="light"] .overlay p:not(.eyebrow) { color: var(--g-muted); }
+html[data-theme="light"] .overlay small { color: var(--g-muted); }
+html[data-theme="light"] .result-stars { color: #b66e00; text-shadow: 0 0 14px rgba(182, 110, 0, 0.25); }
+html[data-theme="light"] .overlay-quick button {
+    background: rgba(255, 255, 255, 0.90);
+    color: var(--g-text);
+    border-color: var(--g-border);
+}
+html[data-theme="light"] .overlay-quick button:hover:not(:disabled) {
+    color: var(--g-accent);
+    border-color: var(--g-accent);
+}
 
 /* ============================================================
    Minimal Edge-Pinned In-Game HUD Layer
@@ -482,7 +499,8 @@ html[data-theme="light"] .stage-ambient {
     border-color: color-mix(in srgb, var(--g-accent) 44%, transparent);
 }
 
-.icon-btn[aria-pressed="false"] { color: var(--g-muted); }
+#sound-quick[aria-pressed="false"],
+#music-quick[aria-pressed="false"] { color: var(--g-muted); opacity: 0.52; }
 
 .icon-btn.menu-btn {
     color: var(--g-text);

@@ -304,6 +304,22 @@ html[data-theme="light"] .arena canvas {
     font: 11px/1.6 system-ui, -apple-system, sans-serif;
     color: #93acc2;
 }
+html[data-theme="light"] .overlay {
+    background: linear-gradient(180deg, rgba(242, 249, 255, 0.90), rgba(228, 241, 251, 0.94));
+    color: var(--p-text);
+}
+html[data-theme="light"] .overlay .eyebrow { color: var(--p-accent); }
+html[data-theme="light"] .overlay p:not(.eyebrow) { color: var(--p-muted); }
+html[data-theme="light"] .overlay small { color: var(--p-muted); }
+html[data-theme="light"] .overlay-quick button {
+    background: rgba(255, 255, 255, 0.90);
+    color: var(--p-text);
+    border-color: var(--p-border);
+}
+html[data-theme="light"] .overlay-quick button:hover:not(:disabled) {
+    color: var(--p-accent);
+    border-color: var(--p-accent);
+}
 
 /* ============================================================
    Edge-Pinned Arcade Telemetry (Flanking the Vertical Board)
@@ -495,7 +511,8 @@ html[data-theme="light"] #held {
     border-color: color-mix(in srgb, var(--p-accent) 44%, transparent);
 }
 
-.icon-btn[aria-pressed="false"] { color: var(--p-muted); }
+#sound-quick[aria-pressed="false"],
+#music-quick[aria-pressed="false"] { color: var(--p-muted); opacity: 0.52; }
 
 .icon-btn.menu-btn {
     color: var(--p-text);

@@ -41,6 +41,8 @@
         onDash: dash, onPause: togglePause, onRetry: retry,
         onFullscreen: toggleFullscreen, onMenu: toggleDrawer, closeDrawer, exitFallbackFullscreen,
         isDrawerOpen: () => drawerOpen,
+        onConfirm: () => { if (['ready', 'paused', 'lost', 'won'].includes(mode)) $('start').click?.(); },
+        onUpgrade: idx => { if (mode !== 'upgrade') return false; const btn = $('upgrades').children[idx]; if (!btn) return false; btn.click?.(); return true; },
         active: () => mode === 'running'
     });
 
@@ -203,6 +205,7 @@
 
     function overlay(title, message, button) {
         $('overlay').hidden = false;
+        $('overlay-kicker').textContent = 'ONE MECH. TWELVE WAVES.';
         $('overlay-title').textContent = title;
         $('overlay-message').textContent = message;
         $('start').textContent = button;
@@ -279,12 +282,12 @@
         $('upgrades').hidden = false;
         $('overlay').classList.add('choosing');
         $('upgrades').replaceChildren();
-        for (const u of game.getUpgrades()) {
+        game.getUpgrades().forEach((u, idx) => {
             const b = document.createElement('button');
             b.className = 'upgrade';
             b.dataset.upgrade = u.id;
             const rank = document.createElement('span'), name = document.createElement('strong'), effect = document.createElement('span');
-            rank.className = 'rank'; rank.textContent = `${u.route} / Lv.${u.level} → ${u.level + 1} · 上限 ${u.max}`;
+            rank.className = 'rank'; rank.textContent = `[${idx + 1}] ${u.route} / Lv.${u.level} → ${u.level + 1} · 上限 ${u.max}`;
             name.textContent = u.name;
             effect.className = 'effect'; effect.textContent = u.effect;
             b.append(rank, name, effect);
@@ -294,7 +297,7 @@
                 activate();
             });
             $('upgrades').append(b);
-        }
+        });
         $('status').textContent = '波次完成 · 選擇升級';
         hud(); showChrome();
         $('upgrades').firstElementChild?.focus({ preventScroll: true });

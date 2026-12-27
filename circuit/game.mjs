@@ -57,7 +57,9 @@ function wakeChrome(){
 function syncStageState(){
   if(machine)machine.dataset.mode=game.state;
   const resumeBtn=$('drawer-resume');
-  if(resumeBtn)resumeBtn.textContent=game.state==='paused'?'繼續連線':game.state==='running'?'返回迷宮':'啟動連線';
+  if(resumeBtn){
+    resumeBtn.textContent=game.state==='paused'?'繼續連線':game.state==='running'?'返回迷宮':game.state==='dead'?'免費重試':game.state==='won'?(game.level.id===LEVELS.length-1?'再闖最終關':'前往下一關'):'連入電路';
+  }
   if(game.state==='running'&&!drawerOpen)scheduleChromeIdle();
   else{cancelTimer(chromeTimer);chromeTimer=0;setChrome('active');}
 }
@@ -168,7 +170,7 @@ function overlay(kicker,title,message,button,hint='方向鍵 / WASD / 滑動 · 
 function hud(){
   $('level-number').replaceChildren(document.createTextNode(String(game.level.id+1).padStart(2,'0')+' '));const total=document.createElement('span');total.textContent='/ 10';$('level-number').append(total);
   $('energy').textContent=game.collected+' / '+game.level.nodes.length;$('score').textContent=String(game.score).padStart(6,'0');$('time').textContent=clock(game.elapsed);
-  $('route-phase').innerHTML='<b>'+['A','B'][game.phase]+'</b> 相位通路';$('route-phase').style.color=game.phase?'#b68aff':'';
+  $('route-phase').innerHTML='<b>'+['A','B'][game.phase]+'</b> 相位通路';$('route-phase').style.color=game.phase?'var(--violet)':'';
   $('queue-label').textContent=game.queued?'下一彎 '+directionNames[game.queued]:game.direction?'前進 '+directionNames[game.direction]:'等待方向';
   $('shards').textContent='◆ '+(game.level.shards.length-game.shards.size)+' / '+game.level.shards.length;
   $('cloak').disabled=game.state!=='running'||game.charges<1||game.cloaked;

@@ -573,7 +573,8 @@ kbd {
     border-color: color-mix(in srgb, var(--cyan) 44%, transparent);
 }
 
-.icon-btn[aria-pressed="false"] { color: var(--muted); }
+#sound-toggle[aria-pressed="false"],
+#music-quick[aria-pressed="false"] { color: var(--muted); opacity: 0.52; }
 
 .icon-btn.menu-btn {
     color: var(--ink);

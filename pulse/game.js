@@ -51,7 +51,11 @@
         if (drawerOpen) return;
         lastFocusBeforeDrawer = document.activeElement;
         drawerOpen = true;
-        if (game.state === 'running') {
+        if (calibration) {
+            ready();
+            $('calibration-note').textContent = '已取消校正，原設定保留。';
+            pausedByDrawer = false;
+        } else if (game.state === 'running') {
             pausedByDrawer = true;
             pause('開啟選單已自動暫停。', true);
             $('drawer-resume').textContent = '繼續演奏';
@@ -203,7 +207,7 @@
     }
 
     function ready(track = settings.track) {
-        token++; starting = false; $('start').disabled = false; audio.stop(); calibration = null;
+        token++; starting = false; pausedByDrawer = false; $('start').disabled = false; audio.stop(); calibration = null;
         $('calibrate').textContent = '跟拍校正';
         settings.track = track;
         game = new PulseEngine.Game(track, settings.difficulty);
@@ -472,6 +476,7 @@
             return;
         }
         if (calibration && e.code === 'Space') { e.preventDefault(); if (!e.repeat) tapCalibration(eventTime(e)); return; }
+        if (!e.repeat && e.code === 'Enter' && !calibration && game.state !== 'running' && !e.target.closest?.('button,a')) { e.preventDefault(); start(); return; }
         if (!e.repeat && e.code === 'KeyP') { e.preventDefault(); if (calibration) ready(); else pause(); }
         if (!e.repeat && e.code === 'KeyR') { e.preventDefault(); closeDrawer({ resume: false }); ready(); }
     });

@@ -330,6 +330,27 @@ html[data-theme="light"] .stage-ambient {
     color: #ffffff;
     border-color: var(--pulse-accent);
 }
+html[data-theme="light"] .overlay {
+    background: linear-gradient(180deg, rgba(242, 248, 255, 0.90), rgba(228, 240, 252, 0.94));
+    color: var(--pulse-text);
+}
+html[data-theme="light"] .overlay .eyebrow { color: var(--pulse-accent); }
+html[data-theme="light"] .overlay p:not(.eyebrow) { color: var(--pulse-muted); }
+html[data-theme="light"] .overlay small { color: var(--pulse-muted); }
+html[data-theme="light"] .overlay .subtle {
+    background: rgba(235, 247, 250, 0.94);
+    color: var(--pulse-accent);
+    border-color: var(--pulse-border);
+}
+html[data-theme="light"] .overlay-quick button {
+    background: rgba(255, 255, 255, 0.90);
+    color: var(--pulse-text);
+    border-color: var(--pulse-border);
+}
+html[data-theme="light"] .overlay-quick button:hover:not(:disabled) {
+    color: var(--pulse-accent);
+    border-color: var(--pulse-accent);
+}
 
 .overlay small {
     font: 11px/1.6 system-ui, -apple-system, sans-serif;
@@ -490,7 +511,8 @@ html[data-theme="light"] .stage-ambient {
     border-color: color-mix(in srgb, var(--pulse-accent) 44%, transparent);
 }
 
-.icon-btn[aria-pressed="false"] { color: var(--pulse-muted); }
+#sound-quick[aria-pressed="false"],
+#music-quick[aria-pressed="false"] { color: var(--pulse-muted); opacity: 0.52; }
 
 .icon-btn.menu-btn {
     color: var(--pulse-text);

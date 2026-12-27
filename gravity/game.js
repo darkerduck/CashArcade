@@ -298,6 +298,7 @@
         }
         if (drawerOpen) return;
         if (event.code === 'Space') { event.preventDefault(); if (!event.repeat) { if (game.state === 'running') flip(); else begin(); } }
+        if (!event.repeat && event.code === 'Enter' && game.state !== 'running') { event.preventDefault(); begin(); }
         if (!event.repeat && event.code === 'KeyP') { event.preventDefault(); pause(); }
         if (!event.repeat && event.code === 'KeyR') { event.preventDefault(); retry(); }
     });

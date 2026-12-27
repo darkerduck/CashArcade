@@ -286,6 +286,7 @@ canvas{
 :root[data-theme=light] .hud-controls button[aria-pressed=true]{background:rgba(7,122,155,.12)}
 
 /* Auto-hide when running & idle */
+.app-stage[data-mode=running][data-chrome=idle] .arena{cursor:none}
 .app-stage[data-mode=running][data-chrome=idle] .hud-controls:not(:hover):not(:focus-within){
   opacity:0;transform:translateX(12px);pointer-events:none;
 }

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>餘光登樓 · 階段 3 試聽與預覽</title>
+<link rel="icon" href="../../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
+<link rel="icon" href="../../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32">
+<link rel="icon" href="../../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16">
+<link rel="apple-touch-icon" href="../../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
+<link rel="manifest" href="../../site.webmanifest?v=1">
+<style>
+body { max-width: 860px; margin: 0 auto; padding: 28px 16px 48px; background: #050915; color: #eef6ff; font: 16px/1.7 system-ui, sans-serif; }
+h1 { font-size: 26px; } h2 { margin-top: 36px; font-size: 19px; color: #57f1e3; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+button { min-height: 46px; padding: 0 18px; border: 1px solid rgba(87, 241, 227, .4); border-radius: 10px; background: #13213a; color: inherit; font: inherit; }
+button[aria-pressed="true"] { background: #57f1e3; color: #061822; font-weight: 700; }
+label { display: block; margin: 14px 0; } input { width: 100%; }
+#now { color: #ffcf73; } canvas { width: 100%; height: auto; border-radius: 12px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<h1>餘光登樓 · 階段 3 試聽與預覽</h1>
+<p>這一頁只供開發時確認，不是遊戲的一部分。</p>
+<h2>配樂</h2>
+<div class="row" id="themes"></div>
+<div class="row" id="layers"></div>
+<label>音量 <input id="volume" type="range" min="0" max="100" value="65"></label>
+<div class="row"><button id="stop" type="button">停止</button></div>
+<p id="now" role="status">選一首開始播放。層次是遊戲中爬得越高，編曲越滿的四個階段。</p>
+<h2>成果圖</h2>
+<canvas id="stage" width="1200" height="630" role="img" aria-label="第 12 關的成果圖範例"></canvas>
+<canvas id="endless" width="1200" height="630" role="img" aria-label="不夜城的成果圖範例"></canvas>
+<script src="../../music.js"></script>
+<script src="../afterglow-stage2/levels.js"></script>
+<script src="../afterglow-stage2/engine.js"></script>
+<script src="./endless.js"></script>
+<script src="./score.js"></script>
+<script src="./skyline.js"></script>
+<script>
+(async () => {
+    'use strict';
+    const $ = id => document.getElementById(id), tracks = [[1, '夜市慢行（1–4 關）'], [5, '霓虹大道（5–8 關）'], [9, '天線之上（9–12 關）'], [13, '不夜城（無盡模式）']];
+    let context, synth, timer = null, level = 1, phase = 0, step = 0, next = 0;
+    const mark = () => {
+        [...$('themes').children].forEach((b, i) => b.setAttribute('aria-pressed', String(timer !== null && tracks[i][0] === level)));
+        [...$('layers').children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === phase)));
+    };
+    const stop = () => { clearInterval(timer); timer = null; synth?.silence(); $('now').textContent = '已停止。'; mark(); };
+    const pump = () => { while (next < context.currentTime + 0.12) { const p = AfterglowScore.profile(level, phase); synth.step(p, step, next, AfterglowScore); step = (step + 1) % 256; next += 60 / p.bpm / 4; } $('now').textContent = `${AfterglowScore.profile(level, phase).label} · 層次 ${phase + 1} / 4 · 第 ${Math.floor(step / 16) + 1} / 16 小節`; };
+    const play = async value => { context ??= new (window.AudioContext || window.webkitAudioContext)(); synth ??= CashArcadeMusic.synth(context); await context.resume(); clearInterval(timer); synth.silence(); synth.volume($('volume').value / 100); level = value; step = 0; next = context.currentTime + 0.06; timer = setInterval(pump, 25); mark(); };
+    for (const [value, name] of tracks) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.onclick = () => play(value); $('themes').append(b); }
+    for (let i = 0; i < 4; i++) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `層次 ${i + 1}`; b.onclick = () => { phase = i; mark(); }; $('layers').append(b); }
+    $('stop').onclick = stop; $('volume').oninput = () => synth?.volume($('volume').value / 100); mark();
+
+    const load = async name => (await fetch(name)).json(), [stages, run] = await Promise.all([load('../afterglow-stage2/afterglow-replays.json'), load('./afterglow-endless-replay.json')]);
+    const paint = (id, g, log, text) => {
+        const trail = []; let k = 0; g.start();
+        for (let i = 0; i < 30000 && g.state === 'running'; i++) { while (k < log.length && log[k][0] === i) { const [, t, v] = log[k++]; if (t === 's') g.setSteer(v); else if (t === 'p') g.press(); else g.release(); } g.step(AfterglowEngine.STEP); for (const e of g.drain()) if (e.type === 'land') trail.push([e.x, e.y, e.perfect]); }
+        const painter = AfterglowSkyline.painter($(id).getContext('2d'), AfterglowSkyline.layout({ signs: g.signs, trail, top: g.peakY, cleared: g.state === 'cleared' }), text(g)), from = performance.now();
+        const tick = now => { painter.draw((now - from) / 1600); if (!painter.done) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+    };
+    const last = AfterglowLevels.LEVELS[11];
+    paint('stage', new AfterglowEngine.Game(last), stages.r4, g => ({ kicker: `${last.zone} · 12 / 12`, title: last.name, stats: `★★★  ${g.time.toFixed(1)} 秒 · ${g.score} 分` }));
+    paint('endless', new AfterglowEndless.EndlessGame(run.seed), run.log, g => ({ kicker: `無盡模式 · ${g.level.zone}`, title: `不夜城 ${g.height} 公尺`, stats: `${g.score} 分 · 底片 ${g.films.length}` }));
+})();
+</script>
+</body>
+</html>

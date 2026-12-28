@@ -15,7 +15,7 @@
 | [index.html](../index.html)、[style.css](../style.css)、[app.js](../app.js) | 首頁遊戲卡、版面、共用主題偏好 |
 | [audio.js](../audio.js) | 遊戲共用的短音效合成、音效靜音、聲部上限與峰值限制 |
 | [music.js](../music.js)、[music-scores.js](../music-scores.js)、[music.css](../music.css) | 配樂合成／排程與控制；蛇、飛行、打磚塊的原創樂譜 |
-| [neon-glow.js](../neon-glow.js) | 14 款 Canvas 遊戲共用的霓虹光暈後製（bloom）與遊戲區邊光標記 |
+| [neon-glow.js](../neon-glow.js) | 15 款 Canvas 遊戲共用的霓虹光暈後製（bloom）與遊戲區邊光標記 |
 | [arcade-fx.js](../arcade-fx.js) | 共用街機手感：鏡頭震動、命中停頓／慢動作、閃光、粒子、得分飄字、關卡字卡、CRT 疊層與高解析度畫布 |
 | [snake/game.js](../snake/game.js)、[snake/audio-events.mjs](../snake/audio-events.mjs) | 六方向輸入、介面、保存協調、音效與四階段配樂 |
 | [snake/levels.mjs](../snake/levels.mjs)、[snake/engine.mjs](../snake/engine.mjs) | 十二關地形／種子、純三維規則、機關／道具、固定步進及 snapshot |
@@ -109,7 +109,7 @@ CSS 顯示尺寸不等於遊戲座標。修改拖曳／瞄準時，先用 Canvas
 
 ## 霓虹光暈
 
-除 3D 貪吃蛇（Three.js `UnrealBloomPass`）外，其餘 14 款 2D Canvas 遊戲都在 renderer 畫完一幀後呼叫共用的 `neon-glow.js`：
+除 3D 貪吃蛇（Three.js `UnrealBloomPass`）外，其餘 15 款 2D Canvas 遊戲都在 renderer 畫完一幀後呼叫共用的 `neon-glow.js`：
 
 ```js
 renderer.draw(game, theme);
@@ -125,7 +125,7 @@ globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1 });
 
 ## 街機手感模組（arcade-fx）
 
-`arcade-fx.js` 提供 `globalThis.CashArcadeFX`，目前用於碎星獵手、霓虹突圍、重力快遞、光路拼接、電路迷城、霓虹飛行、霓虹打磚塊、光泡連鎖、霓虹強襲、極光疾馳、雙軌節奏、霓虹甩尾、反應爐彈珠台與 COGFRONT（3D 貪吃蛇與霓虹天盾不使用）：
+`arcade-fx.js` 提供 `globalThis.CashArcadeFX`，目前用於碎星獵手、霓虹突圍、重力快遞、光路拼接、電路迷城、霓虹飛行、霓虹打磚塊、光泡連鎖、霓虹強襲、極光疾馳、雙軌節奏、霓虹甩尾、反應爐彈珠台、餘光登樓與 COGFRONT（3D 貪吃蛇與霓虹天盾不使用）：
 
 - `fitCanvas(canvas, w, h, maxDpr = 2)`：依 devicePixelRatio 設定實際像素並回傳倍率；renderer 以 `setTransform(ratio, …)` 用邏輯座標作畫，Retina 不再模糊。
 - `createFx({ reduced })`：以秒推進，與幀率無關。
@@ -147,6 +147,23 @@ globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1 });
 - 重力快遞：整條路線依首個障礙位置前移最多 300 px，首個危險約在 0.7–1.3 秒出現；雷射與浮台的相位同步前移，所有既有 replay 路線（含 ±8 px 容差）照樣成立。
 - 光路拼接：第 1 關落速 0.85 → 0.70 秒、每級 −0.05；消除停頓 0.5 → 0.3 秒，改用動畫填滿。
 - 電路迷城：每步 0.15 秒不變，因為三星時間門檻綁在這個數值上。
+
+## 餘光登樓模組（afterglow）
+
+| 檔案 | 職責 |
+| --- | --- |
+| `afterglow/levels.js` | 26 種可重複使用的片段（各高 500 單位）與 12 關組合；座標以高度向上為正 |
+| `afterglow/engine.js` | 120 Hz 固定步長規則；輸入為 `setSteer()`、`press()`、`release()`，事件由 `drain()` 輸出 |
+| `afterglow/endless.js` | 不夜城，繼承引擎；以種子隨機接上片段，10 單位為 1 公尺 |
+| `afterglow/score.js` | 四首原創配樂，每首四個層次 |
+| `afterglow/storage.js` | 存檔驗證、解鎖推導、分頁合併 |
+| `afterglow/renderer.js` | 鏡頭、招牌、日出與特效；使用 `arcade-fx.js` |
+| `afterglow/skyline.js` | 夜景圖的排版與繪製 |
+| `afterglow/game.js` | 頁面流程、鍵盤／觸控、音訊與夜景圖面板 |
+
+`tests/afterglow-replays.json` 保存 12 關的過關輸入，`tests/afterglow-endless-replay.json` 是種子 42 爬到 871 公尺的一局。兩者與引擎常數、關卡座標綁定；調整手感、關卡或日出速度後必須重新產生，不可為了通過測試而放寬斷言。瀏覽器診斷可讀取 `AfterglowApp.snapshot()`，它是唯讀的。
+
+封面由 `assets/covers/afterglow-scene.html` 以專案內的 Three.js 算繪，不使用生圖工具；招牌只畫圖形，符合無文字規範。
 
 ## 蒸汽前線模組（cogfront）
 

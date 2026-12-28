@@ -58,6 +58,10 @@
 
 `{game}` 代表 `snake`、`breakout`、`flappy`、`missile`、`assault` 或 `arena`，不是實際鍵中的大括號。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
 
+### 餘光登樓
+
+全程免費，不載入 CashLink SDK。`casharcade-afterglow-v1` 保存選中的關卡與模式、每關三顆星、最快時間、最高分與最高連擊，不夜城的最高公尺數、分數、連擊、底片與局數，以及減少動態效果設定。解鎖進度由依序過關的紀錄推導，不採用存檔中的數字。過關或不夜城結束的當下就會保存；兩個分頁同時開啟時會合併，各項保留較好的紀錄。重載從待命畫面開始，不恢復進行中的一局。儲存不可用時仍可遊玩，頁面會提示。音效與音樂沿用 `casharcade-afterglow-sound-muted`、`casharcade-afterglow-music-*`。夜景圖只在本機產生，不上傳。
+
 ### 蒸汽前線
 
 全程免費，不載入 CashLink SDK。`casharcade-cogfront-v1` 保存已解鎖關卡、齒輪幣、各項升級等級、每關最高星章與最快時間、過關次數，以及減少動態效果設定。只保存關卡之間的進度，不恢復進行中的戰鬥；重載後從關卡選單出擊。資料損壞或儲存不可用時從新進度開始，仍可遊玩，頁面會提示。音效與音樂沿用 `casharcade-cogfront-sound-muted`、`casharcade-cogfront-music-*`。

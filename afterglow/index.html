@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#060b18">
+    <meta name="description" content="餘光登樓 AFTERGLOW：天亮之前，用光圈點亮熄滅中的城市霓虹招牌，自動彈跳攀向屋頂。十二座大樓、底片收集與三星挑戰，還有沒有終點的不夜城，電腦手機全程免費。">
+    <title>CashArcade — 餘光登樓 AFTERGLOW</title>
+    <link rel="icon" href="../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
+    <link rel="icon" href="../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32">
+    <link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16">
+    <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
+    <link rel="manifest" href="../site.webmanifest?v=1">
+    <link rel="stylesheet" href="../brand.css?v=2">
+    <link rel="stylesheet" href="./style.css?v=7">
+</head>
+<body>
+<main class="app-stage machine" id="machine" data-state="ready" data-chrome="active" data-drawer="closed" aria-label="餘光登樓遊戲舞台">
+    <h1 class="sr-only">餘光登樓 AFTERGLOW</h1>
+    <div class="stage-ambient" aria-hidden="true"></div>
+
+    <div class="climb-progress" id="progress" role="progressbar" aria-label="攀登高度進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span id="progress-fill"></span>
+    </div>
+
+    <div class="stage-core">
+        <div class="arena">
+            <canvas id="canvas" width="420" height="680" tabindex="0" aria-label="餘光登樓遊戲畫面。左右方向鍵或 A D 移動，空白鍵放光點亮招牌；輕點照腳下，長按照全方向。P 或 Esc 暫停，R 重試。">你的瀏覽器需要支援 Canvas 才能遊玩餘光登樓。</canvas>
+            <div id="zone-banner" class="zone-banner" hidden aria-hidden="true"></div>
+            <div id="overlay" class="overlay" data-state="ready">
+                <p class="eyebrow" id="overlay-kicker">夜市口 · 01 / 12</p>
+                <div class="emblem" aria-hidden="true"><span></span></div>
+                <h2 id="title">第一盞燈</h2>
+                <div id="result-stars" class="result-stars" hidden aria-label="本次星章"></div>
+                <p id="message">越過招牌後輕點放光，它就會接住你。落在亮起的招牌上會自動彈起。</p>
+                <p id="result-note" class="result-note" hidden></p>
+                <div class="overlay-actions">
+                    <button type="button" id="start" class="primary">開始登樓 →</button>
+                    <button type="button" id="overlay-retry" hidden>再挑戰</button>
+                </div>
+                <div class="overlay-quick" id="overlay-quick">
+                    <button type="button" id="overlay-menu">☰ 關卡與設定</button>
+                    <button type="button" id="overlay-fullscreen">⛶ 全螢幕</button>
+                    <button type="button" id="overlay-skyline" hidden>✦ 看夜景</button>
+                </div>
+                <small id="overlay-hint">←→ / A D 移動 · Space 放光（輕點腳下 / 長按全向）· P 暫停</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="hud-layer" aria-label="遊戲資訊與快捷控制">
+        <div class="hud-top-left">
+            <div class="hud">
+                <div class="stat height-stat"><small>ALTITUDE</small><strong id="height">0%</strong></div>
+                <div class="stat hp-stat"><small>SPARK</small><strong id="hp" aria-label="生命 3 / 3">♥♥♥</strong></div>
+                <div class="stat film-stat">
+                    <small>FILM</small>
+                    <div class="film-wrap">
+                        <strong id="films" aria-label="底片 0 / 3">0/3</strong>
+                        <span id="combo" class="combo-badge" hidden aria-label="連擊"></span>
+                    </div>
+                </div>
+                <div class="stat time-stat"><small>TIME</small><strong id="time">00:00.0</strong></div>
+            </div>
+        </div>
+
+        <div class="hud-top-right">
+            <div class="hud-controls" id="hud-controls" role="toolbar" aria-label="遊戲內控制列">
+                <button type="button" id="sound-quick" class="icon-btn" aria-label="切換音效" aria-pressed="true" title="切換音效">♪</button>
+                <button type="button" id="music-quick" class="icon-btn" aria-label="切換背景音樂" aria-pressed="true" title="切換背景音樂">♫</button>
+                <button type="button" id="pause" class="icon-btn" aria-label="暫停遊戲" title="暫停 (P)" disabled>⏸</button>
+                <button type="button" id="retry-quick" class="icon-btn" aria-label="重新開始" title="重新開始 (R)">↻</button>
+                <button type="button" id="fullscreen" class="icon-btn" aria-label="切換全螢幕" aria-pressed="false" title="全螢幕 (F)">⛶</button>
+                <button type="button" id="menu-toggle" class="icon-btn menu-btn" aria-label="開啟關卡與設定選單" aria-expanded="false" aria-controls="game-drawer" title="關卡與設定 (M)">☰</button>
+            </div>
+        </div>
+
+        <div class="hud-bottom-right" aria-hidden="true">
+            <span><kbd>←</kbd><kbd>→</kbd> 移動</span>
+            <span><kbd>Space</kbd> 放光</span>
+            <span><kbd>F</kbd> 全螢幕</span>
+            <span><kbd>M</kbd> 選單</span>
+        </div>
+
+        <button type="button" class="edge-tab" id="edge-tab" aria-label="展開關卡與設定選單" title="關卡與設定 (M)">
+            <span aria-hidden="true"></span>
+        </button>
+    </div>
+
+    <div class="controls" aria-label="觸控操作">
+        <div class="touch-move">
+            <button type="button" id="left" aria-label="向左移動">←</button>
+            <button type="button" id="right" aria-label="向右移動">→</button>
+        </div>
+        <button type="button" id="pulse" class="primary pulse-btn" disabled aria-label="放出光圈（輕點照腳下，長按照全向）">
+            <span aria-hidden="true">✦</span>
+            <b>放光<small>輕點腳下 · 長按全向</small></b>
+        </button>
+    </div>
+
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <aside class="game-drawer" id="game-drawer" aria-label="關卡與設定選單" inert>
+        <header class="drawer-header">
+            <a class="brand" href="../" aria-label="CashArcade 首頁">
+                <img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt="">
+                <span><strong>餘光登樓</strong><small>AFTERGLOW</small></span>
+            </a>
+            <button type="button" id="drawer-close" class="icon-btn" aria-label="關閉選單" title="關閉 (Esc)">✕</button>
+        </header>
+
+        <div class="drawer-body">
+            <section class="drawer-section stages-panel" aria-label="選擇關卡">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">CITY CLIMB · 12 STAGES</p>
+                        <h2>選擇關卡</h2>
+                    </div>
+                    <span id="total-stars" class="total-stars">0 / 36 ★</span>
+                </div>
+                <button type="button" id="endless-card" class="endless-card" disabled aria-pressed="false">不夜城 · 通過第 4 關解鎖</button>
+                <div id="levels" class="level-zones" aria-label="依區域選擇已解鎖的關卡"></div>
+                <p class="mission-title" id="mission-title">01 / 第一盞燈</p>
+                <p class="muted" id="mission-tip"></p>
+                <div class="record"><span id="best-label">最佳時間</span><strong id="best-time">—</strong></div>
+                <div class="record"><span>最高分數</span><strong id="best-score">—</strong></div>
+                <div class="drawer-actions">
+                    <button type="button" id="drawer-resume" class="primary">開始登樓</button>
+                    <button type="button" id="retry">重新開始</button>
+                </div>
+            </section>
+
+            <section class="drawer-section sound" aria-label="音訊與顯示設定">
+                <p class="eyebrow">SOUND &amp; DISPLAY</p>
+                <div class="sound-buttons">
+                    <button type="button" id="sound-toggle" aria-pressed="true">♪ 音效：開</button>
+                    <button type="button" id="music-toggle" aria-pressed="true">♫ 音樂：開</button>
+                </div>
+                <p id="music-track" class="muted">餘光登樓 · 夜間配樂</p>
+                <label for="music-volume">音樂音量 <output id="music-volume-value" for="music-volume">65%</output></label>
+                <input id="music-volume" type="range" min="0" max="100" step="5" value="65">
+                <div class="drawer-toggles">
+                    <button type="button" id="theme" aria-label="切換亮暗主題">◐ 深色主題</button>
+                    <button type="button" id="drawer-fullscreen">⛶ 全螢幕</button>
+                </div>
+                <label class="check"><input id="motion" type="checkbox"> 減少動態效果</label>
+            </section>
+
+            <details class="drawer-section guide">
+                <summary>玩法與操作手冊</summary>
+                <ol>
+                    <li>招牌亮著才是實體：上升撞到下緣會撞頭彈回，下墜踩到上緣會自動彈起。</li>
+                    <li>每次落地補滿 3 發放光次數，空中不會自動回復；輕點 <kbd>Space</kbd> 展開向下半圓光圈，只照亮腳下招牌、不會誤觸頭頂。</li>
+                    <li>長按 <kbd>Space</kbd> 超過 0.16 秒展開大圓，可點亮更遠與頭頂的招牌；落地即自動收圈。</li>
+                    <li>紅招牌（帶斜線與尖角）在亮著時碰到會扣 1 點生命，熄滅時完全無害可穿過。</li>
+                    <li>箭頭招牌踩到會把你往標示方向彈射，向上箭頭可一次跳過三層。</li>
+                    <li>閃爍燈管（兩端有斷口）點亮後中途會短暫斷電可穿過，越晚點亮越安全。</li>
+                    <li>開關招牌（OPEN／CLOSED）每碰一次光就切換狀態且不會自己熄滅，可先關掉擋路招牌再穿過。</li>
+                    <li>變電箱（粗頂無底線、中央閃電）點亮後永遠發亮，可從下方穿過、從上方踩踏。</li>
+                    <li>飛蛾會飛向附近最亮的計時招牌並加速吃光，可延後點亮或用別面招牌把牠引開。</li>
+                    <li>每次騰空只放一次光並在招牌點亮後 0.16 秒內踩到即為完美落地，可累積連擊加分。</li>
+                    <li>過關得登頂星、半數以上落地為完美得精準星、同局收齊三張底片得底片星。</li>
+                    <li>不夜城（通過第 4 關解鎖）：沒有終點的無盡高塔，日出會隨高度加速，收集底片可將日出推遠。</li>
+                    <li>夜景圖：過關或不夜城結束後點「看夜景」，可將爬過的招牌與落點軌跡存成圖片。</li>
+                </ol>
+                <p><kbd>←</kbd><kbd>→</kbd> 或 <kbd>A</kbd><kbd>D</kbd> 移動 · <kbd>Space</kbd> 放光<br>
+                    <kbd>P</kbd> / <kbd>Esc</kbd> 暫停 · <kbd>R</kbd> 重試 · <kbd>F</kbd> 全螢幕 · <kbd>M</kbd> 選單</p>
+            </details>
+
+            <p id="notice" class="notice" role="status"></p>
+        </div>
+
+        <footer class="drawer-footer">
+            <a href="../">← CashArcade</a>
+            <a href="https://github.com/darkerduck/CashArcade" target="_blank" rel="noopener">原始碼 ↗</a>
+        </footer>
+    </aside>
+
+    <section id="skyline" class="skyline" role="dialog" aria-modal="true" aria-label="這一晚的夜景" hidden>
+        <canvas id="skyline-canvas" width="1200" height="630" role="img"></canvas>
+        <div class="skyline-actions">
+            <button type="button" id="skyline-save" class="primary">儲存圖片</button>
+            <button type="button" id="skyline-close">返回</button>
+        </div>
+    </section>
+
+    <p id="live" class="sr-only" aria-live="polite"></p>
+</main>
+<script src="../audio.js?v=12" defer></script>
+<script src="../music.js?v=3" defer></script>
+<script src="./levels.js?v=3" defer></script>
+<script src="./engine.js?v=3" defer></script>
+<script src="./endless.js?v=1" defer></script>
+<script src="./score.js?v=1" defer></script>
+<script src="./storage.js?v=3" defer></script>
+<script src="../arcade-fx.js?v=1" defer></script>
+<script src="./renderer.js?v=5" defer></script>
+<script src="./skyline.js?v=1" defer></script>
+<script src="../neon-glow.js?v=1" defer></script>
+<script src="./game.js?v=6" defer></script>
+</body>
+</html>

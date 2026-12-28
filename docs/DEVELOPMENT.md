@@ -12,7 +12,7 @@
 
 | 路徑 | 職責 |
 | --- | --- |
-| [index.html](../index.html)、[style.css](../style.css)、[app.js](../app.js) | 首頁遊戲卡、版面、共用主題偏好 |
+| [index.html](../index.html)、[style.css](../style.css)、[app.js](../app.js) | 首頁遊戲卡、版面、固定深色 |
 | [audio.js](../audio.js) | 遊戲共用的短音效合成、音效靜音、聲部上限與峰值限制 |
 | [music.js](../music.js)、[music-scores.js](../music-scores.js)、[music.css](../music.css) | 配樂合成／排程與控制；蛇、飛行、打磚塊的原創樂譜 |
 | [neon-glow.js](../neon-glow.js) | 15 款 Canvas 遊戲共用的霓虹光暈後製（bloom）與遊戲區邊光標記 |
@@ -201,7 +201,7 @@ globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1 });
 
 1. 先同步遠端並檢查 worktree，只修改本次需求的 CashArcade 檔案。
 2. 規則變動更新玩家說明；持久資料變動更新存檔文件、遷移與相關測試；音訊變動量測真實合成輸出。
-3. 依[測試對照表](TESTING_AND_DEPLOYMENT.md)執行直接受影響測試，再做相應桌面／390px、亮暗版驗收。
+3. 依[測試對照表](TESTING_AND_DEPLOYMENT.md)執行直接受影響測試，再做相應桌面／390px 驗收。
 4. 提交與發布後記錄 commit、執行過的驗證及未驗項目。不要把假 SDK 通過寫成真實付款成功。
 
 目前 repository 根目錄沒有 `LICENSE` 檔案；公開可讀不等於已授予任意再散布授權。若要對外宣告授權，先由擁有者決定並補上正式檔案。第三方 Three.js 的 MIT 授權另保留於其 vendor 目錄，不代表本專案其餘內容的授權。

@@ -21,7 +21,6 @@
     let game = new Lightbubble.Game(store.state.last), view = 'ready', previous = 'playing';
     let last, accumulator = 0, dirty = true, theme = 'dark', waiting = 0;
     let guide = { angle: 0, cancel: false, dragging: false };
-    try { if (localStorage.getItem('casharcade-theme') === 'light') theme = 'light'; } catch { /* Optional setting. */ }
     const ready = () => view === 'playing' && game.mode === 'ready' && !renderer.offset && !dialog.open;
     const input = LightbubbleInput.create({ canvas: board, enabled: ready, fire, swap, pause, retry, tool,
         changed(value) { guide = value; dirty = true; } });
@@ -174,16 +173,11 @@
     window.addEventListener('blur', autoPause);
     document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
     window.addEventListener('resize', () => { input.clear(); dirty = true; });
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
     function displayTheme() {
         document.documentElement.dataset.theme = theme;
-        $('theme-toggle').setAttribute('aria-pressed', String(theme === 'light'));
         dirty = true;
     }
-    $('theme-toggle').addEventListener('click', () => {
-        theme = theme === 'light' ? 'dark' : 'light';
-        try { localStorage.setItem('casharcade-theme', theme); } catch { /* Keep this page's theme. */ }
-        displayTheme();
-    });
     motion.addEventListener('change', () => { renderer.reduced = motion.matches; renderer.reset(); hud(); dirty = true; });
     $('preview-sound').addEventListener('click', () => {
         sound.play('bubbleLaunch'); sound.play('bubblePop', .16); sound.play('bubbleDrop', .30);

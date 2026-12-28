@@ -30,10 +30,10 @@ function setup(saved = null) {
     const document = { documentElement: { dataset: {} }, hidden: false, fullscreenElement: null,
         getElementById: id => { assert.ok(elements.has(id), id); return elements.get(id); }, createElement: () => element(), querySelector: () => element(),
         addEventListener(type, fn) { if (!events.has(type)) events.set(type, []); events.get(type).push(fn); } };
-    const values = new Map(); if (saved) values.set(storageApi.KEY, JSON.stringify(saved));
+    const views = [], values = new Map(); if (saved) values.set(storageApi.KEY, JSON.stringify(saved));
     const localStorage = { getItem: k => values.get(k) || null, setItem: (k, v) => values.set(k, v) };
     const context = { document, localStorage, GravityCourier: engine, GravityCourierStorage: { ...storageApi, create: () => storageApi.create(localStorage) },
-        GravityCourierRenderer: { Renderer: class { constructor() { this.effects = []; } render() {} event() {} } },
+        GravityCourierRenderer: { Renderer: class { constructor() { this.effects = []; } render(_game, options) { views.push(options); } event() {} } },
         CashArcadeAudio: { create: () => ({ resume() {}, play: name => audio.push(name), musicOutput() {} }) },
         CashArcadeMusic: { create: () => Object.fromEntries(['start', 'pause', 'resume', 'wake'].map(name => [name, (...args) => musicCalls.push([name, ...args])])) },
         CashArcadeExpansionScores: { gravity: {} }, matchMedia: () => ({ matches: false }), innerWidth: 1000, innerHeight: 900,
@@ -42,7 +42,7 @@ function setup(saved = null) {
     let now = 100;
     const frame = (count = 1) => { for (let i = 0; i < count; i++) { now += 1000 / 60; scheduled.shift()(now); } };
     const dispatch = (type, extra = {}) => { for (const fn of events.get(type) || []) fn({ code: '', target: element(), preventDefault() {}, repeat: false, ...extra }); };
-    return { context, document, elements, frame, dispatch, musicCalls, audio, snapshot: () => context.GravityCourierApp.snapshot(), blur: () => winEvents.get('blur')() };
+    return { context, document, elements, views, frame, dispatch, musicCalls, audio, snapshot: () => context.GravityCourierApp.snapshot(), blur: () => winEvents.get('blur')() };
 }
 test('controller starts, flips once per press, ignores repeat/native form input and pauses on hidden/blur', () => {
     const env = setup(); env.frame(); assert.equal(env.snapshot().state, 'ready');
@@ -76,7 +76,7 @@ test('controller delivery records once, unlocks next route, and next button adva
     env.elements.get('start').fire('click'); assert.equal(env.snapshot().level, 1); assert.equal(env.snapshot().state, 'running');
     assert.equal(env.elements.get('levels').children[2].disabled, true);
 });
-test('saved progress returns to the selected route in ready state, with preferences', () => {
+test('saved progress returns to the selected route in ready state; a reduced-motion choice saved earlier no longer applies', () => {
     const data = storageApi.fresh(); storageApi.complete(data, 0, { state: 'delivered', stars: 3, time: 11, collected: [0, 1, 2] }); data.selected = 1; data.reducedMotion = true;
-    const env = setup(data); assert.equal(env.snapshot().level, 1); assert.equal(env.snapshot().state, 'ready'); assert.equal(env.snapshot().unlocked, 2); assert.equal(env.elements.get('motion').checked, true);
+    const env = setup(data); assert.equal(env.snapshot().level, 1); assert.equal(env.snapshot().state, 'ready'); assert.equal(env.snapshot().unlocked, 2); env.frame(); assert.equal(env.views.at(-1).reducedMotion, false); assert.equal(env.views.at(-1).theme, 'dark');
 });

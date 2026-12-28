@@ -851,6 +851,8 @@ input[type="range"] {
     padding: 6px 8px;
 }
 
+.drawer-toggles button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
 .guide {
     font: 12px/1.75 system-ui, -apple-system, sans-serif;
     color: var(--muted);

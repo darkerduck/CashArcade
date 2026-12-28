@@ -781,6 +781,8 @@ html[data-theme="light"] .overlay-quick button:hover:not(:disabled) {
     padding: 6px 8px;
 }
 
+.drawer-toggles button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
 .sound label {
     font: 12px system-ui, -apple-system, sans-serif;
     color: var(--g-muted);

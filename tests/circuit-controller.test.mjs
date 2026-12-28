@@ -19,19 +19,19 @@ class Element{
 function fixture({saved=null,audio=true,denied=false}={}){
   const elements=new Map([...html.matchAll(/<(\w+)[^>]*id="([^"]+)"[^>]*>/g)].map(m=>[m[2],new Element(m[2],m[1])]));
   const buttons=['up','right','down','left'].map(direction=>{const e=new Element('', 'button');e.dataset.direction=direction;return e;});
-  const doc=new Element(),win=new Element(),machine=new Element(),values=new Map(saved?[[KEY,JSON.stringify(saved)]]:[]),audioEvents=[],musicEvents=[];let nextFrame=null,time=0,game;
+  const doc=new Element(),win=new Element(),machine=new Element(),values=new Map(saved?[[KEY,JSON.stringify(saved)]]:[]),audioEvents=[],musicEvents=[];let nextFrame=null,time=0,game,view;
   const storage={getItem(key){if(denied)throw new Error('denied');return values.get(key)??null;},setItem(key,value){if(denied)throw new Error('denied');values.set(key,value);}};
   doc.getElementById=id=>elements.get(id);doc.documentElement={dataset:{}};doc.createElement=tag=>new Element('',tag);doc.createTextNode=text=>({textContent:text});doc.hidden=false;
   doc.querySelector=()=>machine;doc.querySelectorAll=selector=>selector==='[data-direction]'?buttons:buttons.filter(b=>b.classes.has('active'));
   const sound={play:name=>audioEvents.push(name),resume:()=>audioEvents.push('wake'),musicOutput(){return null;}};
   const music=Object.fromEntries(['start','pause','resume','wake'].map(method=>[method,value=>musicEvents.push([method,value])]));
   const api=createStorage(storage);
-  class FakeRenderer{render(value){game=value;}destroy(){}}
+  class FakeRenderer{render(value,options){game=value;view=options;}destroy(){}}
   const scope={Game,STEP_SECONDS,LEVELS,Renderer:FakeRenderer,createStorage:()=>api,recordWin,document:doc,window:win,localStorage:storage,matchMedia:()=>({matches:false,addEventListener(){}}),requestAnimationFrame:fn=>{nextFrame=fn;}};
   if(audio){scope.CashArcadeAudio={create:()=>sound};scope.CashArcadeMusic={create:()=>music};scope.CashArcadeExpansionScores={circuit:{}};}
   vm.runInNewContext(source,scope,{filename:'circuit/game.mjs'});
   const frame=(dt=17)=>{time+=dt;const current=nextFrame;nextFrame=null;current(time);};frame();
-  return {elements,buttons,doc,win,frame,get game(){return game;},musicEvents,audioEvents,values,click(id){elements.get(id).emit('click');frame();},key(code,target=elements.get('game-canvas')){return doc.emit('keydown',{code,target,repeat:false});}};
+  return {elements,buttons,doc,win,frame,get game(){return game;},get view(){return view;},musicEvents,audioEvents,values,click(id){elements.get(id).emit('click');frame();},key(code,target=elements.get('game-canvas')){return doc.emit('keydown',{code,target,repeat:false});}};
 }
 test('controller boots without starting music, starts once and supports safe pause/resume',()=>{
   const h=fixture();assert.equal(h.game.state,'ready');assert.equal(h.musicEvents.filter(e=>e[0]==='start').length,0);h.click('start');assert.equal(h.game.state,'running');assert.equal(h.elements.get('overlay').hidden,true);h.click('start');assert.equal(h.musicEvents.filter(e=>e[0]==='start').length,1);
@@ -52,8 +52,8 @@ test('death shows one free-retry action and retry rebuilds all state without any
 test('win is recorded once, unlocks next level, advances safely and replay stays on level',()=>{
   const h=fixture();h.click('start');h.game.elapsed=12;h.game.nodes.clear();h.game.shards.clear();h.game.complete();h.frame();let data=JSON.parse(h.values.get(KEY));assert.equal(data.unlocked,2);assert.equal(data.records[0].clears,1);h.frame();assert.equal(JSON.parse(h.values.get(KEY)).records[0].clears,1);assert.equal(h.elements.get('replay').hidden,false);h.click('replay');assert.equal(h.game.level.id,0);assert.equal(h.game.state,'running');h.game.nodes.clear();h.game.complete();h.frame();h.click('start');assert.equal(h.game.level.id,1);assert.equal(h.game.state,'running');
 });
-test('restored selection and reduced-motion preference are respected; locked stages stay disabled',()=>{
-  const h=fixture({saved:{version:1,selected:3,unlocked:4,reducedMotion:true}});assert.equal(h.game.level.id,3);assert.equal(h.elements.get('motion').checked,true);const buttons=h.elements.get('levels').children;assert.equal(buttons.length,10);assert.equal(buttons[3].disabled,false);assert.equal(buttons[4].disabled,true);h.click('theme-toggle');assert.equal(h.doc.documentElement.dataset.theme,'light');h.click('theme-toggle');assert.equal(h.doc.documentElement.dataset.theme,'dark');
+test('restored selection is respected, a reduced-motion choice saved earlier no longer applies; locked stages stay disabled',()=>{
+  const h=fixture({saved:{version:1,selected:3,unlocked:4,reducedMotion:true}});assert.equal(h.game.level.id,3);assert.equal(h.view.reducedMotion,false);assert.equal(h.view.theme,'dark');const buttons=h.elements.get('levels').children;assert.equal(buttons.length,10);assert.equal(buttons[3].disabled,false);assert.equal(buttons[4].disabled,true);for(const id of ['theme-toggle','motion'])assert.equal(h.elements.has(id),false);assert.equal(h.doc.documentElement.dataset.theme,'dark');
 });
 test('unavailable sound/music or persistent storage never prevents free gameplay',()=>{
   const h=fixture({audio:false,denied:true});assert.equal(h.elements.get('sound-toggle').disabled,true);assert.equal(h.elements.get('music-toggle').disabled,true);assert.match(h.elements.get('storage-note').textContent,/不可用/);h.click('start');h.key('ArrowRight');for(let i=0;i<12;i++)h.frame(20);assert.ok(h.game.player.x>1);h.click('retry');assert.equal(h.game.state,'ready');assert.match(h.elements.get('storage-note').textContent,/無法保存/);

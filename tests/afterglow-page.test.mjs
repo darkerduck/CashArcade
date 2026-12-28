@@ -38,8 +38,8 @@ test('afterglow page keeps exact local script order, relative paths, favicons, f
     for (const s of scripts) assert.ok(existsSync(new URL('../afterglow/' + s, import.meta.url)), s);
     // Verify updated cache-busting ?v= versions on all Stage 3 assets
     for (const ref of [
-        './style.css?v=7', './levels.js?v=3', './engine.js?v=3', './endless.js?v=1',
-        './score.js?v=1', './storage.js?v=3', './renderer.js?v=5', './skyline.js?v=1', './game.js?v=6',
+        './style.css?v=8', './levels.js?v=3', './engine.js?v=3', './endless.js?v=1',
+        './score.js?v=1', './storage.js?v=3', './renderer.js?v=5', './skyline.js?v=1', './game.js?v=7',
     ]) {
         assert.ok(html.includes(ref), `expected updated asset version ${ref} in afterglow/index.html`);
     }
@@ -569,13 +569,9 @@ test('controller boots silently on level 1, steers, pulses, pauses on blur/visib
     assert.equal(h.elements.get('left').classList.contains('active'), false);
     assert.equal(h.elements.get('pulse').classList.contains('active'), false);
 
-    // Theme toggle syncs meta theme-color
-    h.elements.get('theme').fire('click');
-    assert.equal(h.document.documentElement.dataset.theme, 'light');
-    assert.equal(h.metaTheme.attrs.content, '#dce8f3');
-    h.elements.get('theme').fire('click');
+    // Dark only: there is no theme switch
+    assert.equal(h.elements.has('theme'), false);
     assert.equal(h.document.documentElement.dataset.theme, 'dark');
-    assert.equal(h.metaTheme.attrs.content, '#060b18');
 });
 
 test('unavailable audio/music, Space-to-start on ready, 700ms result delay, instant R retry, and touch copy', () => {
@@ -695,7 +691,7 @@ test('cleared event saves immediately before 700ms delay; Enter advances, R repl
     assert.equal(h12.snapshot().levelId, 'r4');
 });
 
-test('level select blocks locked levels, switches mid-run cleanly with no leftover input or stale result overlay, and persists reducedMotion', () => {
+test('level select blocks locked levels, switches mid-run cleanly with no leftover input or stale result overlay, and saves the selection', () => {
     const seed = storageMod.fresh();
     seed.records[0].cleared = true;
     seed.records[0].precise = true;
@@ -743,11 +739,9 @@ test('level select blocks locked levels, switches mid-run cleanly with no leftov
     h.frame(4, 1000 / 60);
     assert.equal(h.snapshot().player.vx, 0);
 
-    // Reduced motion toggle saves preference
-    h.elements.get('motion').checked = true;
-    h.elements.get('motion').fire('change');
+    // There is no reduce-motion switch; the selection is still saved
+    assert.equal(h.elements.has('motion'), false);
     const saved = JSON.parse(h.values.get(storageMod.KEY));
-    assert.equal(saved.reducedMotion, true);
     assert.equal(saved.selected, 1);
 });
 

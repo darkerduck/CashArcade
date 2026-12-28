@@ -3,12 +3,8 @@
     'use strict';
     const $ = id => document.getElementById(id);
     const D = CogfrontData, { Game } = Cogfront;
-    function applyTheme() {
-        let stored = null;
-        try { stored = localStorage.getItem('casharcade-theme'); } catch { /* Dark default. */ }
-        document.documentElement.dataset.theme = stored === 'light' ? 'light' : 'dark';
-    }
-    applyTheme();
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
+    document.documentElement.dataset.theme = 'dark';
     const storage = CogfrontStorage.create(globalThis.localStorage ?? { getItem() { throw Error(); }, setItem() { throw Error(); } }, () => { $('storage-note').textContent = '瀏覽器儲存無法使用：本次進度可能無法保存，但仍可免費遊玩。'; });
     const save = storage.load();
     const motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -23,7 +19,8 @@
     artFor(selected);
     let mode = 'menu', previous = 0, ending = 0, uiTimer = 0;
     function seed() { return (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 || 1; }
-    const reduced = () => save.reducedMotion || Boolean(motionQuery?.matches);
+    // No on-page option by design: only follow the operating system preference.
+    const reduced = () => Boolean(motionQuery?.matches);
     function persist() { storage.save(save); }
 
     // ---------------- audio mapping
@@ -132,9 +129,6 @@
     $('pause').addEventListener('click', togglePause);
     $('retry').addEventListener('click', retry);
     $('preview-sound').addEventListener('click', () => { sound.resume(); sound.play('cogSlash'); sound.play('cogDeploy', .25); sound.play('cogSlashHeavy', .5); });
-    $('motion').checked = save.reducedMotion;
-    $('motion').addEventListener('change', () => { save.reducedMotion = $('motion').checked; persist(); });
-    $('theme-toggle').addEventListener('click', () => { const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = theme; try { localStorage.setItem('casharcade-theme', theme); } catch { /* Page still switches. */ } });
     function fullscreen() {
         const machine = $('machine');
         if (document.fullscreenElement) document.exitFullscreen?.();

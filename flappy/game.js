@@ -30,7 +30,6 @@
     const speedElement = document.querySelector('#speed');
     const statusElement = document.querySelector('#status-text');
     const liveRegion = document.querySelector('#live-region');
-    const themeToggle = document.querySelector('#theme-toggle');
     const sound = CashArcadeAudio.create({ storageKey: 'casharcade-flappy-sound-muted', toggleButton: document.querySelector('#sound-toggle'), musicMix: true });
     const music = CashArcadeMusic.create({ score: CashArcadeScores.flappy, storagePrefix: 'casharcade-flappy-music',
         toggleButton: document.querySelector('#music-toggle'), volumeInput: document.querySelector('#music-volume'),
@@ -304,23 +303,9 @@
         }
     }
 
-    function applyTheme() {
-        let storedTheme = '';
-        try { storedTheme = localStorage.getItem('casharcade-theme') || ''; } catch { /* Use dark default. */ }
-        document.documentElement.dataset.theme = storedTheme || 'dark';
-    }
-
-    function toggleTheme() {
-        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-        document.documentElement.dataset.theme = next;
-        try { localStorage.setItem('casharcade-theme', next); } catch { /* Current page still updates. */ }
-        draw();
-    }
-
     startButton.addEventListener('click', () => gameState === 'paused' ? resumeGame() : startGame());
     pauseButton.addEventListener('click', () => togglePause());
     restartButton.addEventListener('click', () => { resetGame(); startGame(); });
-    themeToggle.addEventListener('click', toggleTheme);
     canvas.addEventListener('pointerdown', (event) => { event.preventDefault(); flap(); });
     document.addEventListener('keydown', handleKeydown);
     window.addEventListener('blur', () => { if (gameState === 'running') togglePause(true); });
@@ -328,6 +313,7 @@
     window.addEventListener('pagehide', () => music.pause());
     window.addEventListener('resize', draw);
 
-    applyTheme();
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
+    document.documentElement.dataset.theme = 'dark';
     resetGame();
 })();

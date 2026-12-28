@@ -21,12 +21,8 @@ function placeMobileControls() {
 }
 placeMobileControls(); mobileLayout.addEventListener('change', placeMobileControls);
 
-    function applyStoredTheme() {
-        let savedTheme;
-        try { savedTheme = localStorage.getItem('casharcade-theme'); } catch { /* Default remains dark. */ }
-        document.documentElement.dataset.theme = savedTheme === 'light' ? 'light' : 'dark';
-    }
-applyStoredTheme();
+// Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
+document.documentElement.dataset.theme = 'dark';
 
 function message(kicker, title, detail, action, { survey = false, disabled = false } = {}) {
     overlay.hidden = false; overlay.classList.toggle('survey', survey);
@@ -302,7 +298,6 @@ $('tutorial-speed').addEventListener('input', event => {
 });
 $('tutorial-rotate').addEventListener('click', () => { if (!inTutorial) return; renderer.rotateSurvey(); tutorial.observe(renderer.camera.position.toArray()); save(); showState(); controls(); });
 $('cancel-payment').addEventListener('click', () => gate.cancel());
-$('theme-toggle').addEventListener('click', () => { const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = theme; try { localStorage.setItem('casharcade-theme', theme); } catch { /* Page preference still works. */ } });
 $('fullscreen-button').addEventListener('click', async () => {
     try { if (document.fullscreenElement) await document.exitFullscreen(); else if ($('game-card').requestFullscreen) await $('game-card').requestFullscreen(); else $('storage-note').textContent = '此瀏覽器不支援全螢幕；仍可使用目前的響應式版面。'; } catch { $('storage-note').textContent = '瀏覽器未允許全螢幕，遊戲仍可正常操作。'; }
 });

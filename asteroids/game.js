@@ -365,23 +365,9 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
     window.addEventListener('resize', () => { dirty = true; });
 
-    let theme = 'dark';
-    try { if (localStorage.getItem('casharcade-theme') === 'light') theme = 'light'; }
-    catch { /* Theme preference is optional. */ }
-    function displayTheme() {
-        document.documentElement.dataset.theme = theme;
-        const isLight = theme === 'light';
-        $('theme-toggle').setAttribute('aria-pressed', String(isLight));
-        setText('theme-toggle', isLight ? '☀ 淺色主題' : '◐ 深色主題');
-        const meta = document.querySelector?.('meta[name="theme-color"]');
-        if (meta && meta !== machine) meta.setAttribute?.('content', isLight ? '#e8f0f9' : '#080f20');
-        dirty = true;
-    }
-    $('theme-toggle').addEventListener('click', () => {
-        theme = theme === 'dark' ? 'light' : 'dark';
-        try { localStorage.setItem('casharcade-theme', theme); } catch { /* Keep the current theme. */ }
-        displayTheme();
-    });
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
+    const theme = 'dark';
+    document.documentElement.dataset.theme = theme;
 
     function isFullscreen() {
         return document.fullscreenElement === machine
@@ -501,7 +487,6 @@
 
     syncAudioUi();
     fullscreenLabel();
-    displayTheme();
     show();
     requestAnimationFrame(frame);
 })();

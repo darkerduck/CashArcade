@@ -9,12 +9,8 @@
         { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: k => localStorage.removeItem(k) },
         () => { $('storage-note').textContent = '瀏覽器儲存無法使用，進度及偏好可能無法保存；本頁仍可免費遊玩。'; }
     );
-    function applyTheme() {
-        let stored = null;
-        try { stored = localStorage.getItem('casharcade-theme'); } catch { /* Dark default. */ }
-        document.documentElement.dataset.theme = stored === 'light' ? 'light' : 'dark';
-    }
-    applyTheme();
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
+    document.documentElement.dataset.theme = 'dark';
 
     const finePointer = globalThis.matchMedia?.('(pointer: fine)') ?? { matches: false };
     const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
@@ -45,14 +41,6 @@
         onUpgrade: idx => { if (mode !== 'upgrade') return false; const btn = $('upgrades').children[idx]; if (!btn) return false; btn.click?.(); return true; },
         active: () => mode === 'running'
     });
-
-    function displayThemeUi() {
-        const isLight = document.documentElement.dataset.theme === 'light';
-        $('theme-toggle').setAttribute('aria-pressed', String(isLight));
-        $('theme-toggle').textContent = isLight ? '☀ 淺色主題' : '◐ 深色主題';
-        const meta = document.querySelector?.('meta[name="theme-color"]');
-        if (meta && meta !== machine) meta.setAttribute?.('content', isLight ? '#e8f0f9' : '#070d1c');
-    }
 
     function syncAudioUi() {
         const sfxOn = typeof sound.isMuted === 'function' ? !sound.isMuted() : !sfxMuted;
@@ -406,13 +394,6 @@
     hudControls.addEventListener('focusin', showChrome);
     $('edge-tab').addEventListener('pointerenter', showChrome);
 
-    $('theme-toggle').addEventListener('click', () => {
-        const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-        document.documentElement.dataset.theme = theme;
-        displayThemeUi();
-        renderDirty = true;
-        try { localStorage.setItem('casharcade-theme', theme); } catch { $('storage-note').textContent = '主題偏好無法保存；本頁仍可使用。'; }
-    });
     $('preview-sound').addEventListener('click', () => { sound.resume(); sound.play('arenaArc'); sound.play('arenaChain', .15); sound.play('arenaDash', .4); });
 
     $('fullscreen').addEventListener('click', toggleFullscreen);
@@ -478,5 +459,5 @@
             '繼續戰役'
         );
     }
-    displayThemeUi(); syncAudioUi(); fullscreenLabel(); hud(); showChrome(); requestAnimationFrame(frame);
+    syncAudioUi(); fullscreenLabel(); hud(); showChrome(); requestAnimationFrame(frame);
 })();

@@ -61,7 +61,7 @@ try{
   assert.equal(crash.won,false);
   await page.waitForFunction(()=>!document.querySelector('#overlay').hidden);
   assert.equal(await page.locator('.track:disabled').count(),1,'loss must not unlock track three');
-  await page.locator('#theme-toggle').click();
+  await page.evaluate(()=>document.documentElement.dataset.theme='light');
   await page.screenshot({path:`${output}/${mobile?'mobile':'desktop'}-loss-light.png`,fullPage:true});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   if(mobile){

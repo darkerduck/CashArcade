@@ -18,19 +18,14 @@ const cancelTimer=id=>{if(typeof clearTimeout==='function'&&id)clearTimeout(id);
 const GLOW={strength:1.35,spread:1.15,threshold:.54,gain:1};
 const CHROME_IDLE_MS=2400;
 
-let game=new Game(settings.selected),theme='dark',previous=0,lastRender=0,lastHud=0,dirty=true,swipe=null;
+let game=new Game(settings.selected),previous=0,lastRender=0,lastHud=0,dirty=true,swipe=null;
 let drawerOpen=false,autoPausedByDrawer=false,lastFocusBeforeDrawer=null,chromeTimer=0,fallbackFullscreen=false;
 const directionNames={up:'↑ 上',down:'↓ 下',left:'← 左',right:'→ 右'};
+// No on-page option by design: only follow the operating system preference.
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)');
-try{theme=localStorage.getItem('casharcade-theme')==='light'?'light':'dark';}catch{}
-document.documentElement.dataset.theme=theme;
+// Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
+const theme='dark';document.documentElement.dataset.theme=theme;
 
-function syncThemeButton(){
-  const btn=$('theme-toggle');
-  if(btn)btn.textContent=theme==='dark'?'◐ 深色主題':'☀ 淺色主題';
-  const meta=document.querySelector?.('meta[name="theme-color"]');
-  if(meta&&meta!==machine)meta.setAttribute?.('content',theme==='light'?'#e8f0f9':'#060b16');
-}
 function syncQuickAudio(){
   const st=$('sound-toggle'),mt=$('music-toggle'),qs=$('quick-sound'),qm=$('quick-music');
   if(qs&&st){qs.disabled=st.disabled;qs.setAttribute('aria-pressed',st.getAttribute('aria-pressed')||'false');}
@@ -227,9 +222,6 @@ $('pause').addEventListener('click',pause);
 $('retry').addEventListener('click',()=>ready());
 $('cloak').addEventListener('click',cloak);
 $('brake').addEventListener('click',()=>{game.brake();hud();});
-$('theme-toggle').addEventListener('click',()=>{theme=theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('casharcade-theme',theme);}catch{}syncThemeButton();dirty=true;});
-$('motion').checked=settings.reducedMotion;
-$('motion').addEventListener('change',()=>{settings.reducedMotion=$('motion').checked;save();dirty=true;});
 systemMotion.addEventListener?.('change',()=>{dirty=true;});
 
 $('menu-toggle').addEventListener('click',()=>{if(drawerOpen)closeDrawer();else openDrawer();});
@@ -329,8 +321,8 @@ function frame(now){
       overlay(last?'ALL CIRCUITS COMPLETE':'CIRCUIT CLEARED',last?'十道防線，全部點亮。':'出口已開。漂亮的逃脫。',`${'★'.repeat(game.stars)}${'☆'.repeat(3-game.stars)} · ${game.score} 分 · ${game.elapsed.toFixed(1)} 秒。${last?'每一道電路都記得你的光。回頭挑戰三星，讓紀錄更漂亮。':'下一道防線已解鎖。'}`,last?'再闖最終關 →':'前往下一關 →');announce(`第 ${game.level.id+1} 關完成，${game.stars} 顆星。`);hud();
     }
   }
-  if(dirty||game.state==='running'||renderer.busy){renderer.render(game,{theme,reducedMotion:settings.reducedMotion||systemMotion.matches});globalThis.CashArcadeNeon?.apply(canvas,{theme,...GLOW});lastRender=now;dirty=false;}
+  if(dirty||game.state==='running'||renderer.busy){renderer.render(game,{theme,reducedMotion:systemMotion.matches});globalThis.CashArcadeNeon?.apply(canvas,{theme,...GLOW});lastRender=now;dirty=false;}
   if(game.state==='running'&&now-lastHud>100){hud();lastHud=now;}requestAnimationFrame(frame);
 }
 
-syncThemeButton();syncQuickAudio();syncFullscreenUi();syncStageState();levelMenu();hud();requestAnimationFrame(frame);
+syncQuickAudio();syncFullscreenUi();syncStageState();levelMenu();hud();requestAnimationFrame(frame);

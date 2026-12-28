@@ -7,6 +7,7 @@
 
     let local = null, systemMotion = false, finePointer = false;
     try { local = localStorage; } catch {}
+    // No on-page option by design: only follow the operating system preference.
     try { systemMotion = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch {}
     try { finePointer = matchMedia('(pointer: fine)').matches; } catch {}
 
@@ -364,24 +365,8 @@
     });
     window.addEventListener('resize', () => { dirty = true; });
 
-    $('motion').checked = saved.motion;
-    $('motion').addEventListener('change', () => { saved.motion = $('motion').checked; persist(); dirty = true; });
-
-    function displayTheme() {
-        const isLight = document.documentElement.dataset.theme === 'light';
-        $('theme').setAttribute?.('aria-pressed', String(isLight));
-        $('theme').textContent = isLight ? '☀ 淺色主題' : '◐ 深色主題';
-        const meta = document.querySelector?.('meta[name="theme-color"]');
-        if (meta && meta !== machine) meta.setAttribute?.('content', isLight ? '#e8f0f9' : '#070d19');
-        dirty = true;
-    }
-    try { document.documentElement.dataset.theme = local?.getItem('casharcade-theme') === 'light' ? 'light' : 'dark'; } catch {}
-    $('theme').addEventListener('click', () => {
-        const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-        document.documentElement.dataset.theme = theme;
-        try { local?.setItem('casharcade-theme', theme); } catch {}
-        displayTheme();
-    });
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
+    document.documentElement.dataset.theme = 'dark';
 
     $('fullscreen').addEventListener('click', toggleFullscreen);
     $('overlay-fullscreen').addEventListener('click', toggleFullscreen);
@@ -429,12 +414,12 @@
             else if (event.type === 'rotate') play('flap');
         }
         if (dirty || game.state === 'running' || game.clearTime > 0 || render.busy) {
-            render.render(game, saved.motion, document.documentElement.dataset.theme === 'light');
+            render.render(game, systemMotion, document.documentElement.dataset.theme === 'light');
             globalThis.CashArcadeNeon?.apply(render.canvas, { theme: document.documentElement.dataset.theme, strength: 1.35, spread: 1.15, threshold: .54, gain: 1 });
             hud(); lastDraw = now; dirty = false;
         }
         requestAnimationFrame(frame);
     }
 
-    displayTheme(); syncAudioUi(); fullscreenLabel(); hud(); showChrome(); requestAnimationFrame(frame);
+    syncAudioUi(); fullscreenLabel(); hud(); showChrome(); requestAnimationFrame(frame);
 })();

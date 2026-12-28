@@ -55,7 +55,7 @@ node --test tests/*.test.mjs
 | 突圍 | [arena.test.mjs](../tests/arena.test.mjs)、[arena-ui.test.mjs](../tests/arena-ui.test.mjs)、[arena-renderer.test.mjs](../tests/arena-renderer.test.mjs) | 電弧／爆破去重、衝刺、12 波勝敗、升級、重試／重載、雙指操作、主題及特效 |
 | 共用音效 | [audio.test.mjs](../tests/audio.test.mjs) | 延遲初始化、靜音儲存、音量、節流及聲部限制 |
 | 四款配樂 | [missile-music.test.mjs](../tests/missile-music.test.mjs) | 名稱沿用天盾，但也涵蓋另三款樂譜、排程、暫停與音量 |
-| 主題／網站圖示 | [theme-default.test.mjs](../tests/theme-default.test.mjs)、[site-icons.test.mjs](../tests/site-icons.test.mjs) | 預設暗版、手動偏好、ICO／PNG、manifest 與子路徑 |
+| 主題／網站圖示 | [theme-default.test.mjs](../tests/theme-default.test.mjs)、[site-icons.test.mjs](../tests/site-icons.test.mjs) | 全站固定深色、沒有亮色與減少動態按鈕、亮色樣式仍保留、ICO／PNG、manifest 與子路徑 |
 | 餘光登樓 | [afterglow-engine.test.mjs](../tests/afterglow-engine.test.mjs)、[afterglow-stage2.test.mjs](../tests/afterglow-stage2.test.mjs)、[afterglow-stage3.test.mjs](../tests/afterglow-stage3.test.mjs)、[afterglow-page.test.mjs](../tests/afterglow-page.test.mjs)、[afterglow-storage.test.mjs](../tests/afterglow-storage.test.mjs)、[afterglow-launch.test.mjs](../tests/afterglow-launch.test.mjs) | 光圈與招牌規則、12 關與不夜城重播、配樂和聲、夜景圖、頁面流程與焦點、存檔合併、首頁與文件一致 |
 
 測試多使用固定時鐘、假 DOM、假 AudioContext 或假 SDK。Node 測試通過不代表真實瀏覽器能播放聲音、手機一定無溢出或真實付款成功。蛇的固定種子回放以實際方向輸入逐步通關、不依賴道具；這證明指定路線可完成，不代表所有路線與玩家操作都能過關。
@@ -81,7 +81,7 @@ node --test tests/*.test.mjs
 
 涉及畫面或操作的改動，至少檢查：
 
-1. 桌面與 390px 寬度，暗／亮主題下 Canvas、文字、按鈕及付款區沒有橫向溢出。
+1. 桌面與 390px 寬度下 Canvas、文字、按鈕及付款區沒有橫向溢出。
 2. 滑鼠、鍵盤、觸控；按鍵自動重複、按住／放開、失焦、隱藏分頁及全螢幕進出。
 3. 首次操作後出聲，音效／配樂分別靜音、音量及跨重載偏好；密集遊戲與真實輸出裝置都要確認。
 4. 修改特效時檢查「減少動態效果」及低效能密集場景；裝飾降級不能改規則。
@@ -153,7 +153,7 @@ node --test tests/*.test.mjs
 
 ## 霓虹甩尾驗收
 
-執行 `node --test tests/drift-*.test.mjs`，再跑完整 `node --test tests/*.test.mjs`。路徑為 `/CashArcade/drift/`，仍由 main 根目錄發布。桌機測試左右、甩尾／釋放、暫停、失焦、三條賽道及重開；390px 手機檢查雙指同時按住、移出按鈕後放開、pointercancel，以及暗／亮版無溢出。90 秒後顯示名次與勝負；反覆硬撞會爆炸並可免費重試。第一名且未毀車才逐道解鎖；重新整理保留解鎖、紀錄與設定。護欄／AI／競速測試與雲端瀏覽器腳本、完整驗收清單見 `qa/DRIFT_ACCEPTANCE.md`，本輪通過結果須由執行者另行記錄。
+執行 `node --test tests/drift-*.test.mjs`，再跑完整 `node --test tests/*.test.mjs`。路徑為 `/CashArcade/drift/`，仍由 main 根目錄發布。桌機測試左右、甩尾／釋放、暫停、失焦、三條賽道及重開；390px 手機檢查雙指同時按住、移出按鈕後放開、pointercancel，以及畫面無溢出。90 秒後顯示名次與勝負；反覆硬撞會爆炸並可免費重試。第一名且未毀車才逐道解鎖；重新整理保留解鎖、紀錄與設定。護欄／AI／競速測試與雲端瀏覽器腳本、完整驗收清單見 `qa/DRIFT_ACCEPTANCE.md`，本輪通過結果須由執行者另行記錄。
 
 ## 電路迷城／重力快遞驗收
 

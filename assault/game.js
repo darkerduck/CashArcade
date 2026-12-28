@@ -7,12 +7,8 @@
         try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); }
         catch { $('storage-note').textContent = '瀏覽器無法保存偏好或最高分。'; }
     }
-    function applyTheme() {
-        let stored = null;
-        try { stored = localStorage.getItem('casharcade-theme'); } catch { /* Dark default. */ }
-        document.documentElement.dataset.theme = stored === 'light' ? 'light' : 'dark';
-    }
-    applyTheme();
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
+    document.documentElement.dataset.theme = 'dark';
     const store = NeonAssaultStorage.create(), loaded = store.load();
     let record = loaded.record, loadBlocked = !!loaded.blocked, storageBlocked = loadBlocked;
     let checkpoint = record?.checkpoint || fresh();
@@ -222,7 +218,6 @@
     $('retry').addEventListener('click', () => requestStart('retry')); $('new').addEventListener('click', () => requestStart('new'));
     $('payment-cancel').addEventListener('click', () => paymentGate.cancel());
     $('bomb').addEventListener('click', deployBomb); $('full-bomb').addEventListener('click', deployBomb);
-    $('theme-toggle').addEventListener('click', () => { const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = theme; savePreference('casharcade-theme', theme); });
     $('preview-sound').addEventListener('click', () => { sound.resume(); sound.play('assaultShot'); sound.play('assaultPickup', .18); sound.play('assaultExplosion', .55); });
     async function fullscreen() {
         try { if (document.fullscreenElement) await document.exitFullscreen(); else if ($('arena').requestFullscreen) await $('arena').requestFullscreen(); else $('storage-note').textContent = '此瀏覽器不支援全螢幕；可以直接在頁面遊玩。'; }

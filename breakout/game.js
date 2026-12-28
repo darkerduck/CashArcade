@@ -5,7 +5,7 @@
     const canvas = $('#game-canvas'), overlay = $('#game-overlay');
     const startButton = $('#start-button'), pauseButton = $('#pause-button'), restartButton = $('#restart-button');
     const paymentStatus = $('#payment-status'), paymentRetry = $('#payment-retry'), paymentCancel = $('#payment-cancel'), paymentLink = $('#payment-link');
-    const themeToggle = $('#theme-toggle'), liveRegion = $('#live-region');
+    const liveRegion = $('#live-region');
     // Keep the shared +18 dB synthesis gain; leave headroom for oversampling in dense multiball mixes.
     const sound = CashArcadeAudio.create({ storageKey: 'casharcade-breakout-sound-muted', toggleButton: $('#sound-toggle'), outputLevel: .9, musicMix: true });
     const renderer = new Renderer(canvas, { reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
@@ -165,12 +165,8 @@
         if (game.shield) effects.push(`◇ 底盾 ×${game.shield}`);
         $('#effects').textContent = effects.join('　') || '接取掉落道具可疊加強化 · 紅色為縮小道具';
     }
-    function applyTheme() {
-        let saved; try { saved = localStorage.getItem('casharcade-theme'); } catch { /* Default dark regardless of OS. */ }
-        document.documentElement.dataset.theme = saved === 'light' ? 'light' : 'dark';
-    }
-    applyTheme();
-    themeToggle.addEventListener('click', () => { const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = theme; try { localStorage.setItem('casharcade-theme', theme); } catch { /* Current page. */ } });
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
+    document.documentElement.dataset.theme = 'dark';
     startButton.addEventListener('click', handleStart); restartButton.addEventListener('click', requestNewGame); pauseButton.addEventListener('click', () => togglePause());
     paymentRetry.addEventListener('click', requestNewGame); paymentCancel.addEventListener('click', () => replayGate.cancel());
     $('#launch-button').addEventListener('click', () => { if (!pending && !storageBlocked) handleStart(); });

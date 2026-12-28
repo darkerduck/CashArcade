@@ -52,7 +52,8 @@
     }
     if (storageBlocked) $('storage-note').textContent = '存檔無法確認，為避免重複付款或免費略過失敗，本頁暫不開始新局。請保留瀏覽器資料並排除儲存問題。';
     best = Math.max(0, Number(read(BEST)) || 0);
-    document.documentElement.dataset.theme = read('casharcade-theme') || 'dark';
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
+    document.documentElement.dataset.theme = 'dark';
     function clearInput() { pressedPointers.clear(); space = false; keys.clear(); }
     function syncControls() {
         $('start').disabled = paymentBusy || storageBlocked;
@@ -270,10 +271,6 @@
         if (!saveRecord(next)) return;
         sound.play('defenseUpgrade'); begin();
     }));
-    $('theme-toggle').addEventListener('click', () => {
-        const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-        document.documentElement.dataset.theme = theme; save('casharcade-theme', theme);
-    });
     $('preview-sound').addEventListener('click', () => {
         if (sound.isMuted()) sound.toggleMuted(); sound.play('defenseLaunch'); sound.play('defenseBlast', .3);
     });

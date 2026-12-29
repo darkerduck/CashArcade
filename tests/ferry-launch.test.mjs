@@ -12,8 +12,8 @@ const read = file => readFileSync(new URL(file, root), 'utf8');
 test('machine 18 has a local image, three tags, a Pages game link and a working way back', () => {
     const home = read('index.html');
     const cards = [...home.matchAll(/<article class="game-card (\w+)-card">([\s\S]*?)<\/article>/g)];
-    assert.equal(cards.length, 18);
-    const [, name, body] = cards[0];
+    assert.equal(cards.length, 19);
+    const [, name, body] = cards[1];
     assert.equal(name, 'ferry');
     assert.match(body, /18 \/ NIGHT MARKET FERRY/);
     assert.match(body, /<h2>夜市別翻船<\/h2>/);

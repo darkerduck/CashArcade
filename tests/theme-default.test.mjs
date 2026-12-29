@@ -3,22 +3,29 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-// 首頁與遊戲只有深色：沒有亮色切換鈕，亮色樣式保留但不會自己出現。只有夜市別翻船可以切換亮色。
-// 所有遊戲都沒有減少動態效果的選項。
+// 除夜市別翻船保留亮暗主題切換外，首頁與其餘遊戲固定深色（沒有亮色切換鈕）。
+// 所有遊戲都沒有減少動態效果選項；既有亮色樣式仍保留在 CSS 中。
 const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
-const games = ['afterglow', 'arena', 'assault', 'asteroids', 'aurora', 'breakout', 'bubbles', 'circuit', 'cogfront',
-    'drift', 'flappy', 'gravity', 'missile', 'prism', 'pulse', 'reactor', 'snake'];
+const stripComments = source => source.replace(/\/\*[\s\S]*?\*\/|(^|[^:\\])\/\/.*/g, '$1');
+const lightToggleGames = ['ferry'];
+const darkOnlyGames = ['afterglow', 'arena', 'assault', 'asteroids', 'aurora', 'breakout', 'bubbles', 'circuit', 'cogfront',
+    'drift', 'flappy', 'gravity', 'missile', 'prism', 'pulse', 'reactor', 'sixfold', 'snake'];
 const pages = [{ name: 'homepage', html: 'index.html', script: 'app.js' },
-    ...games.map(name => ({ name, html: `${name}/index.html`, script: `${name}/${name === 'circuit' ? 'game.mjs' : 'game.js'}` }))];
+    ...darkOnlyGames.map(name => ({ name, html: `${name}/index.html`, script: `${name}/${name === 'circuit' ? 'game.mjs' : 'game.js'}` }))];
+
+test('theme policy covers every game listed on the homepage', () => {
+    const listed = [...read('index.html').matchAll(/<article class="game-card ([a-z]+)-card">/g)].map(m => m[1]).sort();
+    assert.deepEqual([...darkOnlyGames, ...lightToggleGames].sort(), listed);
+});
 
 for (const { name, html, script } of pages) {
     test(`${name} is dark only, with no theme or reduce-motion switch`, () => {
-        const page = read(html), source = read(script);
+        const page = read(html), code = stripComments(read(script));
         assert.doesNotMatch(page, /id="(?:theme|theme-toggle|motion)"|切換亮暗|減少動態/);
-        assert.doesNotMatch(source, /casharcade-theme|theme-toggle|\$\('(?:theme|motion)'\)/, 'a saved light preference must not be read');
-        assert.match(source, /documentElement\.dataset\.theme\s*=\s*(?:'dark'|theme)/);
-        assert.doesNotMatch(source, /theme\s*=\s*'light'|\?\s*'light'/, 'nothing may switch the page to light');
+        assert.doesNotMatch(code, /casharcade-theme|theme-toggle|\$\('(?:theme|motion)'\)/, 'a saved light preference must not be read');
+        assert.match(code, /documentElement\.dataset\.theme\s*=\s*(?:'dark'|theme)/);
+        assert.doesNotMatch(code, /theme\s*=\s*'light'|\?\s*'light'/, 'nothing may switch the page to light');
     });
 
     test(`${name} keeps its light styles`, () => {
@@ -33,22 +40,33 @@ test('homepage ignores a light preference saved earlier', () => {
     assert.equal(document.documentElement.dataset.theme, 'dark');
 });
 
-test('Night Market Ferry alone keeps the light switch, starts dark and has no reduce-motion option', () => {
-    const page = read('ferry/index.html'), source = read('ferry/game.js');
+test('ferry is the sole game keeping light/dark toggle, defaults to dark, reads casharcade-theme, has no reduce-motion switch, and stays dark without storage', () => {
+    const page = read('ferry/index.html');
+    const source = read('ferry/game.js');
     assert.match(page, /id="theme-toggle"/);
-    assert.doesNotMatch(page + source, /id="motion"|減少動態|casharcade-ferry-motion/);
-    const applyTheme = source.match(/function applyTheme\(\) \{[\s\S]*?\n    \}/)[0];
-    const themeFor = getItem => {
+    assert.doesNotMatch(page, /id="motion"|減少動態|完整動態/);
+    assert.doesNotMatch(source, /\$\('motion'\)|減少動態|casharcade-ferry-motion/);
+    assert.match(source, /localStorage\.getItem\('casharcade-theme'\)/);
+    assert.match(source, /localStorage\.setItem\('casharcade-theme'/);
+
+    const styles = [...page.matchAll(/rel="stylesheet" href="([^"?]+)/g)].map(m => readFileSync(new URL(m[1], new URL('ferry/index.html', root)), 'utf8'));
+    assert.ok(styles.filter(css => !css.includes('neon-glow-host')).some(css => /data-theme=["']?light/.test(css)));
+
+    const applyThemeFn = source.match(/function applyTheme\(\) \{[\s\S]*?\n    \}/)?.[0];
+    assert.ok(applyThemeFn, 'ferry/game.js must define applyTheme()');
+
+    const runApplyTheme = storageDesc => {
         const document = { documentElement: { dataset: {} } };
-        vm.runInNewContext(`${applyTheme}\napplyTheme();`, { document, localStorage: { getItem } });
+        const sandbox = { document };
+        Object.defineProperty(sandbox, 'localStorage', storageDesc);
+        vm.runInNewContext(`${applyThemeFn}\napplyTheme();`, sandbox);
         return document.documentElement.dataset.theme;
     };
-    assert.equal(themeFor(() => null), 'dark');
-    assert.equal(themeFor(() => { throw new Error('Storage unavailable'); }), 'dark');
-    assert.equal(themeFor(key => key === 'casharcade-theme' ? 'light' : null), 'light');
-});
 
-test('every game on the homepage is covered by a theme check', () => {
-    const listed = [...read('index.html').matchAll(/class="play-link" href="\.\/([a-z]+)\/"/g)].map(m => m[1]);
-    assert.deepEqual(listed.sort(), [...games, 'ferry'].sort());
+    assert.equal(runApplyTheme({ value: { getItem: () => null } }), 'dark', 'defaults to dark when unset');
+    assert.equal(runApplyTheme({ value: { getItem: key => (key === 'casharcade-theme' ? 'light' : null) } }), 'light', 'reads saved light preference');
+    assert.equal(runApplyTheme({ value: { getItem: key => (key === 'casharcade-theme' ? 'dark' : null) } }), 'dark', 'reads saved dark preference');
+    assert.equal(runApplyTheme({ value: { getItem: () => 'sepia' } }), 'dark', 'falls back to dark on invalid values');
+    assert.equal(runApplyTheme({ value: { getItem() { throw new Error('SecurityError'); } } }), 'dark', 'stays dark when getItem throws');
+    assert.equal(runApplyTheme({ get() { throw new Error('SecurityError'); } }), 'dark', 'stays dark when localStorage access throws');
 });

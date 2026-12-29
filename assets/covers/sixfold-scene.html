@@ -1,0 +1,1635 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>鏡花六影 · 封面算繪</title>
+<!-- 產生 assets/covers/sixfold.jpg 的 3D 場景。畫面不得有任何文字、字母、數字、標誌或浮水印。 -->
+<script type="importmap">{"imports":{"three":"../../vendor/three-r186/build/three.module.js","three/addons/":"../../vendor/three-r186/examples/jsm/"}}</script>
+<style>body{margin:0;background:#02040b;color:#cfe;font:14px system-ui}canvas{display:block;width:100%;height:auto}</style>
+</head>
+<body>
+<canvas id="out" width="1672" height="941"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// 全域錯誤監聽：發生任何未預期錯誤時立即標記 title 為 error
+window.addEventListener('error', () => { document.title = 'error'; });
+window.addEventListener('unhandledrejection', () => { document.title = 'error'; });
+
+/* ============================================================================
+ * 可調參數集中區（供審查者快速微調畫面，所有亂數皆由固定種子產生）
+ * ============================================================================ */
+const CONFIG = {
+    // 輸出尺寸與超取樣倍數
+    width: 1672,                 // 輸出寬度（px），規格固定 1672
+    height: 941,                 // 輸出高度（px），規格固定 941
+    supersample: 2,              // 內部算繪倍率；調大更銳利但較耗時，調小算繪更快
+    transmissionScale: 0.75,     // 玻璃折射貼圖解析度倍率；調大折射更銳利，調小較省顯存
+    seed: 20261229,              // 固定亂數種子，保證每次開啟重現完全相同的畫面
+
+    // 鏡頭參數（低角度約 26.2° 俯視，圓盤寬度約 86%，下方留出濕潤反光地面倒影帶）
+    camera: {
+        fov: 38,                 // 垂直視角（度）；調小更像長焦、圓盤更大，調大透視感更強
+        pos: [0, 6.0, 12.2],     // 鏡頭位置 [x, y, z]；降低 y 角度更低更立體，拉近 z 圓盤更大
+        target: [0, -1.75, 0.2], // 注視點；調低 y 會把圓盤往上提，露出更多下方地面倒影
+    },
+
+    // 曝光、泛光與後製調色（採用審查實測確認值）
+    post: {
+        exposure: 0.84,          // ACES 整體曝光；調大整體變亮、調小更沉穩
+        bloomStrength: 0.36,     // 泛光強度；調大光暈更散、調小更銳利寫實
+        bloomRadius: 0.44,       // 泛光半徑；調大霧感較寬、調小緊貼細燈芯
+        bloomThreshold: 1.0,     // 泛光亮度門檻；調高可進一步抑制金屬高光泛光
+        saturation: 1.14,        // 最終彩度倍率；調大霓虹更濃郁，調小更內斂寫實
+        contrastMix: 0.26,       // S 曲線對比混入（0–1）；調大暗部更深黑，調小中間調更柔和
+        vignetteStrength: 0.36,  // 四角暗角強度（0–1）；調大視覺更聚向中央
+    },
+
+    // 整體色盤（黑曜黑玻璃、香檳金與古銅金、青紫粉霓虹、暖白金本人對比）
+    colors: {
+        fog: 0x030612,           // 深藍近黑遠霧色
+        bgTop: '#030614',        // 背景最上方深夜藍
+        bgMid: '#070f2b',        // 背景中段深海藍
+        bgBot: '#02040c',        // 背景最下方近黑
+
+        discCenter: 0x09132c,    // 黑曜玻璃盤中心深色光澤；調暗更像純黑鏡
+        discEdge: 0x02040b,      // 黑曜玻璃盤外緣近黑曜色
+        gold: 0xf2ca74,          // 厚重金色外圈主色（香檳金）；調亮更淡金，調暗偏古銅
+        darkGold: 0x8a5e1e,      // 刻痕凹槽與暗部古銅金，拉出純正香檳金／古銅明暗變化
+        darkMetal: 0x1a243e,     // 鏡框與底座深藍鈦金屬色
+
+        mirrorTint: 0x4cc8ff,    // 三面薄鏡冷青色調（去灰綠感）
+        mirrorEdge: 0x9ae6ff,    // 鏡片切邊微弱冷青折射（非亮白發光）
+
+        // 花瓣色盤：外玻璃管色、內部吸收色、發光燈芯與半透明彩色玻璃花瓣面（粉紅鎖定 #ff6ec7 桃粉，絕不偏紅）
+        blueGlass: 0x72ccff,     // 電光藍外玻璃管色
+        blueAtten: 0x2288ff,     // 電光藍玻璃吸收色
+        blueCore: 0x4fd2ff,      // 電光藍燈芯與花瓣面主色
+
+        violetGlass: 0xbc96ff,   // 皇家紫外玻璃管色
+        violetAtten: 0x7034f5,   // 皇家紫玻璃吸收色
+        violetCore: 0x9c62ff,    // 皇家紫燈芯與花瓣面主色
+
+        pinkGlass: 0xffaae2,     // 桃粉紅外玻璃管色（避免深紅吸收導致偏紅）
+        pinkAtten: 0xff5ec4,     // 桃粉紅玻璃吸收色（純桃粉）
+        pinkCore: 0xff6ec7,      // 桃粉紅燈芯與花瓣面主色（#ff6ec7）
+
+        // 六顆球：本人為清透淡金玻璃＋內部純淨暖白核心；五顆分身為清透冷青玻璃
+        heroGlass: 0xfffaf0,     // 本人清透淡金玻璃外殼
+        heroAtten: 0xffe6b0,     // 本人玻璃淡香檳金折射色
+        heroCore: 0xfff6dc,      // 本人內部暖白核心色
+        cloneGlass: 0xd8fbff,    // 分身清透冷青玻璃外殼
+        cloneAtten: 0x38d2ff,    // 分身玻璃清亮青色吸收
+        cloneCore: 0x4ae8ff,     // 分身內部冷青核心色（避免後方分身偏白與本人連成白線）
+
+        sparkCyan: 0x7af4ff,     // 細節微光晶（青）
+        sparkPink: 0xff7cd2,     // 細節微光晶（粉）
+        sparkGold: 0xffca66,     // 細節微光晶（金）
+    },
+
+    // 厚重黑曜玻璃盤與 4 倍粗細精密車削金色外圈
+    disc: {
+        radius: 5.55,            // 黑曜玻璃盤半徑
+        rimOuterRadius: 6.42,    // 金色外圈最外緣半徑（寬度約 0.87，為前版的 4 倍以上）
+        rimHeight: 0.28,         // 金色外圈高出盤面的立體厚度
+        thickness: 0.46,         // 圓盤下方厚實側壁高度
+        notchCount: 72,          // 金色外圈斜面的精密放射刻痕數量
+        reflectionStrength: 0.86,// 黑曜盤面倒影強度；調大像純黑鏡，調小顯露更多盤底細節
+        fresnelPower: 2.1,       // 黑曜盤面菲涅耳指數；低角度下反射更清晰
+        gridOpacity: 0.20,       // 黑曜玻璃盤刻線與扇面玻璃接縫可見度
+        reflectorSize: 1536,     // 黑曜盤面反射貼圖解析度
+    },
+
+    // 三面交叉玻璃薄鏡（高透冷青玻璃片，看得到後方花瓣＋保留細金屬頂框）
+    mirrors: {
+        anglesDeg: [0, 60, 120], // 三面鏡角度（度），均分圓盤成六等分
+        hubRadius: 0.58,         // 中心六角金屬軸半徑
+        outerRadius: 5.52,       // 鏡片延伸至金色外圈內緣半徑
+        height: 0.80,            // 鏡片立起高度；低角度下明確看出玻璃片高度
+        thickness: 0.056,        // 細金屬頂框與鏡片厚度
+        reflectionStrength: 0.46,// 鏡面映出旁邊球與花瓣的清晰度；調大倒影更實、調小更透
+        glassOpacity: 0.14,      // 冷青透明玻璃基礎不透明度（刻意調低讓後方花瓣清楚可見）
+        edgeSheen: 0.14,         // 鏡片切邊微弱冷青高光（壓低避免發白）
+        reflectorW: 768,         // 單片鏡翼反射貼圖寬度
+        reflectorH: 512,         // 單片鏡翼反射貼圖高度
+    },
+
+    // 六顆物理玻璃球（採用審查實測高度，讓完整球體浮於花瓣之上，本人球為唯一焦點）
+    orbs: {
+        orbitRadius: 3.65,       // 六顆球對稱圓軌道半徑
+        y: 1.12,                 // 五顆分身球心高度（審查確認值，避開下方花瓣遮切）
+        heroY: 1.28,             // 本人球心高度（審查確認值，立體浮出成為主焦點）
+        heroAngleDeg: 90,        // 本人角度（90° = 前方正中央）
+        heroRadius: 0.64,        // 本人玻璃球半徑
+        cloneRadius: 0.48,       // 五顆青色分身玻璃球半徑
+        heroCorePower: 1.48,     // 本人內部暖白核心亮度；調高更醒目，調低更溫潤
+        cloneCorePower: 1.22,    // 分身內部冷青核心亮度；略低於本人，避免後方分身過白
+        glassThickness: 0.28,    // 玻璃球折射厚度；低厚度搭配低折射率避免背景橫線扭曲進球內
+        ringScale: 1.0,          // 外圍細金屬環縮放
+    },
+
+    // 立體蓮花狀彩色玻璃花瓣（採用審查實測 glowPower 與 veilOpacity，每瓣最多兩圈線）
+    petals: {
+        symmetry: 6,             // 六重對稱
+        tubeScale: 1.0,          // 全域玻璃外管粗細倍率；調大輪廓更厚，調小更纖細
+        coreRatio: 0.48,         // 內部發光燈芯相對外玻璃管粗細比；調大輪廓更鮮明
+        glowPower: 2.6,          // 全域燈芯亮度倍率（審查確認值）；調大霓虹輪廓更亮
+        tubeGloss: 0.18,         // 玻璃外管清漆反光強度；壓低避免管身雜亂白點
+        veilOpacity: 0.36,       // 花瓣內半透明彩色玻璃面不透明度（審查確認值）；調大更實色
+        veilGlow: 0.92,          // 彩色玻璃花瓣面自發柔和彩度；調大花瓣面更鮮亮
+        tiers: [
+            // 第 1 層：內圈立起電光藍蓮冠（單圈輪廓＋清楚藍色玻璃瓣面）
+            { angleOffsetDeg: 30, r0: 0.58, r1: 2.28, maxHalfDeg: 19.5, shapeA: 0.82, shapeB: 1.05, y0: 0.34, yTip: 1.44, archLift: 0.62, glassR: 0.036, palette: 'blue',   power: 1.45, hasVeil: true,  veilMul: 0.96, joints: true  },
+            // 第 2 層：中圈拱起桃粉紅大蓮瓣（#ff6ec7 單圈輪廓＋清楚桃粉玻璃瓣面）
+            { angleOffsetDeg: 0,  r0: 0.90, r1: 4.82, maxHalfDeg: 18.2, shapeA: 0.92, shapeB: 1.15, y0: 0.28, yTip: 0.90, archLift: 0.78, glassR: 0.042, palette: 'pink',   power: 1.48, hasVeil: true,  veilMul: 1.00, joints: true  },
+            // 第 3 層：外圈舒展皇家紫大蓮瓣（包覆六顆球，與內藍副線合計兩圈）
+            { angleOffsetDeg: 30, r0: 1.40, r1: 5.36, maxHalfDeg: 25.0, shapeA: 0.90, shapeB: 1.08, y0: 0.18, yTip: 0.44, archLift: 0.38, glassR: 0.044, palette: 'violet', power: 1.46, hasVeil: true,  veilMul: 0.82, joints: true  },
+            // 第 3 內線：外圈內嵌單道電光藍細輪廓
+            { angleOffsetDeg: 30, r0: 1.84, r1: 4.94, maxHalfDeg: 19.2, shapeA: 0.90, shapeB: 1.08, y0: 0.16, yTip: 0.34, archLift: 0.30, glassR: 0.024, palette: 'blue',   power: 1.32, hasVeil: false, veilMul: 0.00, joints: false },
+        ],
+    },
+
+    // 空間環境（濕潤反光地面柔和花色倒影＋後方暗色三角形萬花筒斜鏡面）
+    environment: {
+        envIntensity: 1.05,      // HDR 攝影棚環境反射強度；調大金框更亮，調小更沉穩
+        floorY: -1.04,           // 濕潤反光地面高度（與圓盤底面留出懸浮間隙）
+        floorReflStrength: 0.96, // 濕潤地面映出整朵花與金框的彩色倒影強度；調大倒影更清晰鮮明
+        floorFloralSpill: 0.16,  // 盤底下方地面柔和花瓣彩色反光強度；調大地面花色暈染更濃
+        floorTileScale: 0.50,    // 地面極淡微磚紋尺度
+        floorGridOpacity: 0.03,  // 地面格線可見度；幾乎隱形，讓彩色倒影當主角
+        floorReflectorW: 1536,   // 地面反射貼圖寬度
+        floorReflectorH: 1024,   // 地面反射貼圖高度
+        wallGlowStrength: 0.05,  // 後方三角形萬花筒斜鏡面模糊花色反光強度（審查確認值；整體遠低於花瓣）
+        centerCrystalPower: 0.78,// 正中心水晶亮度（較前版減半，避免與本人球直向連成白線）
+        bokehCount: 16,          // 遠景極柔焦微光點數量（避開左上角）
+        sparkCount: 66,          // 花瓣周邊細小漂浮晶塵數量
+    },
+};
+
+/* ============================================================================
+ * 固定種子亂數與基礎工具
+ * ============================================================================ */
+let _seed = CONFIG.seed >>> 0;
+const rnd = () => {
+    _seed = (_seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(_seed ^ (_seed >>> 15), 1 | _seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const range = (a, b) => a + (b - a) * rnd();
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const TAU = Math.PI * 2;
+const DEG = Math.PI / 180;
+
+/* ============================================================================
+ * 主算繪流程（完成設 title = 'ready'，錯誤設 title = 'error'）
+ * ============================================================================ */
+try {
+    const W = CONFIG.width;
+    const H = CONFIG.height;
+    const SS = CONFIG.supersample;
+    const C = CONFIG.colors;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    if (!renderer.getContext()) throw new Error('WebGL context unavailable');
+    renderer.setSize(W * SS, H * SS, false);
+    renderer.transmissionResolutionScale = CONFIG.transmissionScale;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = CONFIG.post.exposure;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(C.fog);
+    scene.fog = new THREE.FogExp2(C.fog, 0.013);
+
+    const camera = new THREE.PerspectiveCamera(CONFIG.camera.fov, W / H, 0.1, 200);
+    camera.position.set(...CONFIG.camera.pos);
+    camera.lookAt(...CONFIG.camera.target);
+    camera.updateMatrixWorld(true);
+    camera.updateProjectionMatrix();
+
+    /* ------------------------------------------------------------------------
+     * 1. 寬柔單側主光穹頂 HDR 環境貼圖
+     *    - 移除狹窄亮帶，改為寬廣平滑的暖古銅／香檳漸層與單一寬柔偏右上弧光，
+     *      讓金色外圈呈現柔和長條金屬光澤（無左側白團與右下過曝亮點），且球內不再映出水平橫帶
+     * ------------------------------------------------------------------------ */
+    {
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0x0a0f22);
+
+        const ec = document.createElement('canvas');
+        ec.width = 1024;
+        ec.height = 512;
+        const ex = ec.getContext('2d');
+        const eg = ex.createLinearGradient(0, 0, 0, 512);
+        eg.addColorStop(0.00, '#111938');  // 頂空深藍紫
+        eg.addColorStop(0.28, '#232048');  // 上斜紫藍
+        eg.addColorStop(0.45, '#684e24');  // 寬柔古銅暖金中帶（寬漸層，絕不在球面拉出銳利橫線）
+        eg.addColorStop(0.62, '#7d5d2b');  // 平滑暖香檳漫射
+        eg.addColorStop(0.78, '#3d2a12');  // 暗古銅收尾
+        eg.addColorStop(1.00, '#0e1222');  // 底部深夜色
+        ex.fillStyle = eg;
+        ex.fillRect(0, 0, 1024, 512);
+
+        // 單一寬大、柔和偏右上方的弧形暖香檳高光（調低峰值、加大半徑，讓反光是溫潤長弧）
+        const kg = ex.createRadialGradient(360, 155, 16, 360, 155, 210);
+        kg.addColorStop(0.00, 'rgba(255, 240, 206, 0.68)');
+        kg.addColorStop(0.42, 'rgba(248, 218, 158, 0.38)');
+        kg.addColorStop(0.78, 'rgba(205, 162, 96, 0.12)');
+        kg.addColorStop(1.00, 'rgba(0, 0, 0, 0.0)');
+        ex.fillStyle = kg;
+        ex.fillRect(0, 0, 1024, 512);
+
+        const envTex = new THREE.CanvasTexture(ec);
+        envTex.colorSpace = THREE.SRGBColorSpace;
+        envScene.add(new THREE.Mesh(
+            new THREE.SphereGeometry(32, 48, 32),
+            new THREE.MeshBasicMaterial({ map: envTex, side: THREE.BackSide })
+        ));
+
+        // 單一寬柔暖香檳攝影棚柔光幕（降強度、加寬一倍，讓金框與玻璃球呈現柔和弧形長光帶）
+        const softDiscTex = (() => {
+            const c = document.createElement('canvas');
+            c.width = c.height = 256;
+            const x = c.getContext('2d');
+            const g = x.createRadialGradient(128, 128, 0, 128, 128, 126);
+            g.addColorStop(0.00, 'rgba(255, 242, 214, 0.92)');
+            g.addColorStop(0.45, 'rgba(255, 224, 168, 0.52)');
+            g.addColorStop(0.82, 'rgba(225, 180, 108, 0.14)');
+            g.addColorStop(1.00, 'rgba(0, 0, 0, 0.0)');
+            x.fillStyle = g;
+            x.fillRect(0, 0, 256, 256);
+            return new THREE.CanvasTexture(c);
+        })();
+        const keySoftbox = new THREE.Mesh(
+            new THREE.PlaneGeometry(24, 14),
+            new THREE.MeshBasicMaterial({
+                map: softDiscTex,
+                color: new THREE.Color(0xffe4b2).multiplyScalar(1.35),
+                transparent: true,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+            })
+        );
+        keySoftbox.position.set(11, 15, 10);
+        keySoftbox.lookAt(0, 0, 0);
+        envScene.add(keySoftbox);
+
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(envScene, 0.055).texture;
+        scene.environmentIntensity = CONFIG.environment.envIntensity;
+        pmrem.dispose();
+    }
+
+    /* ------------------------------------------------------------------------
+     * 2. 主燈光配置（移除直射左框的 backVioletFill 與過強 frontGoldFill，消除外圈白團與過曝點）
+     * ------------------------------------------------------------------------ */
+    scene.add(new THREE.HemisphereLight(0x748dd8, 0x5c401c, 0.88));
+    {
+        const key = new THREE.DirectionalLight(0xffe6b8, 1.32);
+        key.position.set(11, 16, 10);
+        key.castShadow = true;
+        key.shadow.mapSize.set(2048, 2048);
+        key.shadow.camera.near = 3;
+        key.shadow.camera.far = 42;
+        key.shadow.camera.left = -9;
+        key.shadow.camera.right = 9;
+        key.shadow.camera.top = 9;
+        key.shadow.camera.bottom = -9;
+        key.shadow.bias = -0.0010;
+        scene.add(key);
+
+        // 極柔和前暖金補光（強度減半且拉高仰角，不再在右下金框打出亮白過曝點）
+        const frontGoldFill = new THREE.DirectionalLight(0xefd092, 0.34);
+        frontGoldFill.position.set(0, 8.5, 12.5);
+        scene.add(frontGoldFill);
+    }
+
+    /* ------------------------------------------------------------------------
+     * 3. 程式化金屬拉絲貼圖、柔焦散景貼圖與共用材質
+     * ------------------------------------------------------------------------ */
+    const brushedRoughTex = (() => {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 128;
+        const x = c.getContext('2d');
+        x.fillStyle = '#585858';
+        x.fillRect(0, 0, 512, 128);
+        for (let y = 0; y < 128; y++) {
+            const v = Math.floor(54 + rnd() * 48);
+            x.fillStyle = `rgb(${v},${v},${v})`;
+            x.fillRect(0, y, 512, 1);
+        }
+        const t = new THREE.CanvasTexture(c);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(8, 2);
+        return t;
+    })();
+
+    // 拿掉金屬上的白色清漆層（clearcoat: 0），改以略高粗糙度的真拉絲金屬表現柔和長條香檳金高光
+    const goldMat = new THREE.MeshPhysicalMaterial({
+        color: C.gold,
+        metalness: 0.84,
+        roughness: 0.36,
+        roughnessMap: brushedRoughTex,
+        bumpMap: brushedRoughTex,
+        bumpScale: 0.004,
+        clearcoat: 0.0,
+        envMapIntensity: 1.08,
+    });
+    const darkGoldMat = new THREE.MeshPhysicalMaterial({
+        color: C.darkGold,
+        metalness: 0.82,
+        roughness: 0.45,
+        roughnessMap: brushedRoughTex,
+        clearcoat: 0.0,
+        envMapIntensity: 0.95,
+    });
+    const darkMetalMat = new THREE.MeshPhysicalMaterial({
+        color: C.darkMetal,
+        metalness: 0.84,
+        roughness: 0.30,
+        roughnessMap: brushedRoughTex,
+        clearcoat: 0.40,
+        clearcoatRoughness: 0.22,
+    });
+    const obsidianEdgeMat = new THREE.MeshPhysicalMaterial({
+        color: 0x050a18,
+        metalness: 0.12,
+        roughness: 0.06,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.05,
+        ior: 1.54,
+        reflectivity: 0.95,
+    });
+    const glowMat = (color, power = 1.5) => new THREE.MeshBasicMaterial({
+        color: new THREE.Color(color).multiplyScalar(power),
+        fog: false,
+    });
+
+    // 真實相機光圈柔焦散景圓貼圖（平滑圓盤＋微亮光圈邊緣，絕非平面色塊）
+    const bokehTex = (() => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 256;
+        const x = c.getContext('2d');
+        const g = x.createRadialGradient(128, 128, 0, 128, 128, 124);
+        g.addColorStop(0.0,  'rgba(255,255,255,0.42)');
+        g.addColorStop(0.62, 'rgba(255,255,255,0.48)');
+        g.addColorStop(0.80, 'rgba(255,255,255,0.68)');
+        g.addColorStop(0.90, 'rgba(255,255,255,0.18)');
+        g.addColorStop(1.0,  'rgba(255,255,255,0.0)');
+        x.fillStyle = g;
+        x.fillRect(0, 0, 256, 256);
+        return new THREE.CanvasTexture(c);
+    })();
+    const softPinTex = (() => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 128;
+        const x = c.getContext('2d');
+        const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+        g.addColorStop(0.0,  'rgba(255,255,255,0.9)');
+        g.addColorStop(0.28, 'rgba(255,255,255,0.28)');
+        g.addColorStop(0.68, 'rgba(255,255,255,0.05)');
+        g.addColorStop(1.0,  'rgba(255,255,255,0.0)');
+        x.fillStyle = g;
+        x.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+    })();
+    const addSprite = (tex, color, sx, sy, pos, opacity) => {
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: tex,
+            color,
+            opacity,
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            fog: false,
+        }));
+        s.scale.set(sx, sy, 1);
+        s.position.copy(pos);
+        scene.add(s);
+        return s;
+    };
+
+    /* ------------------------------------------------------------------------
+     * 4. 空間背景：深海暗夜穹幕 ＋ 萬花筒內壁大片斜置暗鏡牆 ＋ 遠景柔焦光點
+     * ------------------------------------------------------------------------ */
+    {
+        // 純淨深藍近黑漸層遠景（不含左右平面色塊）
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const x = c.getContext('2d');
+        const g = x.createLinearGradient(0, 0, 0, 512);
+        g.addColorStop(0.0, C.bgTop);
+        g.addColorStop(0.55, C.bgMid);
+        g.addColorStop(1.0, C.bgBot);
+        x.fillStyle = g;
+        x.fillRect(0, 0, 512, 512);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const viewDir = V(...CONFIG.camera.target).sub(camera.position).normalize();
+        const backdrop = new THREE.Mesh(
+            new THREE.PlaneGeometry(180, 110),
+            new THREE.MeshBasicMaterial({ map: tex, fog: false, toneMapped: false, depthWrite: false })
+        );
+        backdrop.position.copy(V(...CONFIG.camera.target)).addScaledVector(viewDir, 62);
+        backdrop.lookAt(camera.position);
+        backdrop.renderOrder = -10;
+        scene.add(backdrop);
+    }
+
+    // 後方萬花筒深色三角形斜鏡牆（5 面弧形幕牆各拆為 8 塊立體微傾大三角斜鏡，接縫為細金線，
+    // 鏡面映出模糊花瓣色且整體亮度遠低於前景花瓣；無金屬橫條與左上白光點）
+    {
+        const createFacetWallMat = () => new THREE.ShaderMaterial({
+            uniforms: {
+                uStrength: { value: CONFIG.environment.wallGlowStrength },
+                uBlue: { value: new THREE.Color(C.blueCore) },
+                uViolet: { value: new THREE.Color(C.violetCore) },
+                uPink: { value: new THREE.Color(C.pinkCore) },
+                uGoldSeam: { value: new THREE.Color(0xc49546) },
+            },
+            fog: false,
+            side: THREE.DoubleSide,
+            vertexShader: /* glsl */`
+                attribute vec3 aBary;
+                attribute float aFacet;
+                varying vec2 vUv;
+                varying vec3 vBary;
+                varying float vFacet;
+                varying vec3 vWorldPos;
+                varying vec3 vWorldNormal;
+                void main() {
+                    vUv = uv;
+                    vBary = aBary;
+                    vFacet = aFacet;
+                    vec4 wp = modelMatrix * vec4(position, 1.0);
+                    vWorldPos = wp.xyz;
+                    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+                    gl_Position = projectionMatrix * viewMatrix * wp;
+                }
+            `,
+            fragmentShader: /* glsl */`
+                uniform float uStrength;
+                uniform vec3 uBlue;
+                uniform vec3 uViolet;
+                uniform vec3 uPink;
+                uniform vec3 uGoldSeam;
+                varying vec2 vUv;
+                varying vec3 vBary;
+                varying float vFacet;
+                varying vec3 vWorldPos;
+                varying vec3 vWorldNormal;
+
+                void main() {
+                    vec3 N = normalize(vWorldNormal);
+                    vec3 V = normalize(cameraPosition - vWorldPos);
+                    float ndotv = clamp(abs(dot(N, V)), 0.0, 1.0);
+                    float fres = pow(1.0 - ndotv, 1.8);
+
+                    // 依不同三角斜面法線與編號微調暗黑曜鏡面深淺，清楚呈現立體多面萬花筒內壁
+                    float facetTone = 0.72 + 0.48 * fract(sin(vFacet * 12.9898) * 43758.5453);
+                    vec3 base = mix(vec3(0.008, 0.013, 0.032), vec3(0.002, 0.004, 0.012), smoothstep(0.05, 0.90, vUv.y));
+                    base *= (0.75 + 0.40 * facetTone);
+
+                    // 每塊三角斜鏡映出不同相位的模糊花瓣色彩（藍、紫、桃粉 #ff6ec7）
+                    float ph = vFacet * 1.17;
+                    vec2 q1 = vec2((vUv.x - (0.35 + 0.22 * sin(ph))) * 1.6, (vUv.y - (0.28 + 0.14 * cos(ph))) * 1.4);
+                    vec2 q2 = vec2((vUv.x - (0.65 + 0.20 * cos(ph * 1.3))) * 1.5, (vUv.y - (0.42 + 0.16 * sin(ph * 0.9))) * 1.3);
+                    vec2 q3 = vec2((vUv.x - (0.48 - 0.18 * sin(ph * 0.7))) * 1.4, (vUv.y - (0.18 + 0.12 * cos(ph * 1.5))) * 1.7);
+
+                    float g1 = exp(-dot(q1, q1) * 5.2);
+                    float g2 = exp(-dot(q2, q2) * 4.8);
+                    float g3 = exp(-dot(q3, q3) * 5.6);
+
+                    // 柔和失焦的弧形花瓣反光（整體亮度以 uStrength 控制，預設 0.05 保持低於前景花瓣）
+                    vec3 floral = (uBlue * g1 + uViolet * g2 + uPink * g3) * (uStrength * 3.8);
+
+                    // 細金線三角鏡接縫（細緻溫潤古銅金，絕不過曝起白點）
+                    float minBary = min(vBary.x, min(vBary.y, vBary.z));
+                    float seam = smoothstep(0.015, 0.003, minBary);
+
+                    // 柔和漸層避免生硬地平線，保留整個上方可視區清楚的三角形斜鏡結構與細金線接縫
+                    float verticalMask = smoothstep(1.0, 0.62, vUv.y) * smoothstep(0.0, 0.08, vUv.y);
+                    vec3 col = base
+                             + floral * (0.45 + 0.55 * verticalMask)
+                             + vec3(0.024, 0.038, 0.078) * fres * facetTone * (0.40 + 0.60 * verticalMask)
+                             + uGoldSeam * seam * (0.36 + 0.44 * verticalMask);
+
+                    gl_FragColor = vec4(col, 1.0);
+                }
+            `,
+        });
+
+        // 沿後方凹弧無縫銜接 5 面多面體大鏡牆（半徑 9.8、Y_MID = -0.15 精準落在上方可視帶內），每面切為 8 塊大三角斜鏡
+        const bayAngles = [-78, -46.8, -15.6, 15.6, 46.8, 78];
+        const R_WALL = 9.8;
+        const Y_BOT = CONFIG.environment.floorY - 0.12;
+        const Y_TOP = 2.45;
+        const Y_MID = -0.15;
+
+        const positions = [];
+        const uvs = [];
+        const barys = [];
+        const facets = [];
+        const focusPt = V(0, 2.0, 2.0);
+        let facetIndex = 1;
+
+        const pushTri = (a, b, c, ua, ub, uc, fid) => {
+            // 確保法線朝向內側鏡頭方向
+            const ab = b.clone().sub(a), ac = c.clone().sub(a);
+            const n = ab.cross(ac);
+            const center = a.clone().add(b).add(c).multiplyScalar(1 / 3);
+            const toCam = focusPt.clone().sub(center);
+            const pts = n.dot(toCam) >= 0 ? [a, b, c] : [a, c, b];
+            const tUvs = n.dot(toCam) >= 0 ? [ua, ub, uc] : [ua, uc, ub];
+            const bCoords = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+            for (let k = 0; k < 3; k++) {
+                positions.push(pts[k].x, pts[k].y, pts[k].z);
+                uvs.push(tUvs[k][0], tUvs[k][1]);
+                barys.push(bCoords[k][0], bCoords[k][1], bCoords[k][2]);
+                facets.push(fid);
+            }
+        };
+
+        const arcPt = (deg, y, dr = 0) => {
+            const r = R_WALL + dr;
+            const a = deg * DEG;
+            return V(Math.sin(a) * r, y, -Math.cos(a) * r);
+        };
+
+        for (let b = 0; b < bayAngles.length - 1; b++) {
+            const a0 = bayAngles[b];
+            const a1 = bayAngles[b + 1];
+            const am = (a0 + a1) * 0.5;
+            // 交替凹凸微傾（±0.58），讓相鄰三角斜鏡呈現真實折面角度
+            const centerDr = b % 2 === 0 ? -0.62 : 0.48;
+            const edgeDr = b % 2 === 0 ? 0.24 : -0.22;
+
+            const BL = arcPt(a0, Y_BOT, 0);
+            const BM = arcPt(am, Y_BOT, edgeDr);
+            const BR = arcPt(a1, Y_BOT, 0);
+            const ML = arcPt(a0, Y_MID, -0.18);
+            const C0 = arcPt(am, Y_MID, centerDr);
+            const MR = arcPt(a1, Y_MID, -0.18);
+            const TL = arcPt(a0, Y_TOP, -0.45);
+            const TM = arcPt(am, Y_TOP, -0.45 + edgeDr);
+            const TR = arcPt(a1, Y_TOP, -0.45);
+
+            const tris = [
+                [BL, BM, C0, [0, 0], [0.5, 0], [0.5, 0.42]],
+                [BL, C0, ML, [0, 0], [0.5, 0.42], [0, 0.42]],
+                [BM, BR, C0, [0.5, 0], [1, 0], [0.5, 0.42]],
+                [BR, MR, C0, [1, 0], [1, 0.42], [0.5, 0.42]],
+                [ML, C0, TL, [0, 0.42], [0.5, 0.42], [0, 1]],
+                [TL, C0, TM, [0, 1], [0.5, 0.42], [0.5, 1]],
+                [C0, MR, TR, [0.5, 0.42], [1, 0.42], [1, 1]],
+                [C0, TR, TM, [0.5, 0.42], [1, 1], [0.5, 1]],
+            ];
+            for (const [p0, p1, p2, u0, u1, u2] of tris) {
+                pushTri(p0, p1, p2, u0, u1, u2, facetIndex++);
+            }
+        }
+
+        const wallGeo = new THREE.BufferGeometry();
+        wallGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        wallGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        wallGeo.setAttribute('aBary', new THREE.Float32BufferAttribute(barys, 3));
+        wallGeo.setAttribute('aFacet', new THREE.Float32BufferAttribute(facets, 1));
+        wallGeo.computeVertexNormals();
+
+        const wallMesh = new THREE.Mesh(wallGeo, createFacetWallMat());
+        wallMesh.name = 'KaleidoscopeFacetWall';
+        scene.add(wallMesh);
+    }
+
+    // 遠景極柔焦微光點（節制點綴於暗鏡前方，避開左上角避免出現礙眼白點）
+    {
+        const bokehColors = [C.blueCore, C.violetCore, C.pinkCore];
+        for (let i = 0; i < CONFIG.environment.bokehCount; i++) {
+            const angle = range(-1.05, 1.15);
+            const dist = range(8.4, 10.6);
+            const x = Math.sin(angle) * dist;
+            const z = -Math.cos(angle) * dist + 1.0;
+            const y = range(0.2, 4.2);
+            if (x < -4.2 && y > 2.6) continue; // 明確避開左上角
+            const sz = range(0.38, 1.05);
+            const col = bokehColors[i % bokehColors.length];
+            addSprite(bokehTex, col, sz, sz, V(x, y, z), range(0.05, 0.11));
+        }
+    }
+
+    /* ------------------------------------------------------------------------
+     * 5. 濕潤反光深色地面（格線近乎隱形、無突兀藍圈，自然映出花瓣彩色的柔和倒影）
+     * ------------------------------------------------------------------------ */
+    const FLOOR_Y = CONFIG.environment.floorY;
+    {
+        const subFloor = new THREE.Mesh(
+            new THREE.PlaneGeometry(54, 54),
+            new THREE.MeshStandardMaterial({ color: 0x02040b, metalness: 0.5, roughness: 0.5 })
+        );
+        subFloor.rotation.x = -Math.PI / 2;
+        subFloor.position.y = FLOOR_Y - 0.02;
+        scene.add(subFloor);
+    }
+
+    const wetFloorShader = {
+        name: 'WetObsidianFloorHDRShader',
+        uniforms: {
+            color: { value: null },
+            tDiffuse: { value: null },
+            textureMatrix: { value: null },
+            uReflStrength: { value: CONFIG.environment.floorReflStrength },
+            uFloralSpill: { value: CONFIG.environment.floorFloralSpill },
+            uTileScale: { value: CONFIG.environment.floorTileScale },
+            uGridOpacity: { value: CONFIG.environment.floorGridOpacity },
+            uFogColor: { value: new THREE.Color(C.fog) },
+            uPink: { value: new THREE.Color(C.pinkCore) },
+            uViolet: { value: new THREE.Color(C.violetCore) },
+            uBlue: { value: new THREE.Color(C.blueCore) },
+        },
+        vertexShader: /* glsl */`
+            uniform mat4 textureMatrix;
+            varying vec4 vUv;
+            varying vec3 vWorldPos;
+            void main() {
+                vUv = textureMatrix * vec4(position, 1.0);
+                vec4 wp = modelMatrix * vec4(position, 1.0);
+                vWorldPos = wp.xyz;
+                gl_Position = projectionMatrix * viewMatrix * wp;
+            }
+        `,
+        fragmentShader: /* glsl */`
+            uniform sampler2D tDiffuse;
+            uniform float uReflStrength;
+            uniform float uFloralSpill;
+            uniform float uTileScale;
+            uniform float uGridOpacity;
+            uniform vec3 uFogColor;
+            uniform vec3 uPink;
+            uniform vec3 uViolet;
+            uniform vec3 uBlue;
+            varying vec4 vUv;
+            varying vec3 vWorldPos;
+
+            float hash21(vec2 p) {
+                p = fract(p * vec2(234.34, 435.345));
+                p += dot(p, p + 34.23);
+                return fract(p.x * p.y);
+            }
+
+            void main() {
+                vec2 wp = vWorldPos.xz;
+                // 極微弱的暗色濕潤石面紋理（uGridOpacity 預設 0.03，幾乎看不見格線）
+                vec2 rotP = vec2(wp.x + wp.y, wp.x - wp.y) * 0.7071 * uTileScale;
+                vec2 cell = fract(rotP);
+                vec2 cellId = floor(rotP);
+                float edgeDist = min(min(cell.x, 1.0 - cell.x), min(cell.y, 1.0 - cell.y));
+                float grout = smoothstep(0.020, 0.0, edgeDist) * uGridOpacity;
+
+                // 柔和濕地水膜倒影取樣
+                float tileRand = hash21(cellId);
+                vec2 ripple = vec2(
+                    sin(wp.x * 2.1 + wp.y * 1.4 + tileRand * 6.283) * 0.0012,
+                    cos(wp.x * 1.6 - wp.y * 2.2 + tileRand * 6.283) * 0.0024
+                );
+                vec2 ruv = clamp(vUv.xy / max(vUv.w, 1e-4) + ripple, 0.002, 0.998);
+
+                float dx = 0.0016, dy = 0.0038;
+                vec3 refl = texture2D(tDiffuse, ruv).rgb * 0.40
+                          + texture2D(tDiffuse, clamp(ruv + vec2( dx,  dy), 0.002, 0.998)).rgb * 0.15
+                          + texture2D(tDiffuse, clamp(ruv + vec2(-dx,  dy), 0.002, 0.998)).rgb * 0.15
+                          + texture2D(tDiffuse, clamp(ruv + vec2( dx, -dy), 0.002, 0.998)).rgb * 0.15
+                          + texture2D(tDiffuse, clamp(ruv + vec2(-dx, -dy), 0.002, 0.998)).rgb * 0.15;
+
+                vec3 N = vec3(0.0, 1.0, 0.0);
+                vec3 V = normalize(cameraPosition - vWorldPos);
+                float ndotv = clamp(dot(N, V), 0.0, 1.0);
+                float fresnel = mix(0.42, 0.94, pow(1.0 - ndotv, 1.7));
+
+                // 取代突兀藍圈：在圓盤四周的濕潤地面呈現柔和的花瓣彩色暈染倒影（桃粉／紫／藍六重對稱）
+                float rDist = length(wp);
+                float ang = atan(wp.y, wp.x + 1e-6);
+                float spillBand = exp(-pow((rDist - 6.6) / 2.2, 2.0));
+                float wViolet = 0.5 + 0.5 * cos((ang - 1.5708) * 6.0);
+                float wPink = 1.0 - wViolet;
+                vec3 floralBounce = mix(uPink, mix(uViolet, uBlue, 0.32), wViolet) * spillBand * uFloralSpill;
+
+                vec3 wetBase = vec3(0.004, 0.007, 0.018) * (0.94 + 0.12 * tileRand);
+                vec3 col = wetBase * (1.0 - grout)
+                         + refl * uReflStrength * fresnel * (1.0 - grout * 0.4)
+                         + floralBounce;
+
+                float camDist = length(cameraPosition - vWorldPos);
+                float fogFactor = 1.0 - exp(-pow(camDist * 0.036, 2.0));
+                col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+                gl_FragColor = vec4(col, 1.0);
+            }
+        `,
+    };
+
+    const floorReflector = new Reflector(new THREE.PlaneGeometry(48, 48), {
+        textureWidth: CONFIG.environment.floorReflectorW,
+        textureHeight: CONFIG.environment.floorReflectorH,
+        clipBias: 0.004,
+        multisample: 4,
+        color: 0x050918,
+        shader: wetFloorShader,
+    });
+    floorReflector.rotation.x = -Math.PI / 2;
+    floorReflector.position.y = FLOOR_Y;
+    scene.add(floorReflector);
+
+    /* ------------------------------------------------------------------------
+     * 6. 厚重黑曜玻璃盤與 4 倍粗細精密車削金色外圈（含刻痕與暗部對比）
+     * ------------------------------------------------------------------------ */
+    const R_DISC = CONFIG.disc.radius;
+    const R_RIM = CONFIG.disc.rimOuterRadius;
+    const H_RIM = CONFIG.disc.rimHeight;
+    const THICK = CONFIG.disc.thickness;
+
+    // 6a. 黑曜石實體厚玻璃盤體與底殼
+    {
+        // 厚黑曜玻璃倒角內緣（看得見黑曜石玻璃的實心倒角厚度）
+        const glassLipProfile = [
+            new THREE.Vector2(R_DISC - 0.08, -0.14),
+            new THREE.Vector2(R_DISC + 0.10, -0.14),
+            new THREE.Vector2(R_DISC + 0.10,  0.02),
+            new THREE.Vector2(R_DISC + 0.04,  0.075),
+            new THREE.Vector2(R_DISC - 0.03,  0.075),
+            new THREE.Vector2(R_DISC - 0.08,  0.01),
+        ];
+        const glassLipGeo = new THREE.LatheGeometry(glassLipProfile, 160);
+        glassLipGeo.normalizeNormals();
+        scene.add(new THREE.Mesh(glassLipGeo, obsidianEdgeMat));
+
+        // 暗黑曜石實體盤底（反射烘焙時避免盤底透空）
+        const subDisc = new THREE.Mesh(
+            new THREE.CylinderGeometry(R_DISC + 0.08, R_RIM - 0.16, THICK - 0.02, 128),
+            darkMetalMat
+        );
+        subDisc.position.y = -THICK * 0.5 - 0.015;
+        subDisc.receiveShadow = true;
+        scene.add(subDisc);
+
+        // 盤底懸浮結構環（古銅金屬階梯底座；移除原本會在地面映出突兀藍圈的發光環）
+        const underRing = new THREE.Mesh(
+            new THREE.CylinderGeometry(R_RIM - 0.12, R_RIM - 0.42, 0.16, 128),
+            darkGoldMat
+        );
+        underRing.position.y = -THICK - 0.07;
+        scene.add(underRing);
+    }
+
+    // 6b. 厚實多階倒角金色外圈（寬度 0.87、高度 0.74，帶古銅暗槽、72 道斜面刻痕與側面肋紋）
+    {
+        // 主金色車削外圈外廓
+        const rimProfile = [
+            new THREE.Vector2(R_DISC + 0.06, -THICK),
+            new THREE.Vector2(R_RIM - 0.16,  -THICK),
+            new THREE.Vector2(R_RIM,         -THICK + 0.12),
+            new THREE.Vector2(R_RIM,          H_RIM - 0.11),
+            new THREE.Vector2(R_RIM - 0.11,   H_RIM),
+            new THREE.Vector2(R_DISC + 0.28,  H_RIM),
+            new THREE.Vector2(R_DISC + 0.14,  H_RIM * 0.52),
+            new THREE.Vector2(R_DISC + 0.09,  0.075),
+            new THREE.Vector2(R_DISC + 0.06, -0.04),
+        ];
+        const rimGeo = new THREE.LatheGeometry(rimProfile, 160);
+        rimGeo.normalizeNormals();
+        const rimMesh = new THREE.Mesh(rimGeo, goldMat);
+        rimMesh.castShadow = true;
+        rimMesh.receiveShadow = true;
+        scene.add(rimMesh);
+
+        // 外圈頂面雙道深古銅凹環與側面暗金屬腰帶（拉出強烈金屬明暗層次）
+        for (const [r, tube, y, mat] of [
+            [R_DISC + 0.20, 0.032, H_RIM * 0.72, darkGoldMat],
+            [R_RIM - 0.28,  0.036, H_RIM + 0.004, darkGoldMat],
+            [R_RIM + 0.006, 0.046, -0.14, darkMetalMat],
+            [R_RIM - 0.010, 0.032, -THICK + 0.14, darkGoldMat],
+        ]) {
+            const band = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 12, 160), mat);
+            band.rotation.x = Math.PI / 2;
+            band.position.y = y;
+            scene.add(band);
+        }
+
+        // 72 道頂部斜面精密放射刻痕（InstancedMesh 暗古銅凹紋）
+        const nNotch = CONFIG.disc.notchCount;
+        const topNotchIM = new THREE.InstancedMesh(
+            new RoundedBoxGeometry(0.46, 0.028, 0.045, 2, 0.008),
+            darkGoldMat,
+            nNotch
+        );
+        const sideRibIM = new THREE.InstancedMesh(
+            new RoundedBoxGeometry(0.055, THICK + H_RIM - 0.26, 0.048, 2, 0.010),
+            darkGoldMat,
+            nNotch
+        );
+        const dummy = new THREE.Object3D();
+        const rMidTop = (R_DISC + 0.30 + R_RIM - 0.14) * 0.5;
+        for (let i = 0; i < nNotch; i++) {
+            const a = (i / nNotch) * TAU;
+            dummy.position.set(Math.cos(a) * rMidTop, H_RIM + 0.006, Math.sin(a) * rMidTop);
+            dummy.rotation.set(0, -a, 0);
+            dummy.updateMatrix();
+            topNotchIM.setMatrixAt(i, dummy.matrix);
+
+            dummy.position.set(Math.cos(a) * (R_RIM + 0.004), (H_RIM - THICK) * 0.5, Math.sin(a) * (R_RIM + 0.004));
+            dummy.rotation.set(0, -a, 0);
+            dummy.updateMatrix();
+            sideRibIM.setMatrixAt(i, dummy.matrix);
+        }
+        topNotchIM.instanceMatrix.needsUpdate = true;
+        sideRibIM.instanceMatrix.needsUpdate = true;
+        scene.add(topNotchIM);
+        scene.add(sideRibIM);
+
+        // 6 處貼合外圈的鏡扣金屬橋夾（0/60/...）＋ 6 處完全對稱平貼外圈頂面的扇區金扣（30/90/...）
+        // 全部使用純均勻縮放 (1,1,1) 與精確徑向旋轉 -angle，完全消除扭曲碎片問題
+        const claspBaseGeo = new RoundedBoxGeometry(0.92, 0.32, 0.36, 3, 0.055);
+        const claspCapGeo = new RoundedBoxGeometry(0.68, 0.11, 0.24, 3, 0.035);
+        const boltGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.05, 12);
+        const lugBaseGeo = new RoundedBoxGeometry(0.44, 0.10, 0.28, 3, 0.030);
+        const lugCapGeo = new RoundedBoxGeometry(0.30, 0.07, 0.18, 3, 0.024);
+        const rRimFlatMid = (R_DISC + 0.28 + R_RIM - 0.11) * 0.5;
+
+        for (let i = 0; i < 6; i++) {
+            const aMir = i * 60 * DEG;
+            const cg = new THREE.Group();
+            cg.position.set(Math.cos(aMir) * (R_DISC + 0.42), H_RIM * 0.64, Math.sin(aMir) * (R_DISC + 0.42));
+            cg.rotation.y = -aMir;
+            scene.add(cg);
+
+            const cBase = new THREE.Mesh(claspBaseGeo, darkGoldMat);
+            cBase.castShadow = true;
+            cg.add(cBase);
+            const cCap = new THREE.Mesh(claspCapGeo, goldMat);
+            cCap.position.y = 0.18;
+            cCap.castShadow = true;
+            cg.add(cCap);
+            for (const dx of [-0.22, 0.22]) {
+                const bolt = new THREE.Mesh(boltGeo, goldMat);
+                bolt.position.set(dx, 0.23, 0);
+                cg.add(bolt);
+            }
+
+            // 扇區金扣：嚴格貼合外圈頂部平帶中心（rRimFlatMid），無斜向旋轉或非均勻縮放
+            const aSec = (30 + i * 60) * DEG;
+            const lg = new THREE.Group();
+            lg.position.set(Math.cos(aSec) * rRimFlatMid, H_RIM, Math.sin(aSec) * rRimFlatMid);
+            lg.rotation.y = -aSec;
+            scene.add(lg);
+
+            const lBase = new THREE.Mesh(lugBaseGeo, darkGoldMat);
+            lBase.position.y = 0.04;
+            lBase.castShadow = true;
+            lg.add(lBase);
+            const lCap = new THREE.Mesh(lugCapGeo, goldMat);
+            lCap.position.y = 0.095;
+            lCap.castShadow = true;
+            lg.add(lCap);
+        }
+    }
+
+    // 6c. 黑曜玻璃盤頂面 HDR 平面反射鏡（漆黑拋光玻璃＋清晰倒影＋微倒角幾何刻線）
+    const discReflectorShader = {
+        name: 'ObsidianDiscHDRShader',
+        uniforms: {
+            color: { value: null },
+            tDiffuse: { value: null },
+            textureMatrix: { value: null },
+            uCenterColor: { value: new THREE.Color(C.discCenter) },
+            uEdgeColor: { value: new THREE.Color(C.discEdge) },
+            uDiscRadius: { value: R_DISC },
+            uReflStrength: { value: CONFIG.disc.reflectionStrength },
+            uFresnelPower: { value: CONFIG.disc.fresnelPower },
+            uGridOpacity: { value: CONFIG.disc.gridOpacity },
+        },
+        vertexShader: /* glsl */`
+            uniform mat4 textureMatrix;
+            varying vec4 vUv;
+            varying vec3 vWorldPos;
+            varying vec3 vLocalPos;
+            void main() {
+                vUv = textureMatrix * vec4(position, 1.0);
+                vLocalPos = position;
+                vec4 wp = modelMatrix * vec4(position, 1.0);
+                vWorldPos = wp.xyz;
+                gl_Position = projectionMatrix * viewMatrix * wp;
+            }
+        `,
+        fragmentShader: /* glsl */`
+            uniform sampler2D tDiffuse;
+            uniform vec3 uCenterColor;
+            uniform vec3 uEdgeColor;
+            uniform float uDiscRadius;
+            uniform float uReflStrength;
+            uniform float uFresnelPower;
+            uniform float uGridOpacity;
+            varying vec4 vUv;
+            varying vec3 vWorldPos;
+            varying vec3 vLocalPos;
+
+            void main() {
+                vec2 p = vLocalPos.xy;
+                float r = length(p);
+                float rn = clamp(r / uDiscRadius, 0.0, 1.0);
+
+                // 清晰拋光黑曜玻璃 5 點抗鋸齒 HDR 倒影
+                vec2 ruv = clamp(vUv.xy / max(vUv.w, 1e-4), 0.002, 0.998);
+                float d = 0.0008;
+                vec3 refl = texture2D(tDiffuse, ruv).rgb * 0.56
+                          + texture2D(tDiffuse, clamp(ruv + vec2( d,  d), 0.002, 0.998)).rgb * 0.11
+                          + texture2D(tDiffuse, clamp(ruv + vec2(-d,  d), 0.002, 0.998)).rgb * 0.11
+                          + texture2D(tDiffuse, clamp(ruv + vec2( d, -d), 0.002, 0.998)).rgb * 0.11
+                          + texture2D(tDiffuse, clamp(ruv + vec2(-d, -d), 0.002, 0.998)).rgb * 0.11;
+
+                vec3 N = vec3(0.0, 1.0, 0.0);
+                vec3 V = normalize(cameraPosition - vWorldPos);
+                float ndotv = clamp(dot(N, V), 0.0, 1.0);
+                float fresnel = mix(0.32, 0.86, pow(1.0 - ndotv, uFresnelPower));
+
+                // 深邃漆黑黑曜玻璃底色
+                vec3 base = mix(uCenterColor, uEdgeColor, pow(rn, 0.92));
+
+                // 精密倒角黑曜玻璃鑲嵌刻槽（讓盤面明確展現厚玻璃工藝，不與背景糊在一起）
+                float ang = atan(p.y, p.x + 1e-6);
+                float ring1 = smoothstep(0.036, 0.0, abs(r - 1.92));
+                float ring2 = smoothstep(0.042, 0.0, abs(r - 3.65));
+                float ring3 = smoothstep(0.045, 0.0, abs(r - 5.18));
+                float seam6 = smoothstep(0.024, 0.0, abs(sin(ang * 3.0))) * smoothstep(0.14, 0.22, rn);
+                float seam12 = smoothstep(0.015, 0.0, abs(sin(ang * 6.0))) * smoothstep(0.30, 0.42, rn) * smoothstep(0.96, 0.88, rn);
+                float groove = clamp(ring1 + ring2 + ring3 + seam6 * 0.8 + seam12 * 0.45, 0.0, 1.0);
+                vec3 bevelCatch = mix(vec3(0.28, 0.62, 0.86), vec3(0.92, 0.72, 0.34), ring3 * 0.75) * groove * uGridOpacity;
+
+                // 拋光黑曜玻璃頂層單側柔和鏡面高光（呼應單一偏右上主光，不造成成對高光）
+                vec3 H1 = normalize(normalize(vec3(0.55, 0.72, 0.42)) + V);
+                float spec1 = pow(max(dot(N, H1), 0.0), 96.0) * 0.34;
+                vec3 spec = vec3(1.0, 0.90, 0.68) * spec1;
+
+                // 外緣玻璃內折微亮圈（強調黑曜盤嵌入厚金框的玻璃倒角邊界）
+                float edgeRim = smoothstep(0.94, 0.995, rn) * (1.0 - smoothstep(0.995, 1.0, rn));
+                vec3 col = base
+                         + refl * uReflStrength * fresnel
+                         + bevelCatch
+                         + spec
+                         + vec3(0.20, 0.48, 0.68) * edgeRim * 0.35;
+
+                gl_FragColor = vec4(col, 1.0);
+            }
+        `,
+    };
+
+    const discReflector = new Reflector(new THREE.CircleGeometry(R_DISC, 160), {
+        textureWidth: CONFIG.disc.reflectorSize,
+        textureHeight: CONFIG.disc.reflectorSize,
+        clipBias: 0.003,
+        multisample: 4,
+        color: C.discCenter,
+        shader: discReflectorShader,
+    });
+    discReflector.rotation.x = -Math.PI / 2;
+    discReflector.position.y = 0.004;
+    scene.add(discReflector);
+
+    /* ------------------------------------------------------------------------
+     * 7. 三面交叉薄鏡（有高度的淡青半透明玻璃片＋金屬外框，頂緣絕不燒成白線）
+     * ------------------------------------------------------------------------ */
+    const M_HUB = CONFIG.mirrors.hubRadius;
+    const M_OUT = CONFIG.mirrors.outerRadius;
+    const M_H = CONFIG.mirrors.height;
+    const M_THICK = CONFIG.mirrors.thickness;
+    const wingLen = M_OUT - M_HUB;
+    const wingMidR = (M_HUB + M_OUT) * 0.5;
+
+    const mirrorWingShader = {
+        name: 'MirrorBladeHDRShader',
+        uniforms: {
+            color: { value: null },
+            tDiffuse: { value: null },
+            textureMatrix: { value: null },
+            uMirrorTint: { value: new THREE.Color(C.mirrorTint) },
+            uEdgeColor: { value: new THREE.Color(C.mirrorEdge) },
+            uReflStrength: { value: CONFIG.mirrors.reflectionStrength },
+            uGlassOpacity: { value: CONFIG.mirrors.glassOpacity },
+            uEdgeSheen: { value: CONFIG.mirrors.edgeSheen },
+        },
+        vertexShader: /* glsl */`
+            uniform mat4 textureMatrix;
+            varying vec4 vUv;
+            varying vec3 vWorldPos;
+            varying vec3 vWorldNormal;
+            varying vec2 vLocalUv;
+            void main() {
+                vUv = textureMatrix * vec4(position, 1.0);
+                vLocalUv = uv;
+                vec4 wp = modelMatrix * vec4(position, 1.0);
+                vWorldPos = wp.xyz;
+                vWorldNormal = normalize(mat3(modelMatrix) * normal);
+                gl_Position = projectionMatrix * viewMatrix * wp;
+            }
+        `,
+        fragmentShader: /* glsl */`
+            uniform sampler2D tDiffuse;
+            uniform vec3 uMirrorTint;
+            uniform vec3 uEdgeColor;
+            uniform float uReflStrength;
+            uniform float uGlassOpacity;
+            uniform float uEdgeSheen;
+            varying vec4 vUv;
+            varying vec3 vWorldPos;
+            varying vec3 vWorldNormal;
+            varying vec2 vLocalUv;
+
+            void main() {
+                vec2 ruv = clamp(vUv.xy / max(vUv.w, 1e-4), 0.002, 0.998);
+                vec3 refl = texture2D(tDiffuse, ruv).rgb;
+
+                vec3 N = normalize(vWorldNormal);
+                vec3 V = normalize(cameraPosition - vWorldPos);
+                float ndotv = clamp(abs(dot(N, V)), 0.0, 1.0);
+                float fresnel = mix(0.42, 0.92, pow(1.0 - ndotv, 1.8));
+
+                // 細微斜向玻璃表面反光帶，強調半透明光學玻璃片體積
+                float sheen = smoothstep(0.16, 0.0, abs((vLocalUv.x * 0.78 + vLocalUv.y * 0.28) - 0.52)) * 0.11;
+                // 低調柔和的玻璃切邊冷青折射（絕不過曝成白線）
+                float topBevel = smoothstep(0.90, 1.0, vLocalUv.y) * 0.55;
+                float sideBevel = (smoothstep(0.025, 0.0, vLocalUv.x) + smoothstep(0.975, 1.0, vLocalUv.x)) * 0.50;
+                float bevel = clamp(topBevel + sideBevel, 0.0, 1.0);
+
+                // 壓制過高反射避免鏡片自己發白，保持高透明冷青玻璃讓後方花瓣清楚可見
+                vec3 softRefl = refl / (vec3(1.0) + refl * 0.28);
+                vec3 col = uMirrorTint * (0.14 + 0.22 * fresnel)
+                         + softRefl * uReflStrength * fresnel
+                         + uEdgeColor * (bevel * uEdgeSheen + sheen * 0.75);
+
+                float alpha = clamp(uGlassOpacity + 0.22 * fresnel + bevel * 0.12, 0.0, 0.56);
+                gl_FragColor = vec4(col, alpha);
+            }
+        `,
+    };
+
+    const wingReflectors = [];
+    const topRailGeo = new RoundedBoxGeometry(wingLen + 0.04, 0.036, M_THICK + 0.016, 3, 0.010);
+    const topGoldInlayGeo = new RoundedBoxGeometry(wingLen + 0.02, 0.016, M_THICK * 0.52, 2, 0.005);
+    const botRailGeo = new RoundedBoxGeometry(wingLen + 0.04, 0.062, M_THICK + 0.032, 3, 0.012);
+    const postGeo = new RoundedBoxGeometry(0.052, M_H + 0.02, M_THICK + 0.020, 2, 0.010);
+
+    for (const deg of CONFIG.mirrors.anglesDeg) {
+        const rad = deg * DEG;
+        const dirX = Math.cos(rad);
+        const dirZ = Math.sin(rad);
+        let rotY = -rad;
+        if (Math.cos(rotY) < 0) rotY += Math.PI;
+        const normX = Math.sin(rotY);
+        const normZ = Math.cos(rotY);
+
+        for (const side of [-1, 1]) {
+            const cx = dirX * wingMidR * side;
+            const cz = dirZ * wingMidR * side;
+
+            const fg = new THREE.Group();
+            fg.position.set(cx, 0, cz);
+            fg.rotation.y = rotY;
+            scene.add(fg);
+
+            // 深藍鈦金屬底槽與細頂框（保留清晰上緣細金屬框，完全移除灰綠不透明背板！）
+            const botRail = new THREE.Mesh(botRailGeo, darkMetalMat);
+            botRail.position.y = 0.032;
+            botRail.castShadow = true;
+            botRail.receiveShadow = true;
+            fg.add(botRail);
+
+            const topRail = new THREE.Mesh(topRailGeo, darkMetalMat);
+            topRail.position.y = M_H + 0.016;
+            topRail.castShadow = true;
+            fg.add(topRail);
+
+            const topGold = new THREE.Mesh(topGoldInlayGeo, goldMat);
+            topGold.position.y = M_H + 0.038;
+            fg.add(topGold);
+
+            for (const endS of [-1, 1]) {
+                const post = new THREE.Mesh(postGeo, darkGoldMat);
+                post.position.set(endS * (wingLen * 0.5 - 0.01), M_H * 0.5 + 0.01, 0);
+                post.castShadow = true;
+                fg.add(post);
+            }
+
+            // 單層高透明冷青 HDR 反射鏡片（透明渲染階段繪製，讓後方所有玻璃花瓣與球清晰透視）
+            const wingRefl = new Reflector(new THREE.PlaneGeometry(wingLen - 0.04, M_H - 0.05), {
+                textureWidth: CONFIG.mirrors.reflectorW,
+                textureHeight: CONFIG.mirrors.reflectorH,
+                clipBias: 0.003,
+                multisample: 4,
+                color: C.mirrorTint,
+                shader: mirrorWingShader,
+            });
+            wingRefl.material.transparent = true;
+            wingRefl.material.depthWrite = false;
+            wingRefl.position.set(cx + normX * 0.008, M_H * 0.5 + 0.01, cz + normZ * 0.008);
+            wingRefl.rotation.y = rotY;
+            scene.add(wingRefl);
+            wingReflectors.push(wingRefl);
+        }
+    }
+
+    /* ------------------------------------------------------------------------
+     * 8. 正中心精密金屬花心與唯一極小亮點（純白面積嚴格 < 1%）
+     * ------------------------------------------------------------------------ */
+    {
+        // 厚重六角暗鈦＋拉絲金花心底座（承接三面鏡與內瓣金屬接頭）
+        const hubBase = new THREE.Mesh(new THREE.CylinderGeometry(M_HUB, M_HUB * 1.18, M_H + 0.06, 6), darkMetalMat);
+        hubBase.position.y = (M_H + 0.06) * 0.5;
+        hubBase.rotation.y = Math.PI / 6;
+        hubBase.castShadow = true;
+        hubBase.receiveShadow = true;
+        scene.add(hubBase);
+
+        const hubGoldCollar = new THREE.Mesh(new THREE.CylinderGeometry(M_HUB * 0.88, M_HUB * 0.96, 0.16, 6), goldMat);
+        hubGoldCollar.position.y = M_H + 0.08;
+        hubGoldCollar.rotation.y = Math.PI / 6;
+        hubGoldCollar.castShadow = true;
+        scene.add(hubGoldCollar);
+
+        const hubCrown = new THREE.Mesh(new THREE.TorusGeometry(M_HUB * 0.72, 0.048, 12, 48), goldMat);
+        hubCrown.rotation.x = Math.PI / 2;
+        hubCrown.position.y = M_H + 0.16;
+        scene.add(hubCrown);
+
+        // 低調精巧的中心小水晶（尺寸與亮度皆較前版減半，讓前方的本人球成為唯一視覺焦點）
+        const crystalPos = V(0, M_H + 0.28, 0);
+        const crystal = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.08, 0),
+            glowMat(0xd4ecff, CONFIG.environment.centerCrystalPower)
+        );
+        crystal.scale.set(0.85, 1.40, 0.85);
+        crystal.position.copy(crystalPos);
+        crystal.rotation.y = Math.PI / 6;
+        scene.add(crystal);
+
+        const crystalShell = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.16, 0),
+            new THREE.MeshPhysicalMaterial({
+                color: 0xc8e8ff,
+                metalness: 0.0,
+                roughness: 0.08,
+                transmission: 0.90,
+                thickness: 0.22,
+                ior: 1.32,
+                clearcoat: 0.3,
+                attenuationColor: new THREE.Color(0x4ca8e8),
+                attenuationDistance: 3.2,
+            })
+        );
+        crystalShell.scale.set(0.90, 1.32, 0.90);
+        crystalShell.position.copy(crystalPos);
+        crystalShell.rotation.y = Math.PI / 6;
+        scene.add(crystalShell);
+
+        // 六根低調古銅金蕊（不搶焦點）
+        for (let i = 0; i < 6; i++) {
+            const a = (30 + i * 60) * DEG;
+            const curve = new THREE.QuadraticBezierCurve3(
+                V(Math.cos(a) * 0.22, M_H + 0.14, Math.sin(a) * 0.22),
+                V(Math.cos(a) * 0.44, M_H + 0.42, Math.sin(a) * 0.44),
+                V(Math.cos(a) * 0.62, M_H + 0.32, Math.sin(a) * 0.62)
+            );
+            scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.013, 8, false), darkGoldMat));
+        }
+
+        const centerLight = new THREE.PointLight(0x88c4ff, 5.5, 9, 2.0);
+        centerLight.position.set(0, M_H + 0.36, 0);
+        scene.add(centerLight);
+    }
+
+    /* ------------------------------------------------------------------------
+     * 9. 立體蓮花狀彩色玻璃花瓣（清晰彩色玻璃瓣面＋柔光玻璃外管，400px 一眼認出六瓣蓮花）
+     * ------------------------------------------------------------------------ */
+    const PETAL_PALETTES = {
+        blue:   { glass: C.blueGlass,   atten: C.blueAtten,   core: C.blueCore   },
+        violet: { glass: C.violetGlass, atten: C.violetAtten, core: C.violetCore },
+        pink:   { glass: C.pinkGlass,   atten: C.pinkAtten,   core: C.pinkCore   },
+    };
+
+    function petalProfile(s, a, b) {
+        if (s <= 0 || s >= 1) return 0;
+        const sp = a / (a + b);
+        const norm = Math.pow(sp, a) * Math.pow(1 - sp, b);
+        return (Math.pow(s, a) * Math.pow(1 - s, b)) / norm;
+    }
+
+    function buildPetalCurve(tier, baseAngleRad, steps = 56) {
+        const maxHalf = tier.maxHalfDeg * DEG;
+        const pts = [];
+        for (let i = 0; i <= steps; i++) {
+            const s = i / steps;
+            const r = tier.r0 + (tier.r1 - tier.r0) * s;
+            const w = petalProfile(s, tier.shapeA, tier.shapeB);
+            const ang = baseAngleRad + maxHalf * w;
+            const y = tier.y0 * (1 - s) + tier.yTip * s + tier.archLift * Math.sin(Math.PI * Math.pow(s, 0.85)) + 0.06 * w;
+            pts.push(V(Math.cos(ang) * r, y, Math.sin(ang) * r));
+        }
+        for (let i = steps - 1; i >= 1; i--) {
+            const s = i / steps;
+            const r = tier.r0 + (tier.r1 - tier.r0) * s;
+            const w = petalProfile(s, tier.shapeA, tier.shapeB);
+            const ang = baseAngleRad - maxHalf * w;
+            const y = tier.y0 * (1 - s) + tier.yTip * s + tier.archLift * Math.sin(Math.PI * Math.pow(s, 0.85)) + 0.06 * w;
+            pts.push(V(Math.cos(ang) * r, y, Math.sin(ang) * r));
+        }
+        return new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.5);
+    }
+
+    function buildPetalVeilGeometry(tier, baseAngleRad, steps = 32) {
+        const maxHalf = tier.maxHalfDeg * DEG;
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+        for (let i = 0; i <= steps; i++) {
+            const s = 0.01 + 0.98 * (i / steps);
+            const r = tier.r0 + (tier.r1 - tier.r0) * s;
+            const w = Math.max(0.015, petalProfile(s, tier.shapeA, tier.shapeB));
+            const baseY = tier.y0 * (1 - s) + tier.yTip * s + tier.archLift * Math.sin(Math.PI * Math.pow(s, 0.85));
+            const angL = baseAngleRad - maxHalf * w;
+            const angC = baseAngleRad;
+            const angR = baseAngleRad + maxHalf * w;
+            positions.push(
+                Math.cos(angL) * r, baseY + 0.05 * w, Math.sin(angL) * r,
+                Math.cos(angC) * r, baseY + 0.13 * w, Math.sin(angC) * r,
+                Math.cos(angR) * r, baseY + 0.05 * w, Math.sin(angR) * r
+            );
+            uvs.push(-1, s, 0, s, 1, s);
+            if (i < steps) {
+                const row = i * 3;
+                const next = (i + 1) * 3;
+                indices.push(row, next, row + 1, row + 1, next, next + 1);
+                indices.push(row + 1, next + 1, row + 2, row + 2, next + 1, next + 2);
+            }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+    }
+
+    // 瓣內清楚可見的半透明彩色玻璃花瓣面（NormalBlending：鮮明花瓣彩度與前後遮擋，不疊成白片）
+    const createGlassVeilMat = (tintHex, opacity, glowMul) => new THREE.ShaderMaterial({
+        uniforms: {
+            uTint: { value: new THREE.Color(tintHex) },
+            uOpacity: { value: opacity },
+            uGlow: { value: glowMul },
+        },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        vertexShader: /* glsl */`
+            varying vec2 vUv;
+            varying vec3 vN;
+            varying vec3 vV;
+            void main() {
+                vUv = uv;
+                vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                vN = normalize(normalMatrix * normal);
+                vV = normalize(-mv.xyz);
+                gl_Position = projectionMatrix * mv;
+            }
+        `,
+        fragmentShader: /* glsl */`
+            uniform vec3 uTint;
+            uniform float uOpacity;
+            uniform float uGlow;
+            varying vec2 vUv;
+            varying vec3 vN;
+            varying vec3 vV;
+            void main() {
+                vec3 n = normalize(vN);
+                vec3 v = normalize(vV);
+                float fres = pow(1.0 - abs(dot(n, v)), 1.6);
+                float edge = pow(abs(vUv.x), 1.35);
+                // 瓣尖到根部柔和彩色漸層，讓每片花瓣呈現寶石彩繪玻璃面感
+                float tipRich = smoothstep(0.02, 0.72, vUv.y);
+                float vein = smoothstep(0.14, 0.0, abs(vUv.x)) * 0.18 * tipRich;
+                vec3 col = uTint * uGlow * (0.48 + 0.42 * tipRich + 0.34 * edge + 0.22 * fres + vein);
+                float a = clamp(uOpacity * (0.42 + 0.36 * tipRich + 0.34 * edge + 0.22 * fres), 0.0, 0.74);
+                gl_FragColor = vec4(col, a);
+            }
+        `,
+    });
+
+    const baseSocketGeo = new THREE.CylinderGeometry(0.068, 0.092, 0.13, 14);
+    const tipCapGeo = new THREE.ConeGeometry(0.052, 0.13, 12);
+
+    for (const tier of CONFIG.petals.tiers) {
+        const pal = PETAL_PALETTES[tier.palette];
+        const glassR = tier.glassR * CONFIG.petals.tubeScale;
+        const coreR = glassR * CONFIG.petals.coreRatio;
+        const corePower = tier.power * CONFIG.petals.glowPower;
+
+        // 1) 內部不透明發光燈芯
+        const coreMat = glowMat(pal.core, corePower);
+
+        // 2) 柔滑彩色玻璃外管（大幅壓低清漆與環境白點，呈現乾淨玻璃管輪廓而非防滾架反光）
+        const glassTubeMat = new THREE.MeshPhysicalMaterial({
+            color: pal.glass,
+            metalness: 0.0,
+            roughness: 0.24,
+            transmission: 0.84,
+            thickness: 0.32,
+            ior: 1.44,
+            attenuationColor: new THREE.Color(pal.atten),
+            attenuationDistance: 0.75,
+            clearcoat: CONFIG.petals.tubeGloss,
+            clearcoatRoughness: 0.28,
+            specularIntensity: 0.35,
+            envMapIntensity: 0.42,
+        });
+
+        const veilMat = tier.hasVeil
+            ? createGlassVeilMat(pal.core, CONFIG.petals.veilOpacity * tier.veilMul, CONFIG.petals.veilGlow)
+            : null;
+
+        for (let i = 0; i < CONFIG.petals.symmetry; i++) {
+            const ang = (tier.angleOffsetDeg + i * (360 / CONFIG.petals.symmetry)) * DEG;
+            const curve = buildPetalCurve(tier, ang, 56);
+
+            // 發光燈芯
+            scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 128, coreR, 8, true), coreMat));
+
+            // 柔滑玻璃外管
+            scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 128, glassR, 12, true), glassTubeMat));
+
+            // 清楚可見的彩色半透明玻璃花瓣面
+            if (veilMat) {
+                scene.add(new THREE.Mesh(buildPetalVeilGeometry(tier, ang, 32), veilMat));
+            }
+
+            // 精簡兩端金屬接頭（僅留根部底座與瓣尖小金冠，移除中段管夾保持花瓣輪廓流暢）
+            if (tier.joints) {
+                const basePt = curve.getPointAt(0);
+                const socket = new THREE.Mesh(baseSocketGeo, darkGoldMat);
+                socket.position.copy(basePt).add(V(0, -0.02, 0));
+                socket.rotation.set(0, -ang, -(Math.PI / 2 - 0.35));
+                scene.add(socket);
+
+                const tipPt = curve.getPointAt(0.5);
+                const tipCap = new THREE.Mesh(tipCapGeo, goldMat);
+                tipCap.position.copy(tipPt).add(V(Math.cos(ang) * 0.03, 0.01, Math.sin(ang) * 0.03));
+                tipCap.rotation.order = 'YXZ';
+                tipCap.rotation.set(0, -ang, -Math.PI / 2);
+                scene.add(tipCap);
+            }
+        }
+    }
+
+    /* ------------------------------------------------------------------------
+     * 10. 六顆純淨清透物理玻璃球
+     *     - 本人（唯一主焦點）：只保留暖白核心、清透淡金玻璃、偏右上單一柔和弧形高光、外圍單圈細金環
+     *     - 分身（五顆冷青）：清透冷青玻璃＋溫和冷青核心＋外圍細環，不與本人爭搶白亮焦點
+     * ------------------------------------------------------------------------ */
+    const heroGlassMat = new THREE.MeshPhysicalMaterial({
+        color: C.heroGlass,
+        metalness: 0.0,
+        roughness: 0.06,
+        transmission: 0.96,
+        thickness: CONFIG.orbs.glassThickness,
+        ior: 1.22,
+        attenuationColor: new THREE.Color(C.heroAtten),
+        attenuationDistance: 5.5,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.14,
+        specularIntensity: 0.72,
+        envMapIntensity: 0.88,
+    });
+    const cloneGlassMat = new THREE.MeshPhysicalMaterial({
+        color: C.cloneGlass,
+        metalness: 0.0,
+        roughness: 0.07,
+        transmission: 0.93,
+        thickness: CONFIG.orbs.glassThickness + 0.04,
+        ior: 1.22,
+        attenuationColor: new THREE.Color(C.cloneAtten),
+        attenuationDistance: 3.8,
+        clearcoat: 0.48,
+        clearcoatRoughness: 0.15,
+        specularIntensity: 0.65,
+        envMapIntensity: 0.80,
+    });
+
+    for (let i = 0; i < 6; i++) {
+        const deg = 30 + i * 60;
+        const rad = deg * DEG;
+        const isHero = deg === CONFIG.orbs.heroAngleDeg;
+        const r = isHero ? CONFIG.orbs.heroRadius : CONFIG.orbs.cloneRadius;
+        const oy = isHero ? CONFIG.orbs.heroY : CONFIG.orbs.y;
+        const pos = V(Math.cos(rad) * CONFIG.orbs.orbitRadius, oy, Math.sin(rad) * CONFIG.orbs.orbitRadius);
+
+        const g = new THREE.Group();
+        g.position.copy(pos);
+        scene.add(g);
+
+        if (isHero) {
+            // 本人：純淨暖白核心（柔和球體）＋清透淡金玻璃外殼＋外圍單一細金環（球內零雜線）
+            const core = new THREE.Mesh(
+                new THREE.SphereGeometry(r * 0.30, 32, 32),
+                glowMat(C.heroCore, CONFIG.orbs.heroCorePower)
+            );
+            g.add(core);
+
+            g.add(new THREE.Mesh(new THREE.SphereGeometry(r, 48, 48), heroGlassMat));
+
+            // 單一連續細緻香檳金外環（壓低在球體下外側承托，絕不橫過球面正面）
+            const ringR = r * 1.44 * CONFIG.orbs.ringScale;
+            const mainGoldRing = new THREE.Mesh(new THREE.TorusGeometry(ringR, 0.022, 12, 120), goldMat);
+            mainGoldRing.position.y = -r * 0.48;
+            mainGoldRing.rotation.x = Math.PI / 2 + 0.08;
+            g.add(mainGoldRing);
+
+            const heroLight = new THREE.PointLight(0xffe0a2, 14, 9, 1.8);
+            heroLight.position.set(0, 0.25, 0.45);
+            g.add(heroLight);
+            addSprite(softPinTex, C.heroCore, 1.35, 1.35, pos, 0.10);
+        } else {
+            // 五顆冷青分身：純淨冷青核心＋清透冷青玻璃外球＋外圍單圈細環
+            const core = new THREE.Mesh(
+                new THREE.SphereGeometry(r * 0.26, 24, 24),
+                glowMat(C.cloneCore, CONFIG.orbs.cloneCorePower)
+            );
+            g.add(core);
+
+            g.add(new THREE.Mesh(new THREE.SphereGeometry(r, 40, 40), cloneGlassMat));
+
+            const ringR = r * 1.42 * CONFIG.orbs.ringScale;
+            const ringGroup = new THREE.Group();
+            ringGroup.position.y = -r * 0.46;
+            ringGroup.rotation.x = Math.PI / 2 + 0.06;
+            g.add(ringGroup);
+
+            ringGroup.add(new THREE.Mesh(new THREE.TorusGeometry(ringR, 0.016, 10, 84), darkMetalMat));
+            ringGroup.add(new THREE.Mesh(new THREE.TorusGeometry(ringR - 0.012, 0.007, 8, 84), glowMat(C.cloneCore, 1.25)));
+
+            const cloneLight = new THREE.PointLight(0x38dcff, 6.5, 6.5, 2.0);
+            cloneLight.position.set(0, 0.18, 0);
+            g.add(cloneLight);
+            addSprite(softPinTex, C.cloneCore, 1.0, 1.0, pos, 0.08);
+        }
+    }
+
+    /* ------------------------------------------------------------------------
+     * 11. 細緻漂浮微光晶塵（如光路拼接般俐落點綴花瓣與球旁，不糊成霧）
+     * ------------------------------------------------------------------------ */
+    {
+        const sparks = [];
+        // 6 重對稱花間微晶（青、粉、金細小切面晶粒）
+        for (let k = 0; k < 10; k++) {
+            const baseR = range(1.1, 5.2);
+            const baseA = range(0, 60) * DEG;
+            const y = range(0.35, 1.95);
+            const s = range(0.016, 0.036);
+            const col = k % 3 === 0 ? C.sparkGold : k % 3 === 1 ? C.sparkCyan : C.sparkPink;
+            const pwr = range(1.05, 1.48);
+            for (let m = 0; m < 6; m++) {
+                const a = baseA + m * 60 * DEG;
+                sparks.push([Math.cos(a) * baseR, y, Math.sin(a) * baseR, s, col, pwr]);
+            }
+        }
+        // 少量圍繞本人與盤緣的細金晶粒
+        const remain = Math.max(0, CONFIG.environment.sparkCount - sparks.length);
+        for (let i = 0; i < remain; i++) {
+            const a = range(0, TAU);
+            const r = range(2.8, 7.6);
+            const y = range(-0.4, 2.4);
+            const s = range(0.014, 0.032);
+            const pick = rnd();
+            const col = pick < 0.42 ? C.sparkGold : pick < 0.72 ? C.sparkCyan : C.sparkPink;
+            sparks.push([Math.cos(a) * r, y, Math.sin(a) * r, s, col, range(0.95, 1.38)]);
+        }
+
+        const im = new THREE.InstancedMesh(
+            new THREE.OctahedronGeometry(1, 0),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }),
+            sparks.length
+        );
+        const dummy = new THREE.Object3D();
+        const tmpColor = new THREE.Color();
+        sparks.forEach(([x, y, z, s, col, pwr], i) => {
+            dummy.position.set(x, y, z);
+            dummy.rotation.set(range(0, TAU), range(0, TAU), range(0, TAU));
+            dummy.scale.set(s, s * 1.4, s);
+            dummy.updateMatrix();
+            im.setMatrixAt(i, dummy.matrix);
+            im.setColorAt(i, tmpColor.set(col).multiplyScalar(pwr));
+        });
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        scene.add(im);
+    }
+
+    /* ------------------------------------------------------------------------
+     * 12. 兩階段 HDR 平面反射烘焙（黑曜盤＋六片玻璃鏡翼＋下方濕潤地面）
+     * ------------------------------------------------------------------------ */
+    scene.updateMatrixWorld(true);
+    camera.updateMatrixWorld(true);
+
+    const allReflectors = [floorReflector, discReflector, ...wingReflectors];
+    for (const r of allReflectors) {
+        r._bake = r.onBeforeRender.bind(r);
+        r.onBeforeRender = () => {};
+    }
+
+    // 必修修正：先算繪一次至小型 RenderTarget 建立陰影貼圖，避免 Reflector 關閉 shadowMap.autoUpdate 後
+    // 所有接收陰影的材質因取樣未初始化的陰影貼圖而觸發 GL_INVALID_OPERATION 導致物件消失
+    for (const r of allReflectors) r.visible = false;
+    {
+        const shadowWarmupRT = new THREE.WebGLRenderTarget(64, 64);
+        renderer.setRenderTarget(shadowWarmupRT);
+        renderer.render(scene, camera);
+        renderer.setRenderTarget(null);
+        shadowWarmupRT.dispose();
+    }
+
+    // 第 1 輪烘焙：隱藏所有反射面，先各自取得第一層實體場景倒影
+    discReflector._bake(renderer, scene, camera);
+    discReflector.visible = false;
+    for (const w of wingReflectors) {
+        w._bake(renderer, scene, camera);
+        w.visible = false;
+    }
+    floorReflector._bake(renderer, scene, camera);
+    floorReflector.visible = false;
+
+    // 第 2 輪烘焙：全部開啟（帶第一層倒影），再烘焙一次呈現鏡中鏡與濕潤地面完整倒影
+    for (const r of allReflectors) r.visible = true;
+    for (const w of wingReflectors) w._bake(renderer, scene, camera);
+    discReflector._bake(renderer, scene, camera);
+    floorReflector._bake(renderer, scene, camera);
+
+    /* ------------------------------------------------------------------------
+     * 13. HDR 後製泛光（僅細燈芯泛光）與高畫質縮放調色輸出至 1672 × 941 畫布
+     * ------------------------------------------------------------------------ */
+    const composer = new EffectComposer(
+        renderer,
+        new THREE.WebGLRenderTarget(W * SS, H * SS, { type: THREE.HalfFloatType, samples: 4 })
+    );
+    composer.setSize(W * SS, H * SS);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(
+        new THREE.Vector2(W * SS, H * SS),
+        CONFIG.post.bloomStrength,
+        CONFIG.post.bloomRadius,
+        CONFIG.post.bloomThreshold
+    ));
+    composer.addPass(new OutputPass());
+    composer.render();
+
+    const out = document.getElementById('out');
+    const ctx = out.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(renderer.domElement, 0, 0, W, H);
+
+    // 細緻調色：保留玻璃暗部深度與高光細節，絕不壓成白塊
+    {
+        const sat = CONFIG.post.saturation;
+        const cMix = CONFIG.post.contrastMix;
+        const img = ctx.getImageData(0, 0, W, H);
+        const a = img.data;
+        for (let i = 0; i < a.length; i += 4) {
+            const lum = 0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2];
+            for (let k = 0; k < 3; k++) {
+                let q = Math.min(1, Math.max(0, (lum + (a[i + k] - lum) * sat) / 255));
+                q = q * (1 - cMix) + cMix * q * q * (3 - 2 * q);
+                a[i + k] = q * 255;
+            }
+        }
+        ctx.putImageData(img, 0, 0);
+    }
+
+    // 柔和深海暗角
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.48, H * 0.36, W * 0.5, H * 0.5, W * 0.62);
+    vig.addColorStop(0, 'rgba(2, 4, 12, 0)');
+    vig.addColorStop(1, `rgba(2, 4, 12, ${CONFIG.post.vignetteStrength})`);
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    globalThis.coverReady = true;
+    document.title = 'ready';
+} catch (err) {
+    document.title = 'error';
+    console.error(err);
+}
+</script>
+</body>
+</html>

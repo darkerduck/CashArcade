@@ -73,7 +73,7 @@ test('slow frames first halve the glow resolution, then disable the effect', () 
 });
 
 test('every Canvas game page loads the shared glow before its controller and calls it after drawing', () => {
-    const games = ['ferry', 'afterglow', 'arena', 'assault', 'asteroids', 'aurora', 'breakout', 'bubbles', 'circuit', 'drift', 'flappy', 'gravity', 'missile', 'prism', 'pulse', 'reactor'];
+    const games = ['afterglow', 'arena', 'assault', 'asteroids', 'aurora', 'breakout', 'bubbles', 'circuit', 'drift', 'ferry', 'flappy', 'gravity', 'missile', 'prism', 'pulse', 'reactor', 'sixfold'];
     for (const game of games) {
         const html = readFileSync(new URL(`../${game}/index.html`, import.meta.url), 'utf8');
         const scripts = [...html.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]);

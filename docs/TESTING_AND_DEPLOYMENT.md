@@ -22,6 +22,7 @@ node --test tests/snake-tutorial.test.mjs tests/snake-tutorial-ui.test.mjs
 node --test tests/breakout-engine.test.mjs tests/breakout-payment.test.mjs
 node --test tests/missile.test.mjs tests/missile-ui.test.mjs
 node --test tests/arena*.test.mjs tests/audio.test.mjs
+node --test tests/sixfold-*.test.mjs    # 規則、12 關與三星重播、無盡萬花、配樂、頁面、存檔、上架檢查
 node --test tests/ferry*.test.mjs       # 六港關卡、無盡回放、設定、存檔與大廳
 node --test tests/afterglow*.test.mjs   # 規則、12 關與不夜城重播、頁面、存檔、上架檢查
 node --test tests/cogfront-*.test.mjs   # 規則、平衡自動駕駛、畫面、CG 規格
@@ -53,18 +54,30 @@ node --test tests/*.test.mjs
 | 天盾輸入／付款／存檔 | [missile-ui.test.mjs](../tests/missile-ui.test.mjs) | 單次發射、失敗 gate、checkpoint、重載、升級與配樂 |
 | 天盾畫面 | [missile-renderer.test.mjs](../tests/missile-renderer.test.mjs) | 城市損壞、道具、頭目、震動與粒子生命週期 |
 | 強襲規則／付款／畫面 | [assault.test.mjs](../tests/assault.test.mjs)、[assault-ui.test.mjs](../tests/assault-ui.test.mjs)、[assault-renderer.test.mjs](../tests/assault-renderer.test.mjs) | 三關頭目、完整局中快照、死亡後單一付款 gate、取消與重載恢復、畫面特效 |
-| 突圍 | [arena.test.mjs](../tests/arena.test.mjs)、[arena-ui.test.mjs](../tests/arena-ui.test.mjs)、[arena-renderer.test.mjs](../tests/arena-renderer.test.mjs) | 電弧／爆破去重、衝刺、12 波勝敗、升級、重試／重載、雙指操作、主題及特效 |
-| 共用音效 | [audio.test.mjs](../tests/audio.test.mjs) | 延遲初始化、靜音儲存、音量、節流及聲部限制 |
+| 霓虹甩尾 | [drift-engine.test.mjs](../tests/drift-engine.test.mjs)、[drift-race.test.mjs](../tests/drift-race.test.mjs)、[drift-renderer.test.mjs](../tests/drift-renderer.test.mjs)、[drift-storage.test.mjs](../tests/drift-storage.test.mjs)、[drift-audio.test.mjs](../tests/drift-audio.test.mjs)、[drift-page.test.mjs](../tests/drift-page.test.mjs) | 護欄掃掠碰撞、雙 AI 競速與合法圈數、逐道解鎖、三曲配樂、頁面與雙拇指操作 |
+| 電路迷城 | [circuit-engine.test.mjs](../tests/circuit-engine.test.mjs)、[circuit-controller.test.mjs](../tests/circuit-controller.test.mjs)、[circuit-renderer.test.mjs](../tests/circuit-renderer.test.mjs)、[circuit-storage.test.mjs](../tests/circuit-storage.test.mjs)、[circuit-page.test.mjs](../tests/circuit-page.test.mjs) | 10 關三星回放、巡邏與雷射、相位開關、隱形、存檔與滑動／鍵盤控制 |
+| 重力快遞 | [gravity-engine.test.mjs](../tests/gravity-engine.test.mjs)、[gravity-renderer.test.mjs](../tests/gravity-renderer.test.mjs)、[gravity-storage.test.mjs](../tests/gravity-storage.test.mjs)、[gravity-page.test.mjs](../tests/gravity-page.test.mjs) | 10 條路線翻轉座標回放、移動月台、雷射與碎片、存檔解鎖推導與頁面控制 |
+| 反應爐彈珠台 | [reactor-engine.test.mjs](../tests/reactor-engine.test.mjs)、[reactor-lanes.test.mjs](../tests/reactor-lanes.test.mjs)、[reactor-nudge.test.mjs](../tests/reactor-nudge.test.mjs)、[reactor-renderer.test.mjs](../tests/reactor-renderer.test.mjs)、[reactor-ui.test.mjs](../tests/reactor-ui.test.mjs) | 高速子步進碰撞、球道單向保護、搖晃與 TILT、三球過載、雙指觸控與畫面 |
+| 光路拼接 | [prism-engine.test.mjs](../tests/prism-engine.test.mjs)、[prism-controller.test.mjs](../tests/prism-controller.test.mjs)、[prism-renderer.test.mjs](../tests/prism-renderer.test.mjs)、[prism-storage.test.mjs](../tests/prism-storage.test.mjs)、[prism-page.test.mjs](../tests/prism-page.test.mjs) | 封閉迴路與重力二段連鎖回放、洗牌袋、旋轉踢牆、暫存、存檔與頁面控制 |
+| 雙軌節奏 | [pulse-engine.test.mjs](../tests/pulse-engine.test.mjs)、[pulse-audio-controller.test.mjs](../tests/pulse-audio-controller.test.mjs)、[pulse-renderer.test.mjs](../tests/pulse-renderer.test.mjs)、[pulse-storage.test.mjs](../tests/pulse-storage.test.mjs)、[pulse-page.test.mjs](../tests/pulse-page.test.mjs) | 六份譜面解析與判定、長音與雙軌閘門、音訊時鐘與校正偏移、存檔與頁面 |
+| 突圍 | [arena.test.mjs](../tests/arena.test.mjs)、[arena-ui.test.mjs](../tests/arena-ui.test.mjs)、[arena-renderer.test.mjs](../tests/arena-renderer.test.mjs)、[arena-site.test.mjs](../tests/arena-site.test.mjs) | 電弧／爆破去重、衝刺、12 波勝敗、升級、重試／重載、雙指操作、全站子路徑資源 |
+| 碎星獵手 | [asteroids.test.mjs](../tests/asteroids.test.mjs) | 9 關慣性物理、環繞碰撞、武器／護航／黑洞、頭目分段、練習與存檔 |
+| 光泡連鎖 | [bubbles.test.mjs](../tests/bubbles.test.mjs)、[bubbles-renderer.test.mjs](../tests/bubbles-renderer.test.mjs) | 18 關正常操作回放、六鄰格反彈／消除／掉落、結晶與三種道具、畫面 |
+| 極光疾馳 | [aurora.test.mjs](../tests/aurora.test.mjs)、[aurora-renderer.test.mjs](../tests/aurora-renderer.test.mjs) | 9 條路線回放、超車與氮氣、施工欄與隧道、存檔與畫面投影 |
+| 蒸汽前線 | [cogfront-engine.test.mjs](../tests/cogfront-engine.test.mjs)、[cogfront-renderer.test.mjs](../tests/cogfront-renderer.test.mjs)、[cogfront-page.test.mjs](../tests/cogfront-page.test.mjs)、[cogfront-art-spec.test.mjs](../tests/cogfront-art-spec.test.mjs) | 8 關推線與兩名頭目、派兵／陣形／工坊升級、視差畫面與 74 張 CG 槽位檢查 |
+| 共用音效 | [audio.test.mjs](../tests/audio.test.mjs)、[rich-audio.test.mjs](../tests/rich-audio.test.mjs)、[existing-games-audio-audit.test.mjs](../tests/existing-games-audio-audit.test.mjs) | 延遲初始化、靜音儲存、音量、節流、聲部限制、疊層混音／殘響與既有遊戲音訊稽核 |
 | 四款配樂 | [missile-music.test.mjs](../tests/missile-music.test.mjs) | 名稱沿用天盾，但也涵蓋另三款樂譜、排程、暫停與音量 |
-| 主題／網站圖示 | [theme-default.test.mjs](../tests/theme-default.test.mjs)、[site-icons.test.mjs](../tests/site-icons.test.mjs) | 固定深色（夜市別翻船可切換亮色）、沒有減少動態選項、亮色樣式仍保留、ICO／PNG、manifest 與子路徑 |
-| 夜市別翻船 | [規則](../tests/ferry-engine.test.mjs)、[戰役](../tests/ferry-campaign.test.mjs)、[六港](../tests/ferry-stage3.test.mjs)、[無盡](../tests/ferry-endless.test.mjs)、[介面](../tests/ferry-page.test.mjs)、[大廳與配樂](../tests/ferry-launch.test.mjs) | 30 關、90 星、換菜、無盡長局、雙指輸入、設定、煙火和翻面提示。瀏覽器驗收見[第五階段](FERRY_STAGE5.md) |
+| 共用特效與光暈 | [arcade-fx.test.mjs](../tests/arcade-fx.test.mjs)、[neon-glow.test.mjs](../tests/neon-glow.test.mjs) | 鏡頭震動／停頓／粒子／高解析畫布、17 款 2D 遊戲霓虹後製載入順序與效能降級 |
+| 全站資源／主題／文件 | [theme-default.test.mjs](../tests/theme-default.test.mjs)、[site-icons.test.mjs](../tests/site-icons.test.mjs)、[site-covers.test.mjs](../tests/site-covers.test.mjs)、[docs-consistency.test.mjs](../tests/docs-consistency.test.mjs) | 除夜市別翻船外固定深色、亮色樣式保留、ICO／PNG／manifest、19 款封面規範、指南與程式一致性 |
 | 餘光登樓 | [afterglow-engine.test.mjs](../tests/afterglow-engine.test.mjs)、[afterglow-stage2.test.mjs](../tests/afterglow-stage2.test.mjs)、[afterglow-stage3.test.mjs](../tests/afterglow-stage3.test.mjs)、[afterglow-page.test.mjs](../tests/afterglow-page.test.mjs)、[afterglow-storage.test.mjs](../tests/afterglow-storage.test.mjs)、[afterglow-launch.test.mjs](../tests/afterglow-launch.test.mjs) | 光圈與招牌規則、12 關與不夜城重播、配樂和聲、夜景圖、頁面流程與焦點、存檔合併、首頁與文件一致 |
+| 夜市別翻船 | [ferry-engine.test.mjs](../tests/ferry-engine.test.mjs)、[ferry-campaign.test.mjs](../tests/ferry-campaign.test.mjs)、[ferry-stage3.test.mjs](../tests/ferry-stage3.test.mjs)、[ferry-endless.test.mjs](../tests/ferry-endless.test.mjs)、[ferry-page.test.mjs](../tests/ferry-page.test.mjs)、[ferry-launch.test.mjs](../tests/ferry-launch.test.mjs) | 30 關、90 星、換菜、無盡長局、雙指輸入、設定、煙火和翻面提示；瀏覽器驗收見[第五階段](FERRY_STAGE5.md) |
+| 鏡花六影 | [sixfold-engine.test.mjs](../tests/sixfold-engine.test.mjs)、[sixfold-stage2.test.mjs](../tests/sixfold-stage2.test.mjs)、[sixfold-storage.test.mjs](../tests/sixfold-storage.test.mjs)、[sixfold-score.test.mjs](../tests/sixfold-score.test.mjs)、[sixfold-endless.test.mjs](../tests/sixfold-endless.test.mjs)、[sixfold-page.test.mjs](../tests/sixfold-page.test.mjs)、[sixfold-guards.test.mjs](../tests/sixfold-guards.test.mjs)、[sixfold-launch.test.mjs](../tests/sixfold-launch.test.mjs) | 鏡像合體規則、六種雜訊與 12 關三星重播、無盡萬花與萬花圖排版、多利安倒影配樂、頁面與焦點、存檔合併、防護與回歸、首頁與文件一致 |
 
 測試多使用固定時鐘、假 DOM、假 AudioContext 或假 SDK。Node 測試通過不代表真實瀏覽器能播放聲音、手機一定無溢出或真實付款成功。蛇的固定種子回放以實際方向輸入逐步通關、不依賴道具；這證明指定路線可完成，不代表所有路線與玩家操作都能過關。
 
 ## 瀏覽器驗收工具
 
-先依 [README](../README.md) 啟動本機 HTTP 預覽，再開啟：
+先依 [README](../README.md) 啟動本機 HTTP 預覽（`node tests/serve.mjs` 另同時支援 `/CashArcade/` 前綴），再開啟：
 
 | 本機頁面 | 用途 |
 | --- | --- |
@@ -73,17 +86,17 @@ node --test tests/*.test.mjs
 | [三款配樂試聽](http://127.0.0.1:4173/tests/arcade-music.html) | 打磚塊 30 關／首領／三幕，蛇與飛行的加速編曲及密集混音 |
 | [天盾配樂試聽](http://127.0.0.1:4173/tests/missile-music.html) | 20 關、兩個頭目階段、原生合成輸出與大音效疊加 |
 | [強襲驗收](http://127.0.0.1:4173/tests/assault-gallery.html) | 三關場景、頭目階段、12 組配樂 |
-| [突圍驗收](http://127.0.0.1:4173/CashArcade/tests/arena-gallery.html) | 三場景／頭目、亮暗版、減少動態、六首配樂＋三首過載＋密集混音 |
-| [碎星獵手驗收](http://127.0.0.1:4173/CashArcade/tests/asteroids-gallery.html) | 星域與頭目、直橫向、亮暗版、六首配樂、過載與密集混音 |
-| [光泡連鎖驗收](http://127.0.0.1:4173/CashArcade/tests/bubbles-gallery.html) | 三場景、落點及掉落、390 px 直向與橫向、三首配樂及密集混音 |
-| [極光疾馳驗收](http://127.0.0.1:4173/CashArcade/tests/aurora-gallery.html) | 三段公路、不同車速光流、直橫向、終段配樂及引擎混音 |
-| [突圍試玩台](http://127.0.0.1:4173/CashArcade/tests/arena-playtest.html) | 選波次實際操作，正常受傷，獨立於正式存檔 |
+| [突圍驗收](http://127.0.0.1:4173/tests/arena-gallery.html) | 三場景／頭目、亮暗版、減少動態、六首配樂＋三首過載＋密集混音 |
+| [碎星獵手驗收](http://127.0.0.1:4173/tests/asteroids-gallery.html) | 星域與頭目、直橫向、亮暗版、六首配樂、過載與密集混音 |
+| [光泡連鎖驗收](http://127.0.0.1:4173/tests/bubbles-gallery.html) | 三場景、落點及掉落、390 px 直向與橫向、三首配樂及密集混音 |
+| [極光疾馳驗收](http://127.0.0.1:4173/tests/aurora-gallery.html) | 三段公路、不同車速光流、直橫向、終段配樂及引擎混音 |
+| [突圍試玩台](http://127.0.0.1:4173/tests/arena-playtest.html) | 選波次實際操作，正常受傷，獨立於正式存檔 |
 
 這些驗收頁不載入付款 SDK，也不保存正式遊戲進度。量測使用瀏覽器 `OfflineAudioContext`；貪吃蛇頁直接顯示時長、RMS、peak、clipped，其餘試聽頁可產生播放器與臨時 WAV。打磚塊對照由程式直接啟動機關建立樣本，不是 30 關真實手動通關紀錄；蛇的回放模式則經實際移動和碰撞規則完成本關。
 
 涉及畫面或操作的改動，至少檢查：
 
-1. 桌面與 390px 寬度下 Canvas、文字、按鈕及付款區沒有橫向溢出。
+1. 桌面與 390px 寬度下 Canvas、文字、按鈕及付款區沒有橫向溢出（夜市別翻船一併確認亮暗主題）。
 2. 滑鼠、鍵盤、觸控；按鍵自動重複、按住／放開、失焦、隱藏分頁及全螢幕進出。
 3. 首次操作後出聲，音效／配樂分別靜音、音量及跨重載偏好；密集遊戲與真實輸出裝置都要確認。
 4. 修改特效時檢查「減少動態效果」及低效能密集場景；裝飾降級不能改規則。
@@ -104,8 +117,7 @@ node --test tests/*.test.mjs
 | 發布方式 | Deploy from a branch |
 | Branch／folder | `main`／`/(root)` |
 | 公開首頁 | [CashArcade](https://darkerduck.github.io/CashArcade/) |
-| 夜市別翻船 | [第 18 號遊戲](https://darkerduck.github.io/CashArcade/ferry/) · `/CashArcade/ferry/` |
-| 遊戲路徑 | `/CashArcade/snake/`、`/CashArcade/breakout/`、`/CashArcade/flappy/`、`/CashArcade/missile/`、`/CashArcade/assault/`、`/CashArcade/arena/` |
+| 遊戲路徑 | `/CashArcade/snake/`、`/CashArcade/breakout/`、`/CashArcade/flappy/`、`/CashArcade/missile/`、`/CashArcade/assault/`、`/CashArcade/drift/`、`/CashArcade/circuit/`、`/CashArcade/gravity/`、`/CashArcade/reactor/`、`/CashArcade/prism/`、`/CashArcade/pulse/`、`/CashArcade/arena/`、`/CashArcade/asteroids/`、`/CashArcade/bubbles/`、`/CashArcade/aurora/`、`/CashArcade/cogfront/`、`/CashArcade/afterglow/`、`/CashArcade/ferry/`、`/CashArcade/sixfold/` |
 
 `docs/` 是維護文件，不要把 Pages 來源切到 `/docs`。沒有套件編譯產物、`dist/` 或本專案自訂的 `.github/workflows` 測試設定；目前推送不會自動替你跑 Node 測試。GitHub 仍會產生 Pages build/deployment 工作，不能把這種部署工作當成遊戲測試。
 

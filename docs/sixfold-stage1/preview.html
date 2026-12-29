@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>鏡花六影 SIXFOLD：玩法試玩（灰盒）</title>
+<style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #050813; color: #e9f4ff; font: 14px/1.5 system-ui, "PingFang TC", sans-serif; overflow: hidden; overscroll-behavior: none; }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px; touch-action: none; user-select: none; -webkit-user-select: none; }
+    canvas { width: min(96vw, calc(100dvh - 128px)); aspect-ratio: 1; }
+    nav { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    button { min-height: 44px; padding: 0 14px; border: 1px solid #2c5a78; border-radius: 10px; background: #0b1730; color: inherit; font: inherit; }
+    button[aria-pressed="true"] { border-color: #57f1e3; color: #57f1e3; }
+    p { margin: 0; text-align: center; color: #9db8d0; min-height: 3em; max-width: 60ch; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="1280" aria-label="鏡花六影試玩畫面"></canvas>
+<p id="msg"></p>
+<nav id="nav"></nav>
+<script src="./levels.js"></script>
+<script src="./engine.js"></script>
+<script>
+'use strict';
+const E = SixfoldEngine, LEVELS = SixfoldLevels.LEVELS, cv = document.getElementById('c'), x = cv.getContext('2d'), msg = document.getElementById('msg'), nav = document.getElementById('nav');
+const PETAL = ['#7a6bff', '#3fa9ff', '#c65bff'];
+const TINT = ['#57f1e3', '#ff5fb4', '#ffcf73'], TAU = Math.PI * 2, S = 2;
+const art = document.createElement('canvas'); art.width = art.height = 1280; const ax = art.getContext('2d');
+let level = LEVELS[0], game = new E.Game(level), last = 0, pops = [], shake = 0, flash = 0, bright = 0.38;
+const HINT = ['你和鏡中的分身會同時移動。先撿光，再走到中間的鏡線合體引爆。', '兩面鏡，一共四個你。走到正中央會四個合一，爆得更大、分數加倍。', '三面鏡，一共六個你。靠近分身的危險，會用虛線殘影出現在你本人身邊。'];
+const say = text => { msg.textContent = text; };
+function pick(i) { level = LEVELS[i]; game = new E.Game(level); ax.clearRect(0, 0, 1280, 1280); pops = []; [...nav.children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))); say(`第 ${i + 1} 關 ${level.name}：${HINT[i]}（按方向鍵或拖曳開始）`); }
+LEVELS.forEach((l, i) => { const b = document.createElement('button'); b.textContent = `${i + 1} ${l.name}`; b.onclick = () => { pick(i); b.blur(); }; nav.append(b); });
+
+// 鍵盤
+const held = new Set(), KEYS = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+const steer = () => { let a = 0, b = 0; for (const k of held) { a += KEYS[k][0]; b += KEYS[k][1]; } game.setMove(Math.sign(a), Math.sign(b)); };
+const go = () => { if (game.state === 'cleared' || game.state === 'lost') { ax.clearRect(0, 0, 1280, 1280); game.restart(); } else if (game.state === 'ready') game.start(); else game.resume(); };
+addEventListener('keydown', e => { if (KEYS[e.code]) { e.preventDefault(); if (game.state !== 'running' && !e.repeat && game.time < 0.01) go(); held.add(e.code); steer(); } else if (e.code === 'KeyR' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); go(); steer(); } else if (e.code === 'KeyP') game.state === 'running' ? game.pause() : game.resume(); });
+addEventListener('keyup', e => { held.delete(e.code); steer(); });
+addEventListener('blur', () => { held.clear(); game.release(); game.pause(); });
+// 觸控／滑鼠：相對拖曳，手指不必壓在光點上
+let drag = null;
+addEventListener('pointerdown', e => { if (e.target.closest('button')) return; if (game.state !== 'running') go(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, px: game.p.x, py: game.p.y }; });
+addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const k = 640 / cv.clientWidth * 1.25; drag.px += (e.clientX - drag.x) * k; drag.py += (e.clientY - drag.y) * k; drag.x = e.clientX; drag.y = e.clientY; const l = Math.hypot(drag.px, drag.py); if (l > 288) { drag.px *= 288 / l; drag.py *= 288 / l; } game.setTarget(drag.px, drag.py); });
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (drag && e.pointerId === drag.id) { drag = null; game.setTarget(null); } });
+
+const line = (color, w, glow, draw, c = x) => { c.save(); c.strokeStyle = c.shadowColor = color; c.lineWidth = w; c.shadowBlur = glow; c.beginPath(); draw(c); c.stroke(); c.restore(); };
+const poly = (c, px, py, r, n, a = 0) => { for (let i = 0; i <= n; i++) c[i ? 'lineTo' : 'moveTo'](px + Math.cos(a + TAU * i / n) * r, py + Math.sin(a + TAU * i / n) * r); };
+
+/* 每次引爆都在底圖印上一圈花瓣，整局結束就是一朵只屬於這一局的花。 */
+function print(f) {
+    const color = PETAL[game.flowers.length % PETAL.length], at = f.points;
+    ax.save(); ax.translate(640, 640); ax.scale(S, S); ax.globalCompositeOperation = 'lighter'; ax.globalAlpha = f.core ? 0.75 : 0.6;
+    for (const q of at) for (let i = 0; i < f.charge; i++) { const a = Math.atan2(q.y, q.x) + TAU * i / f.charge, r = f.radius * 0.62; line(color, 1.1, 8, c => c.ellipse(q.x + Math.cos(a) * r / 2, q.y + Math.sin(a) * r / 2, r / 2, r / 6, a, 0, TAU), ax); }
+    ax.restore();
+}
+
+function draw(dt) {
+    const g = game, R = E.R;
+    shake *= Math.exp(-dt * 9); flash *= Math.exp(-dt * 6);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 1280, 1280);
+    x.setTransform(S, 0, 0, S, 640 + (Math.random() - .5) * shake, 640 + (Math.random() - .5) * shake);
+    x.save(); x.beginPath(); x.arc(0, 0, R, 0, TAU); x.clip();
+    const bg = x.createRadialGradient(0, 0, 20, 0, 0, R); bg.addColorStop(0, '#101a3c'); bg.addColorStop(1, '#070b1c'); x.fillStyle = bg; x.fillRect(-R, -R, 2 * R, 2 * R);
+    bright += ((g.state === 'cleared' ? 1 : 0.38) - bright) * Math.min(1, dt * 4);
+    x.globalAlpha = bright; x.drawImage(art, -320, -320, 640, 640); x.globalAlpha = 1;
+    const near = Math.max(0, 1 - g.mirrorDistance() / 60);
+    for (let i = 0; i < g.level.mirrors; i++) { const a = g.axis + Math.PI * i / g.level.mirrors; line(`rgba(190,235,255,${0.22 + near * (g.charge >= E.MIN_CHARGE ? 0.7 : 0.2)})`, 1.2 + near, 6 + near * 14, c => { c.moveTo(-Math.cos(a) * R, -Math.sin(a) * R); c.lineTo(Math.cos(a) * R, Math.sin(a) * R); }); }
+    if (g.level.mirrors > 1) line('rgba(190,235,255,.5)', 1.2, 8, c => c.arc(0, 0, E.CORE, 0, TAU));
+    for (const l of g.lights) { const fade = Math.min(1, l.life / 2), pulse = 1 + Math.sin(g.time * 6 + l.id) * 0.12; x.globalAlpha = 0.3 + 0.7 * fade; line(l.ring ? TINT[2] : '#d9fff9', 2.2, 12, c => poly(c, l.x, l.y, 7 * pulse, 4, 0)); x.globalAlpha = 1; }
+    for (const n of g.noise) {
+        if (n.warn > 0) { const k = 1 - n.warn / E.WARN, s = Math.min(1, (R - 14) / Math.hypot(n.x, n.y)); line(`rgba(255,86,110,${0.4 + 0.6 * k})`, 2, 12, c => c.arc(n.x * s, n.y * s, 26 - 14 * k, 0, TAU)); continue; }
+        if (n.kind === 'drift') line('#ff5a5f', 2.6, 14, c => { poly(c, n.x, n.y, n.r + 1, 4, g.time * 1.4 + n.id); c.moveTo(n.x - 6, n.y + 6); c.lineTo(n.x + 6, n.y - 6); });
+        else line('#ff9a3d', 2.6, 14, c => { poly(c, n.x, n.y, n.r + 2, 3, Math.atan2(n.vy, n.vx)); c.moveTo(n.x + 3, n.y); c.arc(n.x, n.y, 3, 0, TAU); });
+    }
+    // 殘影：分身附近的危險，折回本人身邊
+    for (const q of g.ghosts()) { x.save(); x.setLineDash([4, 4]); line(`rgba(255,150,140,${0.25 + q.near * 0.75})`, 1.8, 4, c => c.arc(q.x, q.y, q.r, 0, TAU)); x.restore(); }
+    for (const b of g.blasts) { const k = 1 - b.r / b.max; line(`rgba(255,240,200,${0.35 + k * 0.65})`, 3 + 7 * k, 24, c => c.arc(b.x, b.y, Math.max(1, b.r), 0, TAU)); }
+    g.copies.forEach((c0, i) => {
+        if (g.invuln > 0 && Math.floor(g.time * 18) % 2 && g.invuln > 0.36) return;
+        const color = i ? '#7fe9ff' : '#ffffff';
+        x.fillStyle = i ? 'rgba(90,220,255,.35)' : '#ffffff'; x.beginPath(); x.arc(c0.x, c0.y, i ? 6 : 7, 0, TAU); x.fill();
+        line(color, i ? 1.8 : 2.6, 14, c => c.arc(c0.x, c0.y, E.BODY + 1, 0, TAU));
+        if (g.charge) line(g.charge === E.MAX_CHARGE ? TINT[2] : TINT[0], 3, 12, c => c.arc(c0.x, c0.y, E.BODY + 6, -Math.PI / 2, -Math.PI / 2 + TAU * g.charge / E.MAX_CHARGE));
+    });
+    pops = pops.filter(p => (p.t -= dt) > 0);
+    x.textAlign = 'center'; for (const p of pops) { x.globalAlpha = Math.min(1, p.t * 2); x.fillStyle = p.color; x.font = `700 ${p.size}px system-ui`; x.fillText(p.text, p.x, p.y - (0.9 - p.t) * 26); } x.globalAlpha = 1;
+    if (flash > 0.02) { x.fillStyle = `rgba(255,80,90,${flash * 0.35})`; x.fillRect(-R, -R, 2 * R, 2 * R); }
+    x.restore();
+    line('rgba(120,170,210,.35)', 5, 0, c => c.arc(0, 0, R + 9, 0, TAU));
+    line(TINT[0], 5, 14, c => c.arc(0, 0, R + 9, -Math.PI / 2, -Math.PI / 2 + TAU * g.progress));
+    for (let i = 0; i < E.MAX_HP; i++) line(i < g.hp ? '#ff5fb4' : 'rgba(255,95,180,.2)', 2.4, 8, c => poly(c, -300 + i * 20, -300, 7, 4, 0));
+    x.fillStyle = '#e9f4ff'; x.font = '700 20px ui-monospace, monospace'; x.textAlign = 'right'; x.fillText(String(g.score), 308, -292);
+}
+
+function react(e) {
+    if (e.type === 'blast') { shake = Math.min(26, 6 + e.charge * (e.core ? 1.8 : 1.1)); print(game.flowers.at(-1)); pops.push({ x: e.points[0].x, y: e.points[0].y - 20, t: 0.9, size: e.core ? 26 : 18, color: TINT[2], text: e.core ? `全員合體 ×${e.charge}` : `合體 ×${e.charge}` }); }
+    if (e.type === 'kill') pops.push({ x: e.x, y: e.y, t: 0.7, size: 15, color: '#fff', text: `+${e.gain}` });
+    if (e.type === 'hurt') { shake = 22; flash = 1; }
+    if (e.type === 'heal') pops.push({ x: game.p.x, y: game.p.y + 34, t: 0.9, size: 16, color: '#ff5fb4', text: '生命 +1' });
+    if (e.type === 'start') say(HINT[level.id - 1]);
+    if (e.type === 'cleared') say(`開花完成！${e.time.toFixed(1)} 秒，${e.score} 分，受傷 ${game.hits} 次。按 Enter 或點畫面再玩一次。`);
+    if (e.type === 'lost') say(`${e.copy ? '是分身撞到了' : '本人撞到了'}，開花 ${Math.round(game.progress * 100)}%。按 Enter 或點畫面重試。`);
+}
+function frame(t) { const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; game.update(dt); for (const e of game.drain()) react(e); draw(dt); requestAnimationFrame(frame); }
+pick(0); requestAnimationFrame(frame);
+globalThis.preview = { get game() { return game; }, pick };
+</script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#0a1025">
+    <meta name="description" content="從淡水到澎湖，跑遍六區 30 晚夜市，挑戰 12 道料理。收集 90 顆星，或在無盡模式挑戰最高營收！">
+    <title>夜市別翻船 · 六港夜航 — CashArcade</title>
+    <link rel="icon" href="../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
+    <link rel="icon" href="../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32">
+    <link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16">
+    <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
+    <link rel="manifest" href="../site.webmanifest?v=1">
+    <link rel="stylesheet" href="../brand.css?v=2">
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main id="machine" data-state="ready" aria-label="夜市別翻船">
+    <header>
+        <a href="../" class="brand" aria-label="返回 CashArcade 大廳">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+            <img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt="">
+            <strong>CashArcade</strong>
+        </a>
+        <nav aria-label="遊戲工具">
+            <button type="button" id="help" aria-label="玩法說明" title="玩法說明">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14M12 17h.01"/></svg>
+                <span>玩法說明</span>
+            </button>
+            <button type="button" id="preferences" aria-label="音樂與畫面設定" title="音樂與畫面設定" aria-haspopup="dialog" aria-controls="settings">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 17V6l12-3v11M8 10l12-3"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></svg>
+            </button>
+            <button type="button" id="sound" aria-label="關閉音效" aria-pressed="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sound-on" d="M16 9a4.2 4.2 0 0 1 0 6 M19 5a9 9 0 0 1 0 14"/><path class="sound-off" d="m16 9 6 6m0-6-6 6"/></svg>
+            </button>
+            <button type="button" id="fullscreen" title="全螢幕 (F)" aria-label="全螢幕" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="expand" d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/><path class="shrink" d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/></svg>
+            </button>
+            <button type="button" id="pause" aria-label="暫停" title="暫停 (P)" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg>
+            </button>
+        </nav>
+    </header>
+
+    <section class="field" aria-label="夜市船">
+        <div class="world">
+            <canvas id="scene" width="960" height="540" tabindex="-1" aria-label="夜市船。左右方向鍵移動，空白鍵煮湯、取餐、送餐或搬桶，靠近幫浦按住下方向鍵抽水。">請使用支援 Canvas 的瀏覽器。</canvas>
+        </div>
+        <div class="intro">
+            <div id="location" class="location">淡水漁人碼頭</div>
+            <h1><span class="sr">夜市別翻船</span><canvas id="title" width="544" height="116" aria-hidden="true"></canvas></h1>
+            <p><b id="night"></b>　<span id="goal"></span></p>
+        </div>
+        <div class="launch">
+            <button type="button" class="gold" id="start"><i class="triangle"></i><span id="start-text">開始營業</span></button>
+            <button type="button" id="choose" class="secondary">選關 <span id="collected"></span></button>
+            <button type="button" id="endless" class="secondary" hidden>
+                <b aria-hidden="true">∞</b><span>挑戰無盡<small id="high-score"></small></span>
+            </button>
+        </div>
+        <div class="hud" hidden>
+            <div class="stat" id="earnings">
+                <span class="stat-caption"><i class="coin"></i>營收</span>
+                <span class="value"><b id="money">$0</b> <small id="quota"></small></span>
+                <div class="track"><span></span></div>
+            </div>
+            <div class="timer"><span id="shift-name"></span><b id="clock">1:30</b></div>
+            <div class="stat" id="water">
+                <span class="stat-caption"><i class="drop"></i>積水</span>
+                <b class="value" id="percent">0%</b>
+                <div class="track"><span></span></div>
+            </div>
+        </div>
+        <div class="orders" hidden>
+            <div id="port" class="orders-side" aria-label="左舷訂單"></div>
+            <div class="chain"><b id="chain"></b><span id="forecast"></span><strong id="flip-cue" hidden></strong></div>
+            <div id="starboard" class="orders-side" aria-label="右舷訂單"></div>
+        </div>
+        <div class="readout" hidden>
+            <div id="balance"><div class="scale"><i></i></div><strong id="lean"></strong></div>
+            <span id="hint"></span>
+        </div>
+        <div class="shade" id="overlay" hidden>
+            <section class="ticket" aria-labelledby="outcome" role="dialog">
+                <small id="eyebrow">淡水漁人碼頭</small>
+                <h2 id="outcome"></h2>
+                <p id="detail"></p>
+                <dl id="night-summary">
+                    <div><dt>營收</dt><dd id="end-money"></dd></div>
+                    <div><dt>送餐</dt><dd id="end-served"></dd></div>
+                    <div><dt>最高連單</dt><dd id="end-chain"></dd></div>
+                    <div><dt>積水</dt><dd id="end-water"></dd></div>
+                </dl>
+                <div class="stars" id="result-stars"></div>
+                <table id="records" aria-label="無盡模式個人紀錄" hidden>
+                    <thead><tr><th>項目</th><th>本局</th><th>個人最佳</th></tr></thead>
+                    <tbody id="best-results"></tbody>
+                </table>
+                <p id="star-note"></p>
+                <p id="unlock" hidden>已開放基隆廟口與無盡模式</p>
+                <p id="save-warning" class="save-warning" hidden></p>
+                <div class="buttons">
+                    <button type="button" class="gold" id="resume">繼續營業</button>
+                    <button type="button" id="retry">再來一次</button>
+                    <button type="button" class="gold" id="next" hidden>下一晚</button>
+                    <button type="button" id="challenge" hidden>挑戰無盡</button>
+                </div>
+                <div class="links">
+                    <button type="button" id="change" hidden>換菜再試</button>
+                    <button type="button" id="select-night">選關</button>
+                    <button type="button" id="home">回標題畫面</button>
+                </div>
+            </section>
+        </div>
+    </section>
+
+    <section class="controls" aria-label="跑攤操作">
+        <div class="move">
+            <button type="button" class="control" id="left" aria-label="往左跑"><i class="arrow"></i></button>
+            <button type="button" class="control" id="right" aria-label="往右跑"><i class="arrow"></i></button>
+            <span>左右移動</span>
+        </div>
+        <button type="button" class="control" id="act"><kbd>Space</kbd><span>互動</span></button>
+        <button type="button" class="control" id="pump">
+            <kbd>↓</kbd><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-3 5-7 9-7 13a7 7 0 0 0 14 0c0-4-4-8-7-13Z"/><path d="M9 15q.25 3 3 3"/></svg>按住抽水
+        </button>
+        <span class="pause-key"><kbd>P</kbd> 暫停</span>
+    </section>
+    <dialog id="route" aria-labelledby="route-title">
+        <button type="button" class="close" id="route-close" aria-label="關閉選關">×</button>
+        <div class="pier">
+            <h2 id="route-title">淡水漁人碼頭</h2>
+            <span id="route-count"></span>
+        </div>
+        <div id="ports" aria-label="選擇地區" role="group"></div>
+        <div id="nights" aria-label="選擇關卡" role="group"></div>
+        <div class="brief">
+            <div class="brief-title"><h3 id="night-title"></h3><span id="menu"></span></div>
+            <p id="lesson"></p>
+            <div id="signature" hidden>
+                <label for="special">招牌菜</label>
+                <select id="special" aria-describedby="special-info"></select>
+                <span id="special-info"></span>
+            </div>
+            <div id="goals" class="stars"></div>
+        </div>
+        <p id="route-note"></p>
+        <p id="route-warning" class="save-warning" hidden></p>
+        <button type="button" class="gold" id="depart"><i class="triangle"></i><span id="depart-text"></span></button>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settings-name">
+        <form method="dialog">
+            <button type="submit" class="close" aria-label="關閉設定">×</button>
+            <h2 id="settings-name">音樂與畫面設定</h2>
+            <div class="mix-row">
+                <span id="preview-track"></span><span id="music-track"></span>
+                <button type="button" id="music-toggle" aria-pressed="true">♫ 音樂開</button>
+            </div>
+            <div class="mix-row">
+                <label for="music-volume">音樂音量</label>
+                <input type="range" id="music-volume" min="0" max="100" step="5" value="65">
+                <output id="music-volume-value" for="music-volume">65%</output>
+            </div>
+            <div class="mix-row">
+                <span>畫面主題</span>
+                <button type="button" id="theme-toggle" aria-label="切換亮暗主題">◐ 主題</button>
+            </div>
+            <p>料理和船身音效可用上方喇叭鍵切換。</p>
+            <button type="submit" class="gold">完成</button>
+        </form>
+    </dialog>
+    <dialog id="guide" aria-labelledby="guide-name">
+        <form method="dialog">
+            <button type="submit" class="close" aria-label="關閉說明">×</button>
+            <small id="guide-port"></small>
+            <h2 id="guide-name">今晚怎麼開攤？</h2>
+            <ol>
+                <li><b>看左右訂單，走到攤位按互動</b>下料後可以離開，三個攤位能一起料理。有招牌菜時，每五位登船的客人有一位點招牌菜。<div id="recipes"></div></li>
+                <li><b>再按一次端餐，走到客人旁送餐</b>每側會先收到同菜色最早的訂單。準時送達第 2 單起，每單加 10 元。倒數歸零會催單、斷連。補送照收餐費與品質加價，不影響新連單。</li>
+                <li><b>搬冰桶穩船</b>你和客人各重 1 份，冰桶重 2 份。兩側相差 3 份就進水。先送較重那側的客人下船，或用互動把冰桶搬到較輕側。</li>
+                <li><b>船穩了，記得抽水</b>到攤位右邊的幫浦，按住抽水。進水時只能減緩水位上升，穩住船才能排水。下雨時船身平衡也會積水。鬆手或走開就會停，積水達 100% 會翻船。</li>
+                <li id="campaign-rule"><b>撐到打烊就能結算</b>達到營收目標且沒翻船就過關。營收星、水位星可以分次補，只有過關才會記錄。各晚的目標可在選關或暫停時查看。</li>
+                <li id="endless-rule" hidden><b>無盡模式以單局總營收為主</b>前五位客人只點魚丸湯和阿給，第六位點烤香腸。之後新菜會進駐空攤，每局都能遇到六區的料理與事件。連續 36 秒沒送餐會引來連續船浪，送出一份餐就能阻止後續船浪。翻船才結算，五項紀錄各自取最高，暫停不計時。</li>
+            </ol>
+            <p class="shortcuts">← → 或 A D 移動　空白鍵互動　↓ 或 S 抽水　P 暫停</p>
+            <button type="submit" class="gold">知道了</button>
+        </form>
+    </dialog>
+    <div class="sr" role="status" id="announce" aria-live="polite"></div>
+</main>
+<script src="../audio.js?v=18"></script>
+<script src="../music.js"></script>
+<script src="../neon-glow.js"></script>
+<script src="./score.js"></script>
+<script src="./levels.js"></script>
+<script src="./engine.js"></script>
+<script src="./endless.js"></script>
+<script src="./storage.js"></script>
+<script src="./harbor.js"></script>
+<script src="./cast.js"></script>
+<script src="./renderer.js"></script>
+<script src="./game.js?v=1"></script>
+</body>
+</html>

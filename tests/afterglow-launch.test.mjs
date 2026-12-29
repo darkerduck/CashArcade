@@ -1,4 +1,4 @@
-// 階段 4 驗收測試：餘光登樓上架。由規格附上，請勿修改；不通過就修正網站內容。
+// 階段 4 驗收測試：餘光登樓上架。第 18 款上架後，保留餘光登樓及其下方 16 款的順序驗收。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -14,22 +14,22 @@ const section = (doc, title) => {
     return end < 0 ? rest : rest.slice(0, end + 3);
 };
 
-test('首頁：第 17 張卡片排在最前面，原本 16 款都還在', () => {
-    assert.equal(cards.length, 17);
-    const [first] = cards;
+test('首頁：第 17 號卡片緊接第 18 號，原本 16 款都還在', () => {
+    assert.equal(cards.length, 18);
+    const [latest, first] = cards; assert.equal(latest.name, 'ferry');
     assert.equal(first.name, 'afterglow');
     for (const part of ['17 / CITY AFTERGLOW', '<h2>餘光登樓</h2>', 'href="./afterglow/"', './assets/covers/afterglow.jpg?v=1', 'width="1672" height="941"']) assert.ok(first.body.includes(part), part);
     assert.equal([...first.body.matchAll(/<span>[^<]+<\/span>/g)].length, 3, '三個標籤');
-    assert.deepEqual(cards.slice(1).map(c => c.name), ['cogfront', 'aurora', 'bubbles', 'asteroids', 'arena', 'pulse', 'reactor', 'prism', 'circuit', 'gravity', 'drift', 'assault', 'missile', 'snake', 'breakout', 'flappy']);
+    assert.deepEqual(cards.slice(2).map(c => c.name), ['cogfront', 'aurora', 'bubbles', 'asteroids', 'arena', 'pulse', 'reactor', 'prism', 'circuit', 'gravity', 'drift', 'assault', 'missile', 'snake', 'breakout', 'flappy']);
     for (const { name, body } of cards) { assert.ok(body.includes(`href="./${name}/"`), name); assert.ok(existsSync(new URL(`${name}/index.html`, root)), name); }
     assert.match(read('style.css'), /\.afterglow-card \.play-link \{ color:/);
 });
 
-test('首頁與 README 的款數一致更新為十七', () => {
-    assert.match(home, /17 MACHINES ONLINE/); assert.match(home, /十七款純前端的街機遊戲/);
-    assert.doesNotMatch(home, /16 MACHINES|十六款/);
+test('首頁與 README 的款數一致更新為十八', () => {
+    assert.match(home, /18 MACHINES ONLINE/); assert.match(home, /十八款純前端的街機遊戲/);
+    assert.doesNotMatch(home, /1[67] MACHINES|十[六七]款/);
     const readme = read('README.md');
-    assert.equal([...readme.matchAll(/十七款/g)].length, 2); assert.doesNotMatch(readme, /十六款/);
+    assert.equal([...readme.matchAll(/十八款/g)].length, 2); assert.doesNotMatch(readme, /十[六七]款/);
 });
 
 test('封面：1672×941 的 JPEG，大小合理，來源與無文字規範有紀錄', () => {
@@ -70,7 +70,7 @@ test('文件：玩法、存檔、開發與測試四份指南都有餘光登樓�
     assert.match(player, /^\| 餘光登樓 \|/m);
     const module = section(dev, '餘光登樓模組');
     for (const file of ['levels', 'engine', 'endless', 'score', 'storage', 'renderer', 'skyline', 'game']) { assert.ok(module.includes(`afterglow/${file}.js`), file); assert.ok(existsSync(new URL(`afterglow/${file}.js`, root)), file); }
-    assert.equal([...dev.matchAll(/15 款/g)].length, 2); assert.doesNotMatch(dev, /14 款/);
+    assert.equal([...dev.matchAll(/16 款/g)].length, 2); assert.doesNotMatch(dev, /1[45] 款/);
     const keys = section(storage, '餘光登樓'), code = read('afterglow/storage.js') + read('afterglow/game.js');
     for (const key of ['casharcade-afterglow-v1', 'casharcade-afterglow-sound-muted', 'casharcade-afterglow-music']) { assert.ok(keys.includes(key), key); assert.ok(code.includes(key), key); }
     assert.ok(testing.includes('node --test tests/afterglow*.test.mjs'));

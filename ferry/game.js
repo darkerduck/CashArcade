@@ -35,8 +35,6 @@
     });
     let playingPort = game.level.region;
     const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    const motionKey = 'casharcade-ferry-motion';
-    const motion = $('motion');
     let reduced = false;
     const guide = $('guide');
     const settings = $('settings');
@@ -85,12 +83,8 @@
         themeLabel();
         draw();
     });
-    try {
-        const saved = localStorage.getItem(motionKey);
-        if (saved === 'reduce' || saved === 'full') motion.value = saved;
-    } catch { /* Game play is independent of storage access. */ }
     function applyMotion() {
-        reduced = motion.value === 'reduce' || (motion.value !== 'full' && systemMotion.matches);
+        reduced = systemMotion.matches;
         machine.classList.toggle('reduced', reduced);
     }
     function draw() {
@@ -100,11 +94,6 @@
         });
     }
     applyMotion();
-    motion.addEventListener('change', () => {
-        try { localStorage.setItem(motionKey, motion.value); } catch { /* Session only. */ }
-        applyMotion();
-        draw();
-    });
     systemMotion.addEventListener?.('change', () => { applyMotion(); draw(); });
     FerryRenderer.drawTitle($('title'));
     document.fonts?.ready.then(() => FerryRenderer.drawTitle($('title')));

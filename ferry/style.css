@@ -356,7 +356,7 @@ li::marker { font-weight: bold; color: var(--gold); }
 .mix-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 59px; border-block-start: 1px dashed #54618a; font-size: 15px; }
 #music-track, #preview-track { color: var(--gold); text-align: left; }
 main[data-state=ready] #music-track, main:not([data-state=ready]) #preview-track { display: none; }
-#music-toggle, #theme-toggle, #motion { flex: none; min-height: 42px; border-radius: 9px; padding: 0 10px; background: #303e66; color: #ebf4ff; border: 0; font: inherit; }
+#music-toggle, #theme-toggle { flex: none; min-height: 42px; border-radius: 9px; padding: 0 10px; background: #303e66; color: #ebf4ff; border: 0; font: inherit; }
 #music-toggle[aria-pressed=true] { color: var(--ice); }
 #music-volume { accent-color: var(--ice); min-width: 0; flex: 1; height: 42px; cursor: pointer; }
 #music-volume-value { color: var(--ice); font: bold 16px var(--mono); width: 4ch; }

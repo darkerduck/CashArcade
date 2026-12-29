@@ -89,7 +89,7 @@ test('ferry sounds resolve to the shared synth and each port is covered in the g
         for (const dish of region.menu) assert.ok(guide.includes(dish.name));
     }
     const storage = read('docs/STORAGE_AND_PAYMENTS.md');
-    for (const suffix of ['v1','sound-muted','music-muted','music-volume','motion']) {
+    for (const suffix of ['v1','sound-muted','music-muted','music-volume']) {
         assert.ok(storage.includes('casharcade-ferry-' + suffix));
     }
     assert.ok(read('docs/TESTING_AND_DEPLOYMENT.md').includes('node --test tests/ferry*.test.mjs'));

@@ -161,7 +161,7 @@ globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1 });
 | `ferry/score.js` | 依港口編號 1 至 6 選曲，每首 16 小節，由共用 `music.js` 合成 |
 | `ferry/game.js` | 大廳和遊戲介面、輸入、設定、配樂、音效與深色主題光暈 |
 
-關卡和無盡模式都由 `level.region` 選用港景及曲目。開攤後才啟動配樂，無盡換港時重新選曲。進水、翻面和事件預警會短暫降低配樂音量。音效見共用 `audio.js` 的 `ferry` 系列。減少動態會停用裝飾動作，保留水位、傾斜、指向和操作時限。
+關卡和無盡模式都由 `level.region` 選用港景及曲目。開攤後才啟動配樂，無盡換港時重新選曲。進水、翻面和事件預警會短暫降低配樂音量。音效見共用 `audio.js` 的 `ferry` 系列。作業系統設定減少動態時會停用裝飾動作，保留水位、傾斜、指向和操作時限。
 
 第 18 號卡片使用 [ferry.jpg](../assets/covers/ferry.jpg)，由 imagegen 參考打磚塊、天盾和霓虹飛行的用色與材質生成，轉存為 1672 × 941 JPEG。[完整生成提示](../assets/covers/ferry-prompt.txt)及[整合驗收](FERRY_STAGE5.md)隨專案保存。
 

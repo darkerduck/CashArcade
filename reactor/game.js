@@ -4,7 +4,8 @@
     const BEST = 'casharcade-reactor-best-v1';
     const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
     let best = Number(read(BEST)); if (!Number.isSafeInteger(best) || best < 0 || best > 1e12) best = 0;
-    let theme = read('casharcade-theme') === 'light' ? 'light' : 'dark'; document.documentElement.dataset.theme = theme;
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
+    const theme = 'dark'; document.documentElement.dataset.theme = theme;
     let game = new Game(), previous = 0, lastHud = 0, lastRender = 0, lastRenderKey = '', toastUntil = 0, reported = false;
     const canvas = $('game-canvas'), renderer = new ReactorPinballRenderer.Renderer(canvas);
     const sound = CashArcadeAudio.create({ storageKey: 'casharcade-reactor-sound-muted', toggleButton: $('sound-toggle'), musicMix: true });
@@ -116,7 +117,6 @@
         }
     }
     $('start').addEventListener('click', () => begin()); $('retry').addEventListener('click', () => begin(true)); $('pause').addEventListener('click', togglePause);
-    $('theme-toggle').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = theme; write('casharcade-theme', theme); lastRender = 0; });
     function wake() { sound.resume(); music.wake(); }
     function press(e, action) {
         if (game.state !== 'running' || game.tilted || (action === 'plunger' && !game.staged) || (e.pointerType === 'mouse' && e.button !== 0)) return;

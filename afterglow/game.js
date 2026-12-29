@@ -125,7 +125,7 @@
     let prev = 0;
     let dirty = true;
     let lastHud = 0;
-    let reducedMotion = settings.reducedMotion !== null ? Boolean(settings.reducedMotion) : systemMotion;
+    let reducedMotion = systemMotion;
     let drawerOpen = false;
     let pausedByDrawer = false;
     let lastFocusBeforeDrawer = null;
@@ -1265,40 +1265,15 @@
     window.addEventListener('pagehide', () => { onInterrupt(); music.pause(); save(); });
     window.addEventListener('resize', () => { dirty = true; });
 
-    // Reduced motion (persisted in AfterglowStorage; null follows system preference)
-    $('motion').checked = reducedMotion;
-    $('motion').addEventListener('change', () => {
-        reducedMotion = Boolean($('motion').checked);
-        settings.reducedMotion = reducedMotion;
-        save();
-        dirty = true;
-    });
+    // No on-page option by design: only follow the operating system preference.
     motionQuery?.addEventListener?.('change', e => {
-        systemMotion = Boolean(e.matches);
-        if (settings.reducedMotion === null) {
-            reducedMotion = systemMotion;
-            $('motion').checked = reducedMotion;
-            dirty = true;
-        }
+        reducedMotion = Boolean(e.matches);
+        dirty = true;
     });
 
-    function displayTheme() {
-        const isLight = document.documentElement.dataset.theme === 'light';
-        $('theme').setAttribute?.('aria-pressed', String(isLight));
-        $('theme').textContent = isLight ? '☀ 淺色主題' : '◐ 深色主題';
-        const meta = document.querySelector?.('meta[name="theme-color"]');
-        if (meta && meta !== machine) meta.setAttribute?.('content', isLight ? '#dce8f3' : '#060b18');
-        renderer.setTheme?.(isLight ? 'light' : 'dark');
-        dirty = true;
-    }
-    try { document.documentElement.dataset.theme = local?.getItem('casharcade-theme') === 'light' ? 'light' : 'dark'; } catch {}
-    if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = 'dark';
-    $('theme').addEventListener('click', () => {
-        const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-        document.documentElement.dataset.theme = next;
-        try { local?.setItem('casharcade-theme', next); } catch { $('notice').textContent = '無法儲存主題偏好；本頁仍可正常遊玩。'; }
-        displayTheme();
-    });
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
+    document.documentElement.dataset.theme = 'dark';
+    renderer.setTheme?.('dark');
 
     // Fullscreen
     $('fullscreen').addEventListener('click', toggleFullscreen);
@@ -1380,7 +1355,6 @@
         },
     });
 
-    displayTheme();
     syncAudioUi();
     fullscreenLabel();
     levelMenu();

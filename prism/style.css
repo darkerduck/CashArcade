@@ -707,6 +707,8 @@ html[data-theme="light"] #held {
     padding: 6px 8px;
 }
 
+.drawer-toggles button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
 .muted {
     margin: 6px 0 0;
     font: 12px/1.65 system-ui, -apple-system, sans-serif;

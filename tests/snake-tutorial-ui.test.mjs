@@ -143,8 +143,8 @@ test('pointer slider release returns focus without scrolling, starting, or inter
         assert.equal(h.read('document.activeElement.id'), 'game-canvas');
         h.element('key-target').focus(); h.element(id).emit('pointerdown', { pointerId: 10 });
         await h.pointer('pointerup', id, 10); assert.equal(h.read('document.activeElement.id'), 'game-canvas');
-        await h.pointer('pointerdown', id, 11); h.element('theme-toggle').focus();
-        await h.pointer('pointerup', id, 11); assert.equal(h.read('document.activeElement.id'), 'theme-toggle');
+        await h.pointer('pointerdown', id, 11); h.element('sound-toggle').focus();
+        await h.pointer('pointerup', id, 11); assert.equal(h.read('document.activeElement.id'), 'sound-toggle');
         for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Tab']) {
             const event = await h.key(key, { target: id, repeat: true }); assert.equal(event.defaultPrevented, false);
             assert.equal(h.read('countdown'), 0);
@@ -158,7 +158,7 @@ test('pointer slider release returns focus without scrolling, starting, or inter
 });
 
 test('button focus keeps letter controls, native Space/Enter dispatches once, and text/browser shortcuts stay untouched', async () => {
-    for (const id of ['theme-toggle', 'sound-toggle', 'music-toggle', 'fullscreen-button', 'pause-button']) {
+    for (const id of ['sound-toggle', 'music-toggle', 'fullscreen-button', 'pause-button']) {
         const h = await practiceHarness();
         for (const key of [' ', 'Enter']) { assert.equal((await h.key(key, { target: id })).defaultPrevented, false); assert.equal(h.read('countdown'), 0); }
         await h.key('e', { target: id }); h.tick(1001); assert.equal(h.read('game.state'), 'running');

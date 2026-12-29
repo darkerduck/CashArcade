@@ -442,6 +442,7 @@ canvas{
 .sound-buttons,.drawer-toggles{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .drawer-toggles{margin-top:12px}
 .sound-buttons button,.drawer-toggles button{min-height:36px;padding:7px 8px;font-size:11.5px}
+.drawer-toggles button:last-child:nth-child(odd){grid-column:1/-1}
 .sound label{
   font-size:11px;color:var(--muted);
   display:flex;justify-content:space-between;margin-top:11px;

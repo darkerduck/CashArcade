@@ -4,8 +4,10 @@
     const storage=NeonDriftStorage.create(), settings=storage.load(), audio=new NeonDriftAudio.Audio();
     let game=new Game(settings.track), renderer=new NeonDriftRenderer.Renderer($('game-canvas'));
     const keys=new Set(), pointers=new Map();let previous=0,reported=false,lastHud=0,lastRender=0,lastRenderKey='';
-    let theme='dark';try{theme=localStorage.getItem('casharcade-theme')==='light'?'light':'dark';}catch{}
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
+    const theme='dark';
     document.documentElement.dataset.theme=theme;
+    // No on-page option by design: only follow the operating system preference.
     const systemMotion=matchMedia('(prefers-reduced-motion: reduce)');
     function save(){if(!storage.save(settings))$('storage-note').textContent='瀏覽器無法儲存紀錄；仍可在本頁免費遊玩。';}
     if(!storage.available)$('storage-note').textContent='瀏覽器儲存不可用；紀錄只保留在本頁。';
@@ -19,11 +21,9 @@
     function pause(){if(game.state==='running'){game.pause();audio.pause();clearInput();record();$('pause').textContent='繼續';overlay('夜色，等你回來。','時間已停止。準備好後繼續這一圈。','繼續駕駛 →','RACE PAUSED');}else if(game.state==='paused')start();}
     function renderTracks(){$('tracks').replaceChildren();TRACKS.forEach((track,i)=>{const b=document.createElement('button');b.className='track';b.type='button';b.disabled=i>settings.unlocked;b.setAttribute('aria-pressed',String(i===settings.track));b.innerHTML='<span>'+(i>settings.unlocked?'🔒':'0'+(i+1))+'</span><div><b>'+track.name+'</b><small>'+track.zone+'</small></div>';b.addEventListener('click',()=>ready(i));$('tracks').append(b);});$('track-note').textContent=['寬闊弧線，找回轉向與甩尾的節奏。','連續彎道，考驗出彎時機與路線。','高速與急彎交錯，挑戰更乾淨的單圈。'][settings.track];}
     $('start').addEventListener('click',start);$('pause').addEventListener('click',pause);$('retry').addEventListener('click',()=>ready());
-    $('theme-toggle').addEventListener('click',()=>{theme=theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('casharcade-theme',theme);}catch{}});
     function soundUI(){for(const [id,key,label] of [['sound-toggle','sound','♪ 音效'],['music-toggle','music','♫ 音樂']]){$(id).textContent=label+'：'+(settings[key]?'開':'關');$(id).setAttribute('aria-pressed',String(settings[key]));}audio.configure(settings);}
     for(const [id,key] of [['sound-toggle','sound'],['music-toggle','music']])$(id).addEventListener('click',()=>{audio.unlock();settings[key]=!settings[key];soundUI();save();});
     $('volume').value=settings.volume*100;$('volume-value').value=Math.round(settings.volume*100)+'%';$('volume').addEventListener('input',()=>{settings.volume=Number($('volume').value)/100;$('volume-value').value=Math.round(settings.volume*100)+'%';soundUI();save();});
-    $('motion').checked=settings.reducedMotion;$('motion').addEventListener('change',()=>{settings.reducedMotion=$('motion').checked;save();});
     for(const id of ['left','right','drift']){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();if(game.state!=='running')return;audio.unlock();pointers.set(e.pointerId,id);b.classList.add('active');b.setPointerCapture(e.pointerId);});const release=e=>{pointers.delete(e.pointerId);b.classList.toggle('active',[...pointers.values()].includes(id));};b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',release);b.addEventListener('contextmenu',e=>e.preventDefault());}
     const controls=['ArrowLeft','ArrowRight','KeyA','KeyD','Space','ShiftLeft','ShiftRight'];
     document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea')||((e.code==='Space'||e.code==='Enter')&&e.target.closest('button,a')))return;if(controls.includes(e.code)){e.preventDefault();if(game.state==='running'){audio.unlock();keys.add(e.code);};}if(!e.repeat&&['KeyP','Escape'].includes(e.code)){e.preventDefault();pause();}if(!e.repeat&&e.code==='KeyR'){e.preventDefault();ready();}});
@@ -40,6 +40,6 @@
             overlay(game.state==='destroyed'?'車輛爆炸，維修後再戰。':game.won?'第一名！'+(next?'下一條賽道已解鎖。':'三條賽道全部征服。'):'這次未奪冠，再挑戰一次。',stats+(game.won?'':'。須完整有效繞圈、贏得第一名且車未毀才能晉級。'),next?'前往下一賽道 →':'免費重試 →',game.state==='destroyed'?'CAR DESTROYED':game.won?'RACE WON':'RACE COMPLETE');
             $('live').textContent=$('overlay-title').textContent+' '+stats;
         }
-        audio.update(game);const reducedMotion=settings.reducedMotion||systemMotion.matches;const renderKey=[game.track.id,game.state,theme,reducedMotion,innerWidth,innerHeight,Boolean(document.fullscreenElement)].join(':');if(((game.state==='running'||renderer.busy)&&now-lastRender>=1000/61)||renderKey!==lastRenderKey){renderer.render(game,{theme,reducedMotion});globalThis.CashArcadeNeon?.apply(renderer.canvas,{theme,strength:1});lastRender=now;lastRenderKey=renderKey;}if(now-lastHud>80){updateHud();lastHud=now;}requestAnimationFrame(frame);}
+        audio.update(game);const reducedMotion=systemMotion.matches;const renderKey=[game.track.id,game.state,theme,reducedMotion,innerWidth,innerHeight,Boolean(document.fullscreenElement)].join(':');if(((game.state==='running'||renderer.busy)&&now-lastRender>=1000/61)||renderKey!==lastRenderKey){renderer.render(game,{theme,reducedMotion});globalThis.CashArcadeNeon?.apply(renderer.canvas,{theme,strength:1});lastRender=now;lastRenderKey=renderKey;}if(now-lastHud>80){updateHud();lastHud=now;}requestAnimationFrame(frame);}
     renderTracks();soundUI();updateHud();requestAnimationFrame(frame);
 })();

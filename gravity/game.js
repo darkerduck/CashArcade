@@ -7,6 +7,7 @@
     const sound = CashArcadeAudio.create({ storageKey: 'casharcade-gravity-sound-muted', toggleButton: $('sound-toggle'), outputLevel: .7, musicMix: true });
     const music = CashArcadeMusic.create({ score: CashArcadeExpansionScores.gravity, storagePrefix: 'casharcade-gravity-music',
         toggleButton: $('music-toggle'), volumeInput: $('music-volume'), volumeLabel: $('music-volume-value'), trackLabel: $('music-track'), audioOutput: sound.musicOutput, initialLevel: settings.selected + 1 });
+    // No on-page option by design: only follow the operating system preference.
     const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
     const finePointer = matchMedia('(pointer: fine)');
     const setTimer = globalThis.setTimeout, clearTimer = globalThis.clearTimeout;
@@ -16,17 +17,12 @@
     let drawerOpen = false, pausedByDrawer = false, lastFocusBeforeDrawer = null, chromeTimer = null;
     let sfxMuted = false;
     try {
-        theme = localStorage.getItem('casharcade-theme') === 'light' ? 'light' : 'dark';
         sfxMuted = localStorage.getItem('casharcade-gravity-sound-muted') === '1';
     } catch { /* Local preferences remain usable. */ }
 
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
     function applyTheme() {
         document.documentElement.dataset.theme = theme;
-        const isLight = theme === 'light';
-        $('theme-toggle').setAttribute('aria-pressed', String(isLight));
-        $('theme-toggle').textContent = isLight ? '☀ 淺色主題' : '◐ 深色主題';
-        const meta = document.querySelector?.('meta[name="theme-color"]');
-        if (meta && meta !== machine) meta.setAttribute?.('content', isLight ? '#e8f0f9' : '#070e1d');
         renderKey = '';
     }
 
@@ -316,8 +312,6 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) { onInterrupt(); previous = 0; } else { clearInput(); previous = 0; } });
     window.addEventListener('pagehide', () => { if (game.state === 'running') pause(); music.pause(); save(); });
     window.addEventListener('resize', () => { renderKey = ''; });
-    $('motion').checked = settings.reducedMotion; $('motion').addEventListener('change', () => { settings.reducedMotion = $('motion').checked; save(); renderKey = ''; });
-    $('theme-toggle').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('casharcade-theme', theme); } catch { /* Current page still changes. */ } applyTheme(); });
     $('fullscreen').addEventListener('click', toggleFullscreen);
     $('overlay-fullscreen').addEventListener('click', toggleFullscreen);
     $('drawer-fullscreen').addEventListener('click', toggleFullscreen);
@@ -346,7 +340,7 @@
         if (game.state === 'lost' && !reported && !lostAt) lostAt = now;
         if (game.state !== 'lost') lostAt = 0;
         if (!reported && (game.state === 'delivered' || (game.state === 'lost' && now - lostAt >= 700))) finished();
-        const reducedMotion = settings.reducedMotion || motionQuery.matches;
+        const reducedMotion = motionQuery.matches;
         const nextKey = [game.levelIndex, game.state, theme, reducedMotion, innerWidth, innerHeight, isFullscreen()].join(':');
         if (game.state === 'running' || renderer.busy || (lostAt && !reported) || nextKey !== renderKey) {
             renderer.render(game, { theme, reducedMotion, dt });

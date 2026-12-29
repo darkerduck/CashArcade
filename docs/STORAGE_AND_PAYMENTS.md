@@ -27,7 +27,8 @@
 
 | 儲存位置 | 鍵 | 用途 |
 | --- | --- | --- |
-| localStorage | `casharcade-theme` | 所有遊戲與首頁共用亮暗偏好；無偏好預設暗版 |
+| localStorage | `casharcade-theme` | 亮暗偏好。只有夜市別翻船讀寫；首頁與其他遊戲固定深色，既有資料不刪除 |
+| localStorage | 各遊戲存檔的 `reducedMotion`（光路拼接為 `motion`） | 舊的減少動態選項。欄位為相容舊存檔而保留，不再影響畫面；特效只跟隨裝置設定 |
 | localStorage | `casharcade-high-score` | 舊平面貪吃蛇最高分，保留但不混入 3D 戰役 |
 | localStorage | `casharcade-snake-3d-high-score` | 三維貪吃蛇戰役最高分 |
 | localStorage | `casharcade-snake-3d-tutorial-v1` | 第0關步驟、完成／跳過標記、當前練習局、步驟起點與速度偏好；不影響正式存檔或付費資格 |
@@ -69,7 +70,7 @@
 | `casharcade-ferry-sound-muted` | 音效靜音，1 為靜音 |
 | `casharcade-ferry-music-muted` | 配樂靜音，1 為靜音，與音效各自保存 |
 | `casharcade-ferry-music-volume` | 配樂音量 0 到 1，預設 0.65 |
-| `casharcade-theme` | 與大廳共用的深色或淺色主題，預設深色 |
+| `casharcade-theme` | 深色或淺色主題，預設深色。大廳與其他遊戲固定深色，不受影響 |
 
 每關的 `clear`、`income`、`water` 只在過關時合併，補星會保留過去的成果。從第 1 晚起連續通關的數量決定開放範圍，通過第 5 晚便能玩無盡。無盡模式只在翻船後更新 `revenue`、`served`、`time`、`bestCombo`、`perfects`，各自取最大值。營業時間以完整秒數計，不含暫停。
 
@@ -142,7 +143,7 @@
 
 ### 儲存不可用
 
-音訊／主題偏好寫入失敗可只維持當頁狀態，但不能將這種降級套用到付費存檔。蛇、打磚塊、天盾與強襲無法確認必要進度或付款意圖時，會阻止相關開局並顯示原因。不要為了讓按鈕可點而移除保存前置檢查。
+音訊偏好寫入失敗可只維持當頁狀態，但不能將這種降級套用到付費存檔。蛇、打磚塊、天盾與強襲無法確認必要進度或付款意圖時，會阻止相關開局並顯示原因。不要為了讓按鈕可點而移除保存前置檢查。
 
 ## SDK 與單一付款入口
 

@@ -4,6 +4,7 @@
     const storage = PulseStorage.create(), settings = storage.load();
     const audio = new PulseAudio.Transport(), renderer = new PulseRenderer.Renderer($('game-canvas'));
     const machine = $('machine'), drawer = $('game-drawer'), backdrop = $('drawer-backdrop'), hudControls = $('hud-controls');
+    // No on-page option by design: only follow the operating system preference.
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const finePointer = matchMedia('(pointer: fine)');
     const setTimer = globalThis.setTimeout, clearTimer = globalThis.clearTimeout;
@@ -16,15 +17,9 @@
     let drawerOpen = false, pausedByDrawer = false, lastFocusBeforeDrawer = null, chromeTimer = null;
     let fallbackFullscreen = false;
 
-    try { theme = localStorage.getItem('casharcade-theme') === 'light' ? 'light' : 'dark'; } catch {}
-
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
     function applyTheme() {
         document.documentElement.dataset.theme = theme;
-        const isLight = theme === 'light';
-        $('theme-toggle').setAttribute('aria-pressed', String(isLight));
-        $('theme-toggle').textContent = isLight ? '☀ 淺色主題' : '◐ 深色主題';
-        const meta = document.querySelector?.('meta[name="theme-color"]');
-        if (meta && meta !== machine) meta.setAttribute?.('content', isLight ? '#e8f0f9' : '#070e1d');
         lastRenderKey = '';
     }
 
@@ -406,11 +401,6 @@
     backdrop.addEventListener('click', () => closeDrawer());
 
     $('difficulty').addEventListener('change', () => { settings.difficulty = $('difficulty').value; ready(); });
-    $('theme-toggle').addEventListener('click', () => {
-        theme = theme === 'dark' ? 'light' : 'dark';
-        try { localStorage.setItem('casharcade-theme', theme); } catch {}
-        applyTheme();
-    });
 
     for (const [id, quickId, key] of [['sound-toggle', 'sound-quick', 'sound'], ['music-toggle', 'music-quick', 'music']]) {
         const toggle = () => { settings[key] = !settings[key]; soundUI(); save(); };
@@ -431,8 +421,6 @@
     $('offset').addEventListener('input', () => changeOffset(Number($('offset').value)));
     $('offset-reset').addEventListener('click', () => changeOffset(0));
     $('calibrate').addEventListener('click', beginCalibration);
-    $('motion').checked = settings.reducedMotion;
-    $('motion').addEventListener('change', () => { settings.reducedMotion = $('motion').checked; save(); });
 
     machine.addEventListener('pointermove', event => { if (event.pointerType === 'mouse' || event.pointerType === '') showChrome(); });
     machine.addEventListener('pointerdown', showChrome);
@@ -520,12 +508,12 @@
             if (game.state === 'finished' && !reported) finish();
         }
         if (calibration && audio.calibrationPosition() > 20) completeCalibration();
-        const renderKey = [game.chart.trackIndex, game.state, theme, settings.reducedMotion, motion.matches, innerWidth, innerHeight, Boolean(calibration), isFullscreen()].join(':');
+        const renderKey = [game.chart.trackIndex, game.state, theme, motion.matches, innerWidth, innerHeight, Boolean(calibration), isFullscreen()].join(':');
         if (((game.state === 'running' || calibration || renderer.busy) && now - lastRender > 1000 / 60) || renderKey !== lastRenderKey) {
             renderer.render(game, {
                 time: game.state === 'running' ? audio.position() : game.time,
                 theme,
-                reducedMotion: settings.reducedMotion || motion.matches,
+                reducedMotion: motion.matches,
                 countdown: audio.countdown(),
                 calibration: calibration ? { position: audio.calibrationPosition(), count: calibration.samples.length } : null
             });

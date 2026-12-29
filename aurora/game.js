@@ -19,14 +19,13 @@
     const awake = () => { sound.resume(); music.wake(); };
     const live = () => view === 'running' && !dialog.open;
     const input = AuroraInput.create({ buttons: controls, enabled: live, pause, retry, wake: awake });
-    try { if (localStorage.getItem('casharcade-theme') === 'light') theme = 'light'; } catch { /* Optional setting. */ }
     function text(id, value) {
         const el = $(id);
         if (el.textContent !== String(value)) el.textContent = value;
     }
+    // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
     function syncTheme() {
         document.documentElement.dataset.theme = theme;
-        $('theme-toggle').setAttribute('aria-pressed', String(theme === 'light'));
         dirty = true;
     }
     function hud() {
@@ -136,11 +135,6 @@
             if (game.level.id < 9) load(game.level.id + 1);
             else showRoutes();
         } else if (view === 'ready' || view === 'lost') load(game.level.id, true);
-    });
-    $('theme-toggle').addEventListener('click', () => {
-        theme = theme === 'dark' ? 'light' : 'dark';
-        try { localStorage.setItem('casharcade-theme', theme); } catch { /* Keep the page usable. */ }
-        syncTheme();
     });
     function expanded() { return document.fullscreenElement === machine || machine.classList.contains('fullscreen-fallback'); }
     function markFullscreen() {

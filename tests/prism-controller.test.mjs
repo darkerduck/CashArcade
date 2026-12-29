@@ -40,8 +40,9 @@ test('progress guard only warns while a live round would be lost',()=>{
 test('missing audio and denied storage still allow a complete first loop',()=>{
     const h=fixture({audio:false,denied:true});assert.equal(h.elements.get('sound-toggle').disabled,true);assert.equal(h.elements.get('music-toggle').disabled,true);assert.match(h.elements.get('notice').textContent,/無法儲存/);h.click('start');h.key('Space');h.frame();assert.equal(h.game.loops,1);
 });
-test('preferences honor system reduced motion unless explicitly chosen, and theme toggles',()=>{
-    const a=fixture({reduced:true,theme:'light'});assert.equal(a.elements.get('motion').checked,true);assert.equal(a.renders.at(-1).light,true);a.click('theme');assert.equal(a.renders.at(-1).light,false);
-    const b=fixture({reduced:true,saved:{best:90,chain:2,motion:false}});assert.equal(b.elements.get('motion').checked,false);assert.equal(b.elements.get('best').textContent,90);b.elements.get('motion').checked=true;b.elements.get('motion').fire('change');b.frame();assert.equal(b.renders.at(-1).motion,true);assert.equal(JSON.parse(b.values.get('casharcade-prism-v1')).motion,true);
+test('reduced motion follows only the system, and a light theme saved earlier no longer applies',()=>{
+    const a=fixture({reduced:true,theme:'light',saved:{best:90,chain:2,motion:false}});assert.equal(a.renders.at(-1).motion,true);assert.equal(a.renders.at(-1).light,false);assert.equal(a.elements.get('best').textContent,90);
+    const b=fixture({saved:{best:1,chain:1,motion:true}});assert.equal(b.renders.at(-1).motion,false);
+    for(const id of ['theme','motion'])assert.equal(a.elements.has(id),false);
 });
 test('a pending level-up clear cannot restart music after a background pause',()=>{const h=fixture();h.click('start');h.game.loops=3;h.key('Space');assert.equal(h.game.level,2);h.window.fire('blur');const starts=h.musicCalls.filter(e=>e[0]==='start').length;h.frame();assert.equal(h.game.state,'paused');assert.equal(h.musicCalls.filter(e=>e[0]==='start').length,starts);assert.equal(h.audioCalls.includes('win'),false);h.click('start');assert.equal(h.musicCalls.at(-1)[0],'start');assert.equal(h.musicCalls.at(-1)[1],2);});

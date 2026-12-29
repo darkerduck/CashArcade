@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鏡花六影 SIXFOLD：配樂試聽</title>
+<style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; padding: 20px 16px 32px; background: #050816; color: #eef6ff; font: 15px/1.6 system-ui, "PingFang TC", sans-serif; }
+    main { width: min(760px, 100%); margin: 0 auto; display: grid; gap: 16px; }
+    h1 { margin: 0; font-size: 22px; } p { margin: 0; color: #93afc9; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button { min-height: 44px; padding: 0 16px; border: 1px solid #2c5a78; border-radius: 10px; background: #0c1428; color: inherit; font: inherit; cursor: pointer; }
+    button[aria-pressed="true"] { border-color: #57f1e3; color: #57f1e3; background: #10263a; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #ffcf73; outline-offset: 2px; }
+    canvas { width: 100%; height: auto; border: 1px solid #1c3550; border-radius: 12px; background: #070b1c; }
+    label { display: flex; gap: 10px; align-items: center; } input { accent-color: #57f1e3; }
+</style>
+</head>
+<body>
+<main>
+    <h1>鏡花六影：配樂試聽</h1>
+    <p>後 8 小節是前 8 小節的倒影：旋律上下翻轉，和弦也跟著翻。圖上左右兩半剛好上下相反。</p>
+    <div class="row" id="themes" role="group" aria-label="曲子"></div>
+    <div class="row" id="phases" role="group" aria-label="編曲層次"></div>
+    <canvas id="roll" width="1520" height="420" role="img" aria-label="旋律圖：後半段是前半段的上下倒影"></canvas>
+    <div class="row">
+        <button type="button" id="stop">停止</button>
+        <button type="button" id="toggle"></button>
+        <label>音量 <input id="volume" type="range" min="0" max="100" step="5"> <span id="volume-label"></span></label>
+    </div>
+    <p id="track" role="status"></p>
+</main>
+<script src="../../music.js"></script>
+<script src="./score.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), S = SixfoldScore, SONGS = [[1, '單影（一面鏡）'], [5, '十字迴廊（兩面鏡）'], [9, '六瓣（三面鏡）'], [13, '無盡萬花（無盡模式）']], HEAT = ['0 開場', '1 加鼓', '2 第二聲部', '3 全滿'];
+let song = 0, heat = 0, playing = false, head = -1;
+// 記下正在播哪一格，畫在圖上
+const score = { profile: S.profile, notesForStep(p, i) { head = i % 256; requestAnimationFrame(draw); return S.notesForStep(p, i); } };
+const music = CashArcadeMusic.create({ score, storagePrefix: 'casharcade-sixfold-listen', toggleButton: $('toggle'), volumeInput: $('volume'), volumeLabel: $('volume-label'), trackLabel: $('track'), initialLevel: 1 });
+function buttons(host, names, choose) { names.forEach((name, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.onclick = () => choose(i); $(host).append(b); }); }
+function play() { playing = true; music.start(SONGS[song][0], heat); sync(); }
+function sync() { [...$('themes').children].forEach((b, i) => b.setAttribute('aria-pressed', String(playing && i === song))); [...$('phases').children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === heat))); draw(); }
+buttons('themes', SONGS.map(s => s[1]), i => { song = i; play(); });
+buttons('phases', HEAT, i => { heat = i; if (playing) play(); else sync(); });
+$('stop').onclick = () => { playing = false; head = -1; music.pause(); sync(); };
+function draw() {
+    const c = $('roll').getContext('2d'), p = S.profile(SONGS[song][0], heat), W = 1520, H = 420, sx = W / 256, sy = 13, mid = p.base + 12, y = n => H / 2 - (n - mid) * sy;
+    c.clearRect(0, 0, W, H); c.strokeStyle = '#1c3550'; c.lineWidth = 1;
+    for (let b = 0; b <= 16; b++) { c.globalAlpha = b % 8 ? 0.5 : 1; c.beginPath(); c.moveTo(b * 16 * sx, 0); c.lineTo(b * 16 * sx, H); c.stroke(); }
+    c.globalAlpha = 0.8; c.strokeStyle = '#57f1e3'; c.setLineDash([8, 8]); c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke(); c.setLineDash([]);
+    for (let i = 0; i < 256; i++) for (const e of S.notesForStep(p, i)) {
+        if (e.voice !== 'lead' && e.voice !== 'echo') continue;
+        c.globalAlpha = e.voice === 'lead' ? 1 : 0.6; c.fillStyle = e.voice === 'echo' ? '#c65bff' : i < 128 ? '#ffcf73' : '#3fa9ff';
+        c.fillRect(i * sx + 1, y(e.note) - 5, Math.max(4, e.length * sx - 2), 10);
+    }
+    c.globalAlpha = 1; if (playing && head >= 0) { c.fillStyle = '#ffffff'; c.fillRect(head * sx, 0, 2, H); }
+}
+sync();
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@
 
 | 遊戲 | 免費操作 | 需解鎖的新局 | 重載行為 |
 | --- | --- | --- | --- |
+| 末班甩掛 | 自由路線、夜班合約、單節練習、無盡接力、重試 | 無 | 回到原先的自由路線或正式合約，接力可由上次安全靠站處續跑 |
 | 八秒共犯 | 30 關、錄製、重錄、回放、再來一次 | 無 | 回到上次選關的待命畫面，保留進度和已確認的分身 |
 | 夜市別翻船 | 關卡、無盡、換菜、再來一次 | 無 | 回標題畫面，保留星星、招牌料理、個人紀錄與設定 |
 | 貪吃蛇 3D | 第0關全部操作／死亡重試、首個正式戰役、正常過關、暫停／觀察／繼續、恢復同一局 | 玩過首個正式戰役後，正式關卡重試、R、新戰役、失敗／勝利後再玩 | 完整三維本局先暫停；付款意圖與已解鎖待恢復狀態一併保存 |
@@ -70,6 +71,7 @@
 | localStorage | `casharcade-heist-v1` | 八秒共犯的關卡、星星、最速紀錄、最少分身數、已確認錄影和各關最近一次通關回放 |
 | localStorage | `casharcade-heist-muted` | 八秒共犯的音效靜音 |
 | localStorage | `casharcade-heist-theme` | 八秒共犯的介面明暗，預設深色 |
+| localStorage | `casharcade-express-v1` | 末班甩掛的選線、星級、合約進度、最快甩完時間、接力最佳紀錄和靠站點 |
 | localStorage | `casharcade-sixfold-v1` | 鏡花六影關卡與模式選擇、12 關三顆星／最佳紀錄與無盡萬花最佳紀錄 |
 | localStorage | `casharcade-{game}-sound-muted` | 個別音效靜音，`1` 為靜音 |
 | localStorage | `casharcade-{game}-music-muted` | 個別配樂靜音，`1` 為靜音 |
@@ -77,9 +79,16 @@
 | localStorage | `casharcade-{game}-muted`／`-volume` | 碎星獵手、光泡連鎖、極光疾馳的配樂靜音與音量（前綴不含 `-music`） |
 | localStorage，由 SDK 管理 | `cashlink.arcade.v1.<publishableKey>` | SDK 恢復資料；蛇／打磚塊只探測此鍵存在，不解析或自行修改內容 |
 
-音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
+音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`、`express`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
 
-上述 17 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 14 款與 `heist` 共用另一種格式。也就是說，18 款獨立保存配樂偏好的遊戲中，這三款以外的 15 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+上述 18 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 15 款與 `heist` 共用另一種格式。也就是說，19 款獨立保存配樂偏好的遊戲中，這三款以外的 16 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+
+### 末班甩掛
+
+- 三種模式、試跑、單節練習和重試都免費。遊戲頁不載入付款 SDK。
+- `casharcade-express-v1` 沿用版本 1。`records` 保存五線最佳得分和星級，`shifts` 保存 30 份合約的得分、三項獨立星星與最快甩完步數，每秒 120 步。通關星依序解鎖下一份。試跑和練習不會覆寫正式紀錄。
+- `relay` 分別保留最高分、最遠站數、最多送達、正中、金站及最長連擊。`stop` 只在安全停靠後記錄本局累計數值。下一班發車或選「收班結算」即清除靠站點。想保留本局，請先靠站再離開。行車途中重載不會還原列車。
+- `casharcade-express-sound-muted` 只控制音效。`casharcade-express-music-muted` 與 `casharcade-express-music-volume` 記錄背景配樂開關和音量。電台試聽不更改路線。如果瀏覽器阻擋保存，畫面會提示，當前分頁仍可繼續遊玩。
 
 ### 八秒共犯
 

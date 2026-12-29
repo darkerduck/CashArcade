@@ -1,6 +1,6 @@
 # CashArcade
 
-一座使用 HTML、CSS、JavaScript、Canvas 與 Web Audio API 製作的純前端瀏覽器街機，目前有二十款遊戲、原創合成配樂與獨立音效設定。除夜市別翻船保留亮暗主題切換、八秒共犯可切換介面明暗外，首頁與其餘遊戲固定深色。除蒸汽前線外各款遊戲在深色下都有霓虹燈光暈（17 款 2D 遊戲共用 [neon-glow.js](neon-glow.js) 後製，3D 貪吃蛇使用 Three.js bloom，八秒共犯用局部光暈標示機關）。碎星獵手、霓虹突圍、重力快遞、光路拼接與電路迷城另有共用的街機手感特效（命中停頓、震動、粒子、得分飄字、關卡字卡），並支援高解析度螢幕。配樂與音效共用合成器，具有疊層音色、立體聲聲像、房間殘響與回音、衍生 pad 與樂句過門鼓。
+一座使用 HTML、CSS、JavaScript、Canvas 與 Web Audio API 製作的純前端瀏覽器街機，目前有二十一款遊戲、原創合成配樂與獨立音效設定。除夜市別翻船保留亮暗主題切換、八秒共犯可切換介面明暗外，首頁與其餘遊戲固定深色。除蒸汽前線外各款遊戲在深色下都有霓虹燈光暈（18 款 2D 遊戲共用 [neon-glow.js](neon-glow.js) 後製，3D 貪吃蛇使用 Three.js bloom，八秒共犯用局部光暈標示機關）。碎星獵手、霓虹突圍、重力快遞、光路拼接與電路迷城另有共用的街機手感特效（命中停頓、震動、粒子、得分飄字、關卡字卡），並支援高解析度螢幕。配樂與音效共用合成器，具有疊層音色、立體聲聲像、房間殘響與回音、衍生 pad 與樂句過門鼓。
 
 🎮 **[進入 CashArcade](https://darkerduck.github.io/CashArcade/)** · [GitHub 原始碼](https://github.com/darkerduck/CashArcade)
 
@@ -8,7 +8,7 @@
 
 | 想了解什麼 | 文件 |
 | --- | --- |
-| 二十款遊戲的鍵盤／手機操作、玩法、聲音與常見問題 | [玩家指南](docs/PLAYER_GUIDE.md) |
+| 二十一款遊戲的鍵盤／手機操作、玩法、聲音與常見問題 | [玩家指南](docs/PLAYER_GUIDE.md) |
 | 本機環境、檔案分工、關卡、音訊介面與素材維護 | [開發指南](docs/DEVELOPMENT.md) |
 | 哪些操作收費、哪些進度可恢復、儲存鍵與付款錯誤 | [存檔與付款](docs/STORAGE_AND_PAYMENTS.md) |
 | 測試指令、瀏覽器驗收、GitHub Pages 發布與排錯 | [測試與發布](docs/TESTING_AND_DEPLOYMENT.md) |
@@ -55,6 +55,7 @@ Logo以內建image_gen（imagegen技能）生成，採青藍／薄荷綠CA字母
 
 ## 遊戲
 
+- [末班甩掛](https://darkerduck.github.io/CashArcade/express/)　看準車尾的切線，把貨車送進月台。五條自由路線、六區 30 份夜班合約與無盡接力，支援單鍵操作及免費重試。
 - [八秒共犯](https://darkerduck.github.io/CashArcade/heist/)　前一輪先引開警衛，下一輪再斷電。和四個自己合作，八秒內帶走目標。六區 30 關、90 顆星、電影回放與免費重試。
 
 - [夜市別翻船](ferry/)　在夜市船上左右跑攤，掌握烤物翻面時機，送餐賺錢，再把快淹水的船救回來。六區 30 關與無盡模式，重試免費。
@@ -413,3 +414,11 @@ CashArcade 使用 HTML、CSS、JavaScript、Canvas 與 WebGL 製作，不包含�
 從第 20 號機台進入。第一輪向上踩住青色踏板，按 E 留守。下一輪等分身開門，往右走到懷錶旁，按空白鍵取錶，再往上離場。分身會按原時刻重演按鍵，重錄一人就能改變整隊的配合。每關可分次補滿三星，通關後可跟拍本體或指定的分身，回看哪一刻完成了交接。
 
 六首原創配樂由站內 Web Audio 合成器播放。音符鍵可試聽、調整音量和切換介面明暗，喇叭鍵單獨控制音效。首版全程免費。[無字封面](assets/covers/heist.jpg)以 ImageGen 生成後轉存 JPEG，保留[完整提示](assets/covers/heist-prompt.txt)。
+
+## 末班甩掛 / Midnight Express
+
+[直接遊玩](https://darkerduck.github.io/CashArcade/express/) · [玩家指南](docs/PLAYER_GUIDE.md#末班甩掛) · [路線與計分](docs/EXPRESS.md) · [存檔](docs/STORAGE_AND_PAYMENTS.md#末班甩掛)
+
+選第 21 號機台「開出末班車」。按空白鍵發車，車尾虛線變綠時再按一次。指針越靠近中央，越容易正中。每次甩出一節，車尾都會往前移，列車也會加速。結算單會標出每節的落點，可以挑一節單獨練習。
+
+夜班合約有逆向、閘門、加速段和雙月台。無盡接力可在靠站時整備、接下限時快遞，或保存進度稍後續跑。音符鍵開啟夜班電台，可試聽六首港區主題。三種模式都免費。[無字封面](assets/covers/express.jpg)使用 ImageGen 生成後轉存 JPEG，保留[完整提示](assets/covers/express-prompt.txt)。

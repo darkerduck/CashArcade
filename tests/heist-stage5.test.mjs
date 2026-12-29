@@ -12,28 +12,28 @@ import { soundtrack } from '../heist/soundtrack.js';
 const root=new URL('../',import.meta.url);
 const read=name=>readFileSync(new URL(name,root),'utf8');
 const lobby=read('index.html'), page=read('heist/index.html');
-const firstCard=lobby.match(/<article\b[\s\S]*?<\/article>/)[0];
+const heistCard=lobby.match(/<article class="game-card heist-card"[\s\S]*?<\/article>/)[0];
 
-test('lobby adds machine 20 without renumbering or removing any previous game',()=>{
+test('lobby retains machine 20 without renumbering or removing any previous game',()=>{
     const cards=[...lobby.matchAll(/<article class="game-card (\w+)-card">[\s\S]*?<\/article>/g)];
     assert.deepEqual(cards.map(m=>m[1]),[
-        'heist','sixfold','ferry','afterglow','cogfront','aurora','bubbles','asteroids','arena','pulse',
+        'express','heist','sixfold','ferry','afterglow','cogfront','aurora','bubbles','asteroids','arena','pulse',
         'reactor','prism','circuit','gravity','drift','assault','missile','snake','breakout','flappy',
     ]);
     // The original cabinet numbers are stable, even where display order differs.
-    const numbers=[20,19,18,17,16,15,14,13,12,11,9,10,7,8,6,5,4,1,2,3];
+    const numbers=[21,20,19,18,17,16,15,14,13,12,11,9,10,7,8,6,5,4,1,2,3];
     for (const [i,[markup,slug]] of cards.entries()) {
         assert.ok(markup.includes('href="./'+slug+'/"'),slug);
         assert.equal(Number(markup.match(/class="card-number">(\d+)/)[1]),numbers[i],slug);
     }
-    assert.match(firstCard,/20 \/ EIGHT SECOND HEIST/);
-    assert.match(firstCard,/<h2>八秒共犯<\/h2>/);
-    assert.match(firstCard,/時間迴圈.*六區三十關.*全程免費/);
-    assert.match(lobby,/20 MACHINES ONLINE/);
+    assert.match(heistCard,/20 \/ EIGHT SECOND HEIST/);
+    assert.match(heistCard,/<h2>八秒共犯<\/h2>/);
+    assert.match(heistCard,/時間迴圈.*六區三十關.*全程免費/);
+    assert.match(lobby,/21 MACHINES ONLINE/);
 });
 
 test('heist, its dependencies and both lobby links resolve at either deployment depth',()=>{
-    const href=firstCard.match(/class="play-link" href="([^"]+)"/)[1];
+    const href=heistCard.match(/class="play-link" href="([^"]+)"/)[1];
     const exits=[...page.matchAll(/<a (?:class="brand"|id="return-lobby") href="([^"]+)"/g)];
     assert.equal(exits.length,2);
     const imports=JSON.parse(page.match(/<script type="importmap">([^<]+)</)[1]).imports;
@@ -51,7 +51,7 @@ test('heist, its dependencies and both lobby links resolve at either deployment 
 });
 
 test('cover is a 1672 x 941 JPEG with a saved text-free art brief',()=>{
-    assert.match(firstCard,/assets\/covers\/heist\.jpg\?v=\d+" alt="" width="1672" height="941"/);
+    assert.match(heistCard,/assets\/covers\/heist\.jpg\?v=\d+" alt="" width="1672" height="941"/);
     assert.match(read('assets/covers/heist-prompt.txt'),/ABSOLUTELY NO WORDS/);
     const jpg=readFileSync(new URL('assets/covers/heist.jpg',root));
     assert.equal(jpg.readUInt16BE(0),0xffd8);

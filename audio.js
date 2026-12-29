@@ -11,6 +11,20 @@
     const PANS = [0, -.22, .22, -.12, .12];
     const ROOM_SEND = .2;
     const EFFECTS = Object.freeze({
+        // Midnight Express: the departure horn and coupler sit below the platform bells.
+        expressHorn: { tones: [[275, 292, .34, 0, .077, 'triangle'], [412, 437, .34, .01, .049, 'sine'], [544, 580, .25, .02, .019, 'sine']], noise: [.19, .015, 1240], minGap: 150 },
+        expressUncouple: { tones: [[975, 420, .039, 0, .062, 'triangle'], [308, 106, .123, .035, .10, 'triangle'], [750, 392, .051, .097, .042, 'sine']], noise: [.19, .049, 2250], minGap: 120 },
+        expressDock: { tones: [[331, 147, .09, 0, .082, 'triangle'], [855, 830, .26, .042, .062, 'sine']], noise: [.066, .022, 1700], minGap: 120 },
+        expressCenter: { tones: [[659, 659, .147, 0, .059, 'triangle'], [988, 988, .23, .066, .065, 'sine'], [1976, 1976, .21, .07, .019, 'sine']], minGap: 120 },
+        expressGold: { tones: [[740, 740, .145, 0, .055, 'sine'], [1109, 1109, .20, .064, .064, 'triangle'], [1480, 1480, .32, .124, .051, 'sine']], minGap: 120 },
+        expressGate: { tones: [[469, 112, .068, 0, .080, 'triangle'], [257, 69, .138, .044, .103, 'triangle'], [147, 93, .139, .147, .076, 'sine']], noise: [.195, .057, 1260], minGap: 160 },
+        expressGlass: { tones: [[1850, 1520, .064, 0, .035, 'triangle'], [2337, 1720, .12, .046, .026, 'sine'], [1238, 645, .13, .077, .042, 'triangle']], noise: [.21, .041, 4150], minGap: 150 },
+        expressMiss: { tones: [[408, 143, .21, 0, .077, 'triangle'], [258, 96, .13, .083, .039, 'sine']], noise: [.14, .034, 1140], minGap: 140 },
+        expressWarning: { tones: [[914, 886, .09, 0, .051, 'sine'], [914, 886, .09, .13, .041, 'sine']], minGap: 600 },
+        expressRepair: { tones: [[192, 92, .075, 0, .086, 'triangle'], [230, 133, .076, .078, .074, 'triangle'], [686, 864, .125, .15, .041, 'sine']], noise: [.082, .034, 1670], minGap: 180 },
+        expressRush: { tones: [[170, 485, .207, 0, .073, 'triangle'], [326, 816, .179, .063, .041, 'sine']], noise: [.17, .028, 1720], minGap: 210 },
+        expressArrival: { tones: [[554, 554, .182, 0, .070, 'sine'], [830, 830, .21, .146, .070, 'triangle'], [1109, 1109, .37, .29, .052, 'sine']], minGap: 220 },
+        expressBrake: { tones: [[251, 104, .34, 0, .085, 'triangle'], [542, 171, .28, .12, .032, 'sine']], noise: [.38, .049, 2180], minGap: 220 },
         heistUnlock: { tones: [[1840, 670, .032, 0, .021, 'sine'], [190, 87, .096, .034, .078, 'triangle'], [660, 1100, .129, .078, .032, 'sine']], noise: [.084, .024, 2170], minGap: 65 },
         heistLock: { tones: [[334, 122, .07, 0, .052, 'triangle'], [167, 71, .13, .055, .085, 'sine']], noise: [.084, .04, 1390], minGap: 80 },
         heistBell: { tones: [[892, 880, .41, 0, .047, 'sine'], [1767, 1760, .26, .007, .02, 'sine'], [2485, 2460, .14, .011, .009, 'sine']], minGap: 95 },

@@ -15,7 +15,7 @@
 | [index.html](../index.html)、[style.css](../style.css)、[app.js](../app.js) | 首頁遊戲卡、版面、固定深色 |
 | [audio.js](../audio.js) | 遊戲共用的短音效合成、音效靜音、聲部上限與峰值限制 |
 | [music.js](../music.js)、[music-scores.js](../music-scores.js)、[expansion-scores.js](../expansion-scores.js)、[music.css](../music.css) | 配樂合成／排程與控制；蛇、飛行、打磚塊（`music-scores.js`）與甩尾、迷城、快遞、彈珠台、光路拼接（`expansion-scores.js`）的原創樂譜 |
-| [neon-glow.js](../neon-glow.js) | 17 款 Canvas 遊戲共用的霓虹光暈後製（bloom）與遊戲區邊光標記 |
+| [neon-glow.js](../neon-glow.js) | 18 款 Canvas 遊戲共用的霓虹光暈後製（bloom）與遊戲區邊光標記 |
 | [arcade-fx.js](../arcade-fx.js) | 共用街機手感：鏡頭震動、命中停頓／慢動作、閃光、粒子、得分飄字、關卡字卡、CRT 疊層與高解析度畫布 |
 | [snake/game.js](../snake/game.js)、[snake/audio-events.mjs](../snake/audio-events.mjs) | 六方向輸入、介面、保存協調、音效與四階段配樂 |
 | [snake/levels.mjs](../snake/levels.mjs)、[snake/engine.mjs](../snake/engine.mjs) | 十二關地形／種子、純三維規則、機關／道具、固定步進及 snapshot |
@@ -34,6 +34,7 @@
 | `assault/`、`arena/`、`asteroids/`、`bubbles/`、`aurora/` | 霓虹強襲、霓虹突圍、碎星獵手、光泡連鎖、極光疾馳（各自拆分為資料、引擎、渲染、輸入、存檔、配樂與控制器；詳見下方各節） |
 | `drift/`、`circuit/`、`gravity/`、`reactor/`、`prism/`、`pulse/` | 霓虹甩尾、電路迷城、重力快遞、反應爐彈珠台、光路拼接、雙軌節奏（詳見文末各模組說明） |
 | [heist/game.js](../heist/game.js) 與 `heist/` 模組 | 八秒共犯的控制器、六區機關、輸入錄影、3D 場景、平面備援及原創配樂 |
+| [express/game.js](../express/game.js) 與 `express/` 模組 | 末班甩掛的切線投遞、六區合約、無盡接力、落點刻度、夜班電台和靠站紀錄 |
 | `cogfront/`、`afterglow/`、`ferry/`、`sixfold/` | 蒸汽前線、餘光登樓、夜市別翻船、鏡花六影（各檔案職責詳見下方專屬模組表） |
 | [assets/covers](../assets/covers)、[assets/brand](../assets/brand)、[brand.css](../brand.css) | 遊戲封面、Logo／圖示、共用頁首圖像樣式 |
 | [site.webmanifest](../site.webmanifest)、[favicon.ico](../favicon.ico) | 相對作用範圍與圖示；目前沒有 Service Worker／離線快取 |
@@ -64,6 +65,7 @@
 | 餘光登樓 | 420 × 680 | 120 Hz 固定步長 |
 | 夜市別翻船 | 960 × 540 | 引擎固定 120 Hz，背景以 8 Hz 更新，畫面由 requestAnimationFrame 驅動 |
 | 八秒共犯 | XZ 平面 15.3 × 8.3 | 固定 120 Hz，每輪 960 步，WebGL 2 與 Canvas 2D 共用模擬 |
+| 末班甩掛 | 742 × 584 內的環形軌道平面，半徑 226 | 固定 120 Hz，瞄準預測和實際投遞共用步進，Canvas 2D 斜投影 |
 | 鏡花六影 | 640 × 640（圓盤半徑 300） | 120 Hz 固定步長 |
 
 CSS 顯示尺寸不等於遊戲座標。修改拖曳／瞄準時，先用 Canvas 的 `getBoundingClientRect()` 把 client 座標轉回邏輯尺寸；高像素密度與手機縮放不能改變碰撞規則。
@@ -78,7 +80,7 @@ CSS 顯示尺寸不等於遊戲座標。修改拖曳／瞄準時，先用 Canvas
 
 天盾的 `LEVELS` 在 `missile/engine.js`，包含名稱、敵人數、基速、間隔、波數、齊射數、陣型與敵人種類；畫面關卡為 1–20。調整關數時，也要檢查 checkpoint 驗證、最後關勝利、升級上限、頭目邏輯與樂譜對應。
 
-打磚塊引擎提供 CommonJS 匯出供 Node 測試使用；天盾測試則以 `node:vm` 載入並讀取 `scope.NeonDefense`，沒有 CommonJS 匯出。瀏覽器分別使用 `NeonBreakout`／`NeonDefense` 全域介面。除蛇、電路迷城與八秒共犯的 module 控制器外，現有 HTML 使用有順序的 `defer` script，新增檔案時保留資料／引擎／渲染／存檔先於頁面控制器，音效／配樂引擎先於呼叫端。不要把這些 script 隨意改成 `async`。
+打磚塊引擎提供 CommonJS 匯出供 Node 測試使用；天盾測試則以 `node:vm` 載入並讀取 `scope.NeonDefense`，沒有 CommonJS 匯出。瀏覽器分別使用 `NeonBreakout`／`NeonDefense` 全域介面。除蛇、電路迷城、八秒共犯與末班甩掛的 module 控制器外，現有 HTML 使用有順序的 `defer` script，新增檔案時保留資料／引擎／渲染／存檔先於頁面控制器，音效／配樂引擎先於呼叫端。不要把這些 script 隨意改成 `async`。
 
 ## 強襲與突圍模組
 
@@ -125,11 +127,11 @@ CSS 顯示尺寸不等於遊戲座標。修改拖曳／瞄準時，先用 Canvas
 
 `audio.js` 的音效定義格式不變。播放時，每個 tone 依掃頻自動加層：非正弦波加 +8 cents 同度、低於 170 Hz 的撞擊加 sub-octave 正弦、從 380 Hz 以上往上掃的提示音加高八度閃光。同一音效的第 2 個以後的 tone 會左右展開；整體再經 0.55 秒房間殘響。聲部上限仍以作者定義的 tone 計算。可用 `tests/arcade-music.html` 的離線渲染量測峰值與削波。
 
-蛇、飛行、打磚塊與八秒共犯傳入 `sound.musicOutput`，共用音訊 context 與最終混音限制；天盾目前透過 `NeonDefenseMusic` 轉接，共用合成器但不傳這個音效匯流排。音樂開關、音量與音效靜音是獨立儲存鍵。待命、重載提示、付款、失敗及勝利不啟動背景配樂，音樂程式不得直接呼叫 `unlock()`。
+蛇、飛行、打磚塊、八秒共犯與末班甩掛傳入 `sound.musicOutput`，共用音訊 context 與最終混音限制；天盾目前透過 `NeonDefenseMusic` 轉接，共用合成器但不傳這個音效匯流排。音樂開關、音量與音效靜音是獨立儲存鍵。待命、重載提示、付款、失敗及勝利不啟動背景配樂，音樂程式不得直接呼叫 `unlock()`。
 
 ## 霓虹光暈
 
-除 3D 貪吃蛇（Three.js `UnrealBloomPass`）與蒸汽前線（不套霓虹光暈）外，八秒共犯在 3D 場景以局部光暈標示機關。其餘 17 款 2D Canvas 遊戲都在 renderer 畫完一幀後呼叫共用的 `neon-glow.js`。
+除 3D 貪吃蛇（Three.js `UnrealBloomPass`）與蒸汽前線（不套霓虹光暈）外，八秒共犯在 3D 場景以局部光暈標示機關。其餘 18 款 2D Canvas 遊戲都在 renderer 畫完一幀後呼叫共用的 `neon-glow.js`。
 
 ```js
 renderer.draw(game, theme);
@@ -167,6 +169,13 @@ globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1 });
 - 重力快遞：整條路線依首個障礙位置前移最多 300 px，首個危險約在 0.7–1.3 秒出現；雷射與浮台的相位同步前移，所有既有 replay 路線（含 ±8 px 容差）照樣成立。
 - 光路拼接：第 1 關落速 0.85 → 0.70 秒、每級 −0.05；消除停頓 0.5 → 0.3 秒，改用動畫填滿。
 - 電路迷城：每步 0.15 秒不變，因為三星時間門檻綁在這個數值上。
+
+## 末班甩掛模組（express）
+
+- `express/engine.js` 以固定步長計算切線發射、滑行阻力、磁力和海風。`express/contracts.js` 定義六區合約，`express/relay.js` 沿用同一套軌道計算並加入靠站整備與快遞規則。`express/storage.js` 分開保存自由路線、合約及接力成績。
+- `express/game.js` 先依輸入時間推進列車再甩掛。`express/feedback.js` 將預測或抵站落點換算成相對月台的偏移，包含逆向和雙月台。`express/renderer.js` 快取靜態海港與鐵橋，`express/scenery.js` 的環境動畫置於兩層之間。低核心或小記憶體裝置限制畫布像素比為 1.25。
+- `express/score.js` 依港區提供 16 小節主題。`express/soundtrack.js` 負責切台、試聽、倒數提示與事件音效。使用站內 Web Audio 合成器。只在發車或點試聽時播放音樂，暫停與切出分頁時停止。快遞與最後兩節在小節邊界切換編曲。
+- 調整速度、月台或風力後，執行 `node --test tests/express*.test.mjs`，確認 `tests/express-rides.mjs` 的實際按鍵可取得全部星星，並重播 180 站接力。[驗收說明](EXPRESS.md)與[無字封面提示](../assets/covers/express-prompt.txt)隨遊戲保存。
 
 ## 八秒共犯模組（heist）
 
@@ -252,7 +261,7 @@ globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1 });
 
 公開網站位於 `/CashArcade/`，所以站內資源使用 `./`、`../`；不要用 `/audio.js` 或 `/snake/` 這類會跑到網域根目錄的絕對路徑。付款 Origin 是網域層級，和遊戲路徑不同，詳見[付款文件](STORAGE_AND_PAYMENTS.md)。
 
-封面保留 `assets/covers/{snake,breakout,flappy,missile,assault,drift,circuit,gravity,reactor,prism,pulse,asteroids,bubbles,aurora,cogfront,afterglow,ferry,sixfold,heist}.jpg` 與 `assets/covers/arena.svg`（其中 `afterglow`、`sixfold` 由專案內 Three.js 場景算繪）。Logo 原始圖與生成提示見 [README 的品牌素材說明](../README.md#brand)，不要把來源不明的圖像、音樂或字型放進專案。配樂／音效即時合成，試聽頁下載的 WAV 是臨時產物，不是遊戲執行需要的素材。
+封面保留 `assets/covers/{snake,breakout,flappy,missile,assault,drift,circuit,gravity,reactor,prism,pulse,asteroids,bubbles,aurora,cogfront,afterglow,ferry,sixfold,heist,express}.jpg` 與 `assets/covers/arena.svg`（其中 `afterglow`、`sixfold` 由專案內 Three.js 場景算繪）。Logo 原始圖與生成提示見 [README 的品牌素材說明](../README.md#brand)，不要把來源不明的圖像、音樂或字型放進專案。配樂／音效即時合成，試聽頁下載的 WAV 是臨時產物，不是遊戲執行需要的素材。
 
 修改正式靜態資源時，同步檢查所有引用頁的 `?v=`；共用音訊或圖示可能同時被多款遊戲、首頁及驗收頁引用。只調整版本號不能取代部署內容核對。Manifest 為 `display: browser`，不可僅因存在 manifest 就聲稱支援離線遊玩。
 

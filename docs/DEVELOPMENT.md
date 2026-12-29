@@ -175,6 +175,7 @@ globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1 });
 | `sixfold/endless.js` | 無盡萬花，繼承引擎；前 9 朵依序導入鏡陣與雜訊，之後輪流重複第 6–9 朵並逐輪加難，換鏡時清空雜訊並發出 `bloom` 事件 |
 | `sixfold/score.js` | 四首多利安調式原創配樂（單影、十字迴廊、六瓣、無盡萬花），後 8 小節為前 8 小節倒影，各有四個編曲層次 |
 | `sixfold/storage.js` | 存檔驗證、關卡與無盡開放推導、分頁合併與紀錄刷新判斷 |
+| `sixfold/coach.js` | 第 1 關互動教學的純邏輯狀態機（6 步驟、僅達成動作才打勾、被撞與滿格替換文案、跳過與退回、標示對象與呼吸相位），不碰 DOM、畫布、音訊與存檔，對 `game` 唯讀 |
 | `sixfold/renderer.js` | 640×640 邏輯畫布、離線花窗快取、六種雜訊與殘影、換鏡轉場、`arcade-fx.js` 特效與 1200×1200 過關花窗卡（`drawCard`） |
 | `sixfold/bouquet.js` | 萬花圖的純函式圓盤排版（`layout`，最多 13 朵）、縮圖繪製與 1200×1200 萬花圖匯出（`drawBouquetCard`） |
 | `sixfold/game.js` | 頁面流程、鍵盤與相對拖曳、音訊／配樂、抽屜選單、本機 PNG 匯出與唯讀診斷 |

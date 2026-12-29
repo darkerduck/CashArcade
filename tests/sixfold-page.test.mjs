@@ -47,11 +47,12 @@ test('sixfold page has icons, brand.css, home link, exact script order/versions,
         './endless.js?v=2',
         './score.js?v=1',
         './storage.js?v=2',
+        './coach.js?v=1',
         '../arcade-fx.js?v=1',
-        './renderer.js?v=7',
+        './renderer.js?v=8',
         './bouquet.js?v=1',
         '../neon-glow.js?v=1',
-        './game.js?v=6',
+        './game.js?v=7',
     ]);
 
     for (const [, raw] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
@@ -64,7 +65,7 @@ test('sixfold page has icons, brand.css, home link, exact script order/versions,
     for (const pat of [
         /favicon\.ico\?v=1/, /favicon-32\.png\?v=1/, /favicon-16\.png\?v=1/,
         /apple-touch-icon\.png\?v=1/, /sizes="180x180"/, /site\.webmanifest\?v=1/,
-        /\.\.\/brand\.css\?v=2/, /\.\/style\.css\?v=5/, /class="brand-logo"/, /aria-live="polite"/,
+        /\.\.\/brand\.css\?v=2/, /\.\/style\.css\?v=6/, /class="brand-logo"/, /aria-live="polite"/,
     ]) {
         assert.match(html, pat);
     }
@@ -366,8 +367,9 @@ function setupPage({ audio = true, denied = false, coarse = false, canvasWidth =
     const drawerEl = elements.get('game-drawer');
 
     stageCoreEl.append(arenaEl);
-    arenaEl.append(canvasEl, elements.get('bloom-banner'), overlayEl);
-    overlayEl.append(elements.get('start'), elements.get('overlay-retry'), elements.get('overlay-save'), elements.get('overlay-menu'), elements.get('overlay-fullscreen'));
+    arenaEl.append(canvasEl, elements.get('bloom-banner'), elements.get('coach'), overlayEl);
+    elements.get('coach').append(elements.get('coach-tag'), elements.get('coach-text'));
+    overlayEl.append(elements.get('start'), elements.get('overlay-retry'), elements.get('overlay-save'), elements.get('overlay-coach'), elements.get('overlay-menu'), elements.get('overlay-fullscreen'));
     hudLayerEl.append(hudControlsEl, elements.get('edge-tab'));
     hudControlsEl.append(elements.get('sound-quick'), elements.get('music-quick'), elements.get('pause'), elements.get('retry-quick'), elements.get('fullscreen'), elements.get('menu-toggle'));
     drawerEl.append(elements.get('drawer-close'), elements.get('endless-card'), elements.get('levels'), elements.get('drawer-resume'), elements.get('retry'), elements.get('sound-toggle'), elements.get('music-toggle'), elements.get('drawer-fullscreen'));
@@ -447,6 +449,7 @@ function setupPage({ audio = true, denied = false, coarse = false, canvasWidth =
     vm.runInContext(read('sixfold/endless.js'), context, { filename: 'sixfold/endless.js' });
     vm.runInContext(read('sixfold/score.js'), context, { filename: 'sixfold/score.js' });
     vm.runInContext(read('sixfold/storage.js'), context, { filename: 'sixfold/storage.js' });
+    vm.runInContext(read('sixfold/coach.js'), context, { filename: 'sixfold/coach.js' });
     vm.runInContext(read('sixfold/renderer.js'), context, { filename: 'sixfold/renderer.js' });
     vm.runInContext(read('sixfold/bouquet.js'), context, { filename: 'sixfold/bouquet.js' });
     vm.runInContext(controller, context, { filename: 'sixfold/game.js' });
@@ -527,8 +530,61 @@ function playReplay(h, levelId) {
     }
 }
 
+function makeStage1ClearedSave() {
+    const data = storageMod.fresh();
+    data.records[0] = { cleared: true, safe: false, full: false, best: 60, score: 100 };
+    return { [storageMod.KEY]: JSON.stringify(data) };
+}
+
+function playStage1WithCoach(h) {
+    const g = h.currentGame();
+    h.frame(1, 0);
+    for (let i = 0; i < 60 * 90 && h.snapshot().state === 'running'; i++) {
+        let tx = g.p.x;
+        let ty = g.p.y;
+        if (g.charge >= engineMod.MAX_CHARGE) {
+            tx = 0;
+            ty = g.p.y;
+        } else {
+            let best = null;
+            let bestD = Infinity;
+            for (const l of g.lights) {
+                for (const px of [l.x, -l.x]) {
+                    if (Math.abs(px) < 28) continue;
+                    const d = Math.hypot(px - g.p.x, l.y - g.p.y);
+                    if (d < bestD) { bestD = d; best = { x: px, y: l.y }; }
+                }
+            }
+            if (best) { tx = best.x; ty = best.y; }
+            else { tx = 120; ty = 0; }
+            if (Math.abs(tx) < 28) tx = tx >= 0 ? 28 : -28;
+            if (g.charge >= engineMod.MIN_CHARGE && Math.sign(tx) !== Math.sign(g.p.x || 1)) {
+                tx = Math.sign(g.p.x || 1) * 40;
+            }
+        }
+        let rx = 0;
+        let ry = 0;
+        for (const n of g.noise) {
+            if (n.warn > 0) continue;
+            for (const nx of [n.x, -n.x]) {
+                const dx = g.p.x - nx;
+                const dy = g.p.y - n.y;
+                const d = Math.hypot(dx, dy);
+                if (d < 70 && d > 0.1) { rx += (dx / d) * (70 - d) * 3; ry += (dy / d) * (70 - d) * 3; }
+            }
+        }
+        let vx = (tx - g.p.x) + rx;
+        let vy = (ty - g.p.y) + ry;
+        if (g.charge >= engineMod.MIN_CHARGE && g.charge < engineMod.MAX_CHARGE && Math.abs(g.p.x) < 35 && vx * Math.sign(g.p.x || 1) < 0) {
+            vx = Math.sign(g.p.x || 1) * 100;
+        }
+        g.setMove(vx, vy);
+        h.frame(1, 1000 / 60);
+    }
+}
+
 test('all game states update overlay title, message, and buttons correctly (ready, start, pause, resume, cleared with 1.2s delay, lost copy===0 and copy>0, retry)', () => {
-    const h = setupPage();
+    const h = setupPage({ saved: makeStage1ClearedSave() });
     const el = id => h.elements.get(id);
 
     // Ready Stage 1
@@ -979,7 +1035,7 @@ test('Round 1 review: screen flower blending without shadowBlur, dimmed clear bl
     }
 
     // 5. Controller passes glow strength 1.25 while playing and 0.8 when cleared
-    const h = setupPage();
+    const h = setupPage({ saved: makeStage1ClearedSave() });
     h.elements.get('start').click();
     h.neonCalls.length = 0;
     h.frame(2, 1000 / 60);
@@ -1225,7 +1281,7 @@ test('Stage 2 save timing, unlocking, next-stage ready flow, repeat guard, Stage
 
     // Clear Stage 1 in Tab A -> saved IMMEDIATELY before 1.2s delay finishes
     elA('start').click();
-    playReplay(tabA, 1);
+    playStage1WithCoach(tabA);
     assert.equal(tabA.snapshot().state, 'cleared');
     assert.equal(elA('overlay').hidden, true, 'still inside 1.2s showcase delay');
     const savedNow = JSON.parse(shared.get(storageMod.KEY));
@@ -1312,7 +1368,7 @@ test('Stage 2 drawCard keepsake export, toBlob error fallback, HUD safe/full bad
     assert.ok(texts.includes('鏡花六影 SIXFOLD · CashArcade'));
 
     // 2. Save button success downloads sixfold-01.png, plays starPickup, updates label, revokes URL after timer
-    const hOk = setupPage({ blobMode: 'ok', withUrl: true });
+    const hOk = setupPage({ blobMode: 'ok', withUrl: true, saved: makeStage1ClearedSave() });
     hOk.elements.get('start').click();
     playReplay(hOk, 1);
     hOk.frame(80, 1000 / 60);
@@ -1326,7 +1382,7 @@ test('Stage 2 drawCard keepsake export, toBlob error fallback, HUD safe/full bad
 
     // 3. Missing toBlob or null blob displays message in #result-note without breaking or touching #notice
     for (const opts of [{ blobMode: 'missing' }, { blobMode: 'null' }, { withUrl: false }]) {
-        const hFail = setupPage(opts);
+        const hFail = setupPage({ ...opts, saved: makeStage1ClearedSave() });
         hFail.elements.get('start').click();
         playReplay(hFail, 1);
         hFail.frame(80, 1000 / 60);
@@ -2443,7 +2499,7 @@ test('Audit #11: #notice save error message clears once localStorage recovers an
 });
 
 test('Audit #12: late async toBlob failure after leaving result screen does not pollute next stage overlay', () => {
-    const h = setupPage({ blobMode: 'deferred' });
+    const h = setupPage({ blobMode: 'deferred', saved: makeStage1ClearedSave() });
     const el = id => h.elements.get(id);
 
     // Clear Stage 1 and click save, then immediately advance to Stage 2 ready screen before toBlob resolves

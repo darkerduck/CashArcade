@@ -911,6 +911,186 @@
             ctx.restore();
         }
 
+        placeCoachLabel(x, y, text, fontSize, bodyR, R) {
+            const chars = Math.max(1, [...String(text)].length);
+            const hw = fontSize * (0.55 * chars + 0.08);
+            const hh = fontSize * 0.58;
+            const gap = bodyR + 14 + hh;
+            const limit = R - 8;
+            const fits = (lx, ly) => Math.hypot(Math.abs(lx) + hw, Math.abs(ly) + hh) <= limit;
+
+            if (fits(x, y - gap)) return { x, y: y - gap };
+            if (fits(x, y + gap)) return { x, y: y + gap };
+
+            const r = Math.hypot(x, y);
+            let lx = r > 1 ? x - (x / r) * (gap + hw * 0.45) : 0;
+            let ly = r > 1 ? y - (y / r) * (gap + hh * 0.45) : -gap;
+            if (!fits(lx, ly)) {
+                const maxR = Math.max(0, limit - Math.hypot(hw, hh));
+                const lr = Math.hypot(lx, ly);
+                if (lr > maxR && lr > 0) {
+                    lx *= maxR / lr;
+                    ly *= maxR / lr;
+                }
+            }
+            return { x: lx, y: ly };
+        }
+
+        drawCoachBlast(ctx, game, coach, pal, isDark, reduced, clearFade, R, lineReach, E) {
+            const pulse = reduced ? 0.65 : clamp(Number.isFinite(coach.pulse) ? coach.pulse : 0.65, 0, 1);
+            const axis = Number.isFinite(coach.targets?.axis) ? coach.targets.axis : game.axis;
+            const mirrors = Math.max(1, Number(coach.targets?.mirrors) || game.level?.mirrors || 1);
+            const player = coach.targets?.player || game.copies?.[0] || null;
+            const copies = Array.isArray(coach.targets?.copies) ? coach.targets.copies : (game.copies ? game.copies.slice(1) : []);
+
+            ctx.save();
+            // Brightened mirror line (dimmer than player/lights, drawn underneath them)
+            ctx.strokeStyle = pal.charge;
+            ctx.lineWidth = 2.6 + pulse * 1.4;
+            ctx.globalAlpha = (0.22 + 0.28 * pulse) * clearFade;
+            ctx.shadowColor = isDark ? pal.charge : 'transparent';
+            ctx.shadowBlur = isDark ? (6 + pulse * 6) : 0;
+            for (let i = 0; i < mirrors; i++) {
+                const a = axis + (Math.PI * i) / mirrors;
+                const cx = Math.cos(a) * lineReach;
+                const cy = Math.sin(a) * lineReach;
+                ctx.beginPath();
+                ctx.moveTo(-cx, -cy);
+                ctx.lineTo(cx, cy);
+                ctx.stroke();
+            }
+
+            // Arrows from player and each copy pointing toward the nearest mirror line
+            const pts = player ? [player, ...copies] : copies;
+            ctx.lineWidth = 1.9;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.globalAlpha = (0.24 + 0.28 * pulse) * clearFade;
+            ctx.shadowBlur = isDark ? 4 : 0;
+            for (const pt of pts) {
+                if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) continue;
+                let bestD = Infinity;
+                let fx = 0;
+                let fy = 0;
+                for (let i = 0; i < mirrors; i++) {
+                    const a = axis + (Math.PI * i) / mirrors;
+                    const ux = Math.cos(a);
+                    const uy = Math.sin(a);
+                    const t = pt.x * ux + pt.y * uy;
+                    const mx = ux * t;
+                    const my = uy * t;
+                    const d = Math.hypot(mx - pt.x, my - pt.y);
+                    if (d < bestD) {
+                        bestD = d;
+                        fx = mx;
+                        fy = my;
+                    }
+                }
+                if (!(bestD > 26)) continue;
+                const nx = (fx - pt.x) / bestD;
+                const ny = (fy - pt.y) / bestD;
+                const startDist = Math.min(E.BODY + 16, bestD * 0.35);
+                const endDist = Math.max(startDist + 8, bestD - 10);
+                if (endDist > bestD - 3) continue;
+                const x0 = pt.x + nx * startDist;
+                const y0 = pt.y + ny * startDist;
+                const x1 = pt.x + nx * endDist;
+                const y1 = pt.y + ny * endDist;
+                const head = 7;
+
+                ctx.beginPath();
+                ctx.moveTo(x0, y0);
+                ctx.lineTo(x1, y1);
+                ctx.moveTo(x1 - nx * head - ny * head * 0.65, y1 - ny * head + nx * head * 0.65);
+                ctx.lineTo(x1, y1);
+                ctx.lineTo(x1 - nx * head + ny * head * 0.65, y1 - ny * head - nx * head * 0.65);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        drawCoachGatherHalos(ctx, coach, pal, reduced, clearFade) {
+            const lights = Array.isArray(coach.targets?.lights) ? coach.targets.lights : [];
+            if (!lights.length) return;
+            const pulse = reduced ? 0.65 : clamp(Number.isFinite(coach.pulse) ? coach.pulse : 0.65, 0, 1);
+
+            ctx.save();
+            ctx.lineWidth = 1.6;
+            ctx.globalAlpha = (0.22 + 0.28 * pulse) * clearFade;
+            ctx.shadowColor = 'transparent';
+            ctx.shadowBlur = 0;
+            for (const l of lights) {
+                if (!l || !Number.isFinite(l.x) || !Number.isFinite(l.y)) continue;
+                ctx.strokeStyle = l.ring ? pal.ring : pal.charge;
+                const r = (l.ring ? 15.5 : 14) + pulse * 4;
+                ctx.beginPath();
+                ctx.arc(l.x, l.y, r, 0, TAU);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        drawCoachNoiseRings(ctx, game, coach, pal, reduced, clearFade, R, E) {
+            const list = Array.isArray(coach.targets?.noise) ? coach.targets.noise : (Array.isArray(game.noise) ? game.noise : []);
+            if (!list.length) return;
+            const pulse = reduced ? 0.65 : clamp(Number.isFinite(coach.pulse) ? coach.pulse : 0.65, 0, 1);
+
+            ctx.save();
+            ctx.strokeStyle = pal.dangerRing;
+            ctx.lineWidth = 1.8;
+            ctx.globalAlpha = (0.28 + 0.26 * pulse) * clearFade;
+            ctx.shadowColor = 'transparent';
+            ctx.shadowBlur = 0;
+            setDashSafe(ctx, [5, 4]);
+            for (const n of list) {
+                if (!n || !Number.isFinite(n.x) || !Number.isFinite(n.y)) continue;
+                let cx = n.x;
+                let cy = n.y;
+                let rad = (Number.isFinite(n.r) ? n.r : 13) + 10 + pulse * 3.5;
+                if (n.warn > 0 && n.kind !== 'sweep' && n.kind !== 'shard') {
+                    const k = clamp(1 - n.warn / E.WARN, 0, 1);
+                    const dist = Math.hypot(n.x, n.y) || 1;
+                    const s = Math.min(1, (R - 14) / dist);
+                    cx = n.x * s;
+                    cy = n.y * s;
+                    rad = (26 - 14 * k) + 8 + pulse * 3;
+                }
+                ctx.beginPath();
+                ctx.arc(cx, cy, rad, 0, TAU);
+                ctx.stroke();
+            }
+            setDashSafe(ctx, []);
+            ctx.restore();
+        }
+
+        drawCoachMoveLabels(ctx, game, coach, pal, clearFade, R, E) {
+            if (typeof ctx.fillText !== 'function') return;
+            const player = coach.targets?.player || game.copies?.[0] || null;
+            const copies = Array.isArray(coach.targets?.copies) ? coach.targets.copies : (game.copies ? game.copies.slice(1) : []);
+            const fontSize = this.popupSize(12);
+
+            ctx.save();
+            ctx.font = `700 ${fontSize}px system-ui, -apple-system, "PingFang TC", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'transparent';
+            ctx.shadowBlur = 0;
+            ctx.globalAlpha = 0.72 * clearFade;
+
+            if (player && Number.isFinite(player.x) && Number.isFinite(player.y)) {
+                const pos = this.placeCoachLabel(player.x, player.y, '你', fontSize, E.BODY, R);
+                ctx.fillStyle = pal.player;
+                ctx.fillText('你', pos.x, pos.y);
+            }
+            for (const c of copies) {
+                if (!c || !Number.isFinite(c.x) || !Number.isFinite(c.y)) continue;
+                const pos = this.placeCoachLabel(c.x, c.y, '分身', fontSize, E.BODY, R);
+                ctx.fillStyle = pal.copy;
+                ctx.fillText('分身', pos.x, pos.y);
+            }
+            ctx.restore();
+        }
+
         render(game, options = {}) {
             const ctx = this.ctx;
             if (!ctx || !game) return;
@@ -923,6 +1103,7 @@
             const reduced = Boolean(options.reducedMotion);
             this.reducedMotion = reduced;
             const dt = Number.isFinite(options.dt) && options.dt > 0 ? Math.min(options.dt, 0.05) : 0;
+            const coach = options.coach && options.coach.visible ? options.coach : null;
 
             if (this.fx) {
                 this.fx.setReduced(reduced);
@@ -1154,6 +1335,13 @@
                 ? (reduced ? 0 : clamp(1 - this.clearElapsed / 0.55, 0, 1))
                 : 1;
 
+            if (coach && (coach.step === 'blast' || coach.marker === 'blast') && clearFade > 0.01) {
+                this.drawCoachBlast(ctx, game, coach, pal, isDark, reduced, clearFade, R, lineReach, E);
+            }
+            if (coach && coach.step === 'gather' && clearFade > 0.01) {
+                this.drawCoachGatherHalos(ctx, coach, pal, reduced, clearFade);
+            }
+
             // Layer 4: Lights & rings
             if (clearFade > 0.01 && game.lights.length > 0) {
                 const lightSprite = canSprites ? this.getSprite('light', 9.0, 10, ratio, isDark, sc => {
@@ -1215,6 +1403,10 @@
                     }
                 }
                 ctx.restore();
+            }
+
+            if (coach && coach.step === 'noise' && clearFade > 0.01) {
+                this.drawCoachNoiseRings(ctx, game, coach, pal, reduced, clearFade, R, E);
             }
 
             // Layer 5: Noise & entry warnings (dispatched by kind; sweep & shard never use contracting rings)
@@ -1650,6 +1842,10 @@
                     }
                 }
                 ctx.restore();
+            }
+
+            if (coach && coach.step === 'move' && clearFade > 0.01) {
+                this.drawCoachMoveLabels(ctx, game, coach, pal, clearFade, R, E);
             }
 
             // Lost state gentle dim over disc

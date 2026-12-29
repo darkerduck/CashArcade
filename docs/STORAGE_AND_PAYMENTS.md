@@ -69,7 +69,6 @@
 | `casharcade-ferry-sound-muted` | 音效靜音，1 為靜音 |
 | `casharcade-ferry-music-muted` | 配樂靜音，1 為靜音，與音效各自保存 |
 | `casharcade-ferry-music-volume` | 配樂音量 0 到 1，預設 0.65 |
-| `casharcade-ferry-motion` | `auto` 跟隨系統、`reduce` 減少動態或 `full` 完整動態 |
 | `casharcade-theme` | 與大廳共用的深色或淺色主題，預設深色 |
 
 每關的 `clear`、`income`、`water` 只在過關時合併，補星會保留過去的成果。從第 1 晚起連續通關的數量決定開放範圍，通過第 5 晚便能玩無盡。無盡模式只在翻船後更新 `revenue`、`served`、`time`、`bestCombo`、`perfects`，各自取最大值。營業時間以完整秒數計，不含暫停。

@@ -11,18 +11,21 @@ const controller = read('game.js');
 test('the stand-alone page loads local scripts, has labeled controls and no payment dependency', () => {
     const sources = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
     for (const src of sources) assert.ok(existsSync(path(src)), src);
-    assert.equal(sources.at(-1), './game.js');
+    assert.match(sources.at(-1), /^\.\/game\.js\?v=\d+$/);
     assert.doesNotMatch(html + controller, /cashlink|linkincash/i);
     const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
     assert.equal(ids.length, new Set(ids).size);
     for (const [, id] of controller.matchAll(/\$\('([^']+)'\)/g)) assert.ok(ids.includes(id), id);
     assert.match(html, /aria-live="polite"/);
     assert.match(html, /id="retry"[^>]*>再來一次/);
+    assert.match(html, /id="theme-toggle"/);
+    assert.doesNotMatch(html + controller, /減少動態|完整動態|id="motion"|casharcade-ferry-motion/);
 });
 
 // Run the real engine and controller with synthetic frames, two fingers and no storage.
-function page(storage, dishes = []) {
+function page(storage, dishes = [], systemReduced = false) {
     let frame, game, now = 100;
+    const motion = { matches: systemReduced, addEventListener(_name, fn) { this.change = fn; } };
     const elements = new Map();
     function target(id) {
         const listeners = {};
@@ -57,7 +60,7 @@ function page(storage, dishes = []) {
     const window = target();
     const scope = vm.createContext({
         window, document, localStorage: storage, HTMLButtonElement: class {}, HTMLAnchorElement: class {},
-        requestAnimationFrame: fn => { frame = fn; }, matchMedia: () => ({ matches: false }),
+        requestAnimationFrame: fn => { frame = fn; }, matchMedia: () => motion,
         FerryRenderer: { drawTitle() {}, create: () => ({ clear() {}, notice() {}, render(g) { game = g; } }) },
     });
     for (const file of ['../audio.js', '../music.js', 'score.js', 'levels.js', 'engine.js', 'endless.js', 'storage.js']) {
@@ -82,7 +85,7 @@ function page(storage, dishes = []) {
     click('start');
     if (get('route').open) click('depart');
     tick(0);
-    return { window, document, get game() { return game; }, get, tick, click, down, key };
+    return { window, document, motion, get game() { return game; }, get, tick, click, down, key };
 }
 
 test('repeating Space does not take the soup, a second pointer can deliver while running', () => {
@@ -219,9 +222,9 @@ test('fixture menu can change at prep, a single retry immediately keeps the sele
     assert.equal(game.level.id, 2);
 });
 
-function campaignPage(clears, signature) {
+function campaignPage(clears, signature, systemReduced) {
     let json = JSON.stringify({ version: 1, signature, records: Array(clears).fill({ clear: true }) });
-    return page({ getItem(key) { return key === 'casharcade-ferry-v1' ? json : null; }, setItem(_key, text) { json = text; } });
+    return page({ getItem(key) { return key === 'casharcade-ferry-v1' ? json : null; }, setItem(_key, text) { json = text; } }, [], systemReduced);
 }
 
 test('night 27 retains both local dishes through retry and an explicit sausage to soup change', () => {
@@ -449,8 +452,6 @@ test('settings pause a running shift, release input and remember all preferences
     assert.equal(p.get('sound')['aria-pressed'], 'true');
     p.get('music-volume').value = '35';
     p.get('music-volume').fire('input');
-    p.get('motion').value = 'reduce';
-    p.get('motion').fire('change');
     p.click('theme-toggle');
     p.get('settings').close();
     p.tick(500);
@@ -460,14 +461,25 @@ test('settings pause a running shift, release input and remember all preferences
     assert.equal(saved.get('casharcade-ferry-sound-muted'), '1');
     assert.equal(saved.get('casharcade-ferry-music-muted'), '1');
     assert.equal(saved.get('casharcade-ferry-music-volume'), '0.35');
-    assert.equal(saved.get('casharcade-ferry-motion'), 'reduce');
     assert.equal(saved.get('casharcade-theme'), 'light');
     const q = page(storage);
     assert.equal(q.get('music-toggle')['aria-pressed'], 'false');
     assert.equal(q.get('sound')['aria-pressed'], 'false');
     assert.equal(q.get('music-volume-value').textContent, '35%');
-    assert.ok(q.get('machine').classList.contains('reduced'));
     assert.equal(q.get('root').dataset.theme, 'light');
+});
+
+test('motion follows the system only and ignores a preference saved by an older version', () => {
+    for (const old of ['reduce', 'full']) for (const matches of [false, true]) {
+        const written = [];
+        const p = page({ getItem: key => key === 'casharcade-ferry-motion' ? old : null, setItem: key => written.push(key) }, [], matches);
+        const reduced = () => p.get('machine').classList.contains('reduced');
+        assert.equal(reduced(), matches);
+        p.motion.matches = !matches;
+        p.motion.change();
+        assert.equal(reduced(), !matches);
+        assert.ok(!written.includes('casharcade-ferry-motion'));
+    }
 });
 
 test('closing settings after blur or manual pause keeps the shift paused even without storage or audio', () => {
@@ -501,11 +513,8 @@ test('the title previews the next campaign port after an endless run', () => {
 });
 
 test('night 30 shows the flip timer during a leak and the fireworks, including reduced motion', () => {
-    const p = campaignPage(29, 'squid');
-    p.click('preferences');
-    p.get('motion').value = 'reduce';
-    p.get('motion').fire('change');
-    p.get('settings').close();
+    const p = campaignPage(29, 'squid', true);
+    assert.ok(p.get('machine').classList.contains('reduced'));
     p.tick(0);
     p.key('ArrowRight');
     p.tick(292);

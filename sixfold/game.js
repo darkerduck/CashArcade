@@ -8,6 +8,7 @@
     const EndlessAPI = globalThis.SixfoldEndless;
     const EndlessGame = EndlessAPI?.EndlessGame;
     const StorageAPI = globalThis.SixfoldStorage;
+    const CoachAPI = globalThis.SixfoldCoach;
     const { Renderer, drawCard } = SixfoldRenderer;
     const BouquetAPI = globalThis.SixfoldBouquet;
 
@@ -21,6 +22,7 @@
     const CHROME_IDLE_MS = 2200;
     const CLEAR_DELAY_MS = 1200;
     const BLOOM_BANNER_SEC = 2.4;
+    const COACH_DRIFT_FLOOR = CoachAPI?.DRIFT_FLOOR ?? 1.5;
     const DRAG_MAX_R = 288;
     const GLOW = { strength: 1.25, spread: 1.1, threshold: 0.56, gain: 1 };
     const GLOW_CLEARED = { ...GLOW, strength: 0.8 };
@@ -153,6 +155,9 @@
     let resultTimer = null;
     let pendingClear = null;
     let bloomBannerTimer = 0;
+    let coach = null;
+    let coachForced = false;
+    let lastCoachLiveKey = null;
 
     // Input state: keyboard directions + single-pointer relative drag
     const MOVE_KEYS = {
@@ -277,6 +282,44 @@
         bloomBannerTimer = 0;
     }
 
+    function shouldUseCoach() {
+        return Boolean(CoachAPI?.create) && !endless && levelIndex === 0 && (!save.records[0]?.cleared || coachForced);
+    }
+
+    function currentCoachView() {
+        if (!coach || game.state !== 'running' || drawerOpen) return null;
+        return coach.view(game, { coarse: coarsePointer, reducedMotion });
+    }
+
+    function syncCoachUi() {
+        const view = currentCoachView();
+        const el = $('coach');
+        const bloomStat = $('bloom-stat');
+        if (!view || !view.visible) {
+            el.hidden = true;
+            el.dataset.done = 'false';
+            bloomStat.dataset.coach = 'false';
+            return null;
+        }
+        el.hidden = false;
+        el.dataset.done = String(Boolean(view.done));
+        $('coach-tag').textContent = view.tag;
+        $('coach-text').textContent = view.text;
+        bloomStat.dataset.coach = String(Boolean(view.bloomHighlight));
+        const liveKey = view.liveKey || view.step;
+        if (liveKey !== lastCoachLiveKey) {
+            lastCoachLiveKey = liveKey;
+            $('live').textContent = view.liveText;
+        }
+        return view;
+    }
+
+    function clearCoach() {
+        coach = null;
+        lastCoachLiveKey = null;
+        syncCoachUi();
+    }
+
     function clearChildren(el) {
         if (!el) return;
         if (typeof el.replaceChildren === 'function') el.replaceChildren();
@@ -384,6 +427,8 @@
         saveBtn.hidden = !options.showSave;
         saveBtn.textContent = options.saveLabel || '保存花窗';
 
+        $('overlay-coach').hidden = !options.showCoach;
+
         $('drawer-resume').textContent = button.replace(/\s*→\s*$/, '');
         $('live').textContent = `${title}。${message}`;
     }
@@ -407,7 +452,11 @@
             lvl.tip,
             '開始 →',
             hintText('ready'),
-            { showRetry: false, showSave: false }
+            {
+                showRetry: false,
+                showSave: false,
+                showCoach: levelIndex === 0 && Boolean(save.records[0]?.cleared),
+            }
         );
     }
 
@@ -697,6 +746,7 @@
         drawer.inert = false;
         backdrop.hidden = false;
         $('menu-toggle').setAttribute?.('aria-expanded', 'true');
+        syncCoachUi();
         showChrome();
         $('drawer-close').focus({ preventScroll: true });
     }
@@ -800,6 +850,8 @@
         if (!Number.isInteger(index) || index < 0 || index >= LEVELS.length || index >= unlockedCount()) return false;
         cancelResultDelay();
         hideBloomBanner();
+        coachForced = false;
+        clearCoach();
         pausedByDrawer = false;
         music.pause();
         musicPlaying = false;
@@ -828,6 +880,8 @@
         if (!endlessOpen() || !EndlessGame) return false;
         cancelResultDelay();
         hideBloomBanner();
+        coachForced = false;
+        clearCoach();
         pausedByDrawer = false;
         music.pause();
         musicPlaying = false;
@@ -876,17 +930,30 @@
                 game = newGame();
                 renderer.reset();
             }
+            coach = shouldUseCoach() ? CoachAPI.create(game) : null;
+            lastCoachLiveKey = null;
             game.start();
             music.start(musicLevel());
             musicPlaying = true;
         }
         $('overlay').hidden = true;
-        handleEvents();
+        const events = handleEvents();
+        if (coach && game.state === 'running') {
+            coach.update(game, events, 0);
+            if (coach.finished) coach = null;
+        }
+        syncCoachUi();
         hud();
         showChrome();
         syncAudioUi();
         canvas.focus({ preventScroll: true });
         dirty = true;
+    }
+
+    function startWithCoach() {
+        if (endless || levelIndex !== 0 || game.state !== 'ready') return;
+        coachForced = true;
+        start();
     }
 
     function pause(silent = false) {
@@ -901,6 +968,7 @@
                 pausedByDrawer = false;
                 showPausedOverlay();
             }
+            syncCoachUi();
             hud();
             showChrome();
         } else if (game.state === 'paused') {
@@ -912,6 +980,7 @@
     function retry() {
         cancelResultDelay();
         hideBloomBanner();
+        clearCoach();
         pausedByDrawer = false;
         closeDrawer({ resume: false });
         music.pause();
@@ -996,7 +1065,8 @@
         let grabPlayed = false;
         let killPlayed = false;
         let twinWarnPlayed = false;
-        for (const ev of game.drain()) {
+        const drained = game.drain();
+        for (const ev of drained) {
             dirty = true;
             renderer.event(ev, game);
 
@@ -1036,6 +1106,8 @@
                 musicPlaying = false;
                 clearInput();
                 hideBloomBanner();
+                coachForced = false;
+                clearCoach();
                 // Merge latest storage before judging new records or first 12-stage completion.
                 syncFromStore();
                 const allClearedBefore = save.records.every(r => r.cleared);
@@ -1063,6 +1135,7 @@
                 musicPlaying = false;
                 clearInput();
                 hideBloomBanner();
+                clearCoach();
                 if (endless) {
                     syncFromStore();
                     const news = StorageAPI?.finish ? StorageAPI.finish(save, game) : null;
@@ -1076,10 +1149,12 @@
                 showChrome();
             }
         }
+        return drained;
     }
 
     // Button bindings
     $('start').addEventListener('click', start);
+    $('overlay-coach').addEventListener('click', startWithCoach);
     $('drawer-resume').addEventListener('click', start);
     $('endless-card').addEventListener('click', selectEndless);
     $('pause').addEventListener('click', () => pause());
@@ -1266,8 +1341,20 @@
     function frame(now) {
         const dt = prev ? Math.max(0, Math.min(0.05, (now - prev) / 1000)) : 0;
         prev = now;
+        if (coach && game.state === 'running' && coach.holdDrift && game.timers.drift < COACH_DRIFT_FLOOR) {
+            game.timers.drift = COACH_DRIFT_FLOOR;
+        }
         game.update(dt);
-        handleEvents();
+        const events = handleEvents();
+        let coachView = null;
+        if (coach && game.state === 'running') {
+            coach.update(game, events, dt);
+            if (coach.holdDrift && game.timers.drift < COACH_DRIFT_FLOOR) {
+                game.timers.drift = COACH_DRIFT_FLOOR;
+            }
+            if (coach.finished) coach = null;
+            coachView = syncCoachUi();
+        }
         if (bloomBannerTimer > 0 && game.state === 'running') {
             bloomBannerTimer -= dt;
             if (bloomBannerTimer <= 0) hideBloomBanner();
@@ -1278,7 +1365,9 @@
         }
         if (dirty || game.state === 'running' || renderer.busy || Boolean(pendingClear)) {
             const theme = document.documentElement.dataset.theme || 'dark';
-            renderer.render(game, { theme, reducedMotion, dt });
+            const renderOpts = { theme, reducedMotion, dt };
+            if (coachView?.visible) renderOpts.coach = coachView;
+            renderer.render(game, renderOpts);
             const glow = (game.state === 'cleared' || (endless && game.state === 'lost')) ? GLOW_CLEARED : GLOW;
             globalThis.CashArcadeNeon?.apply(canvas, { theme, ...glow });
             dirty = false;
@@ -1293,6 +1382,7 @@
     // Read-only diagnostics (Section 6.7)
     globalThis.SixfoldApp = Object.freeze({
         snapshot() {
+            const activeCoach = currentCoachView();
             return {
                 state: game.state,
                 mode: endless ? 'endless' : 'stage',
@@ -1332,6 +1422,7 @@
                 drawerOpen,
                 reducedMotion,
                 pendingClear: Boolean(pendingClear),
+                coach: activeCoach?.visible ? activeCoach.step : null,
             };
         },
     });

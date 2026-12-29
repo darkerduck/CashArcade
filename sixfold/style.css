@@ -307,6 +307,56 @@ kbd {
     text-align: center;
 }
 
+.coach {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    pointer-events: none;
+    width: max-content;
+    max-width: min(86%, 440px);
+    padding: 8px 16px;
+    border-radius: 14px;
+    background: var(--s-glass-strong);
+    border: 1px solid color-mix(in srgb, var(--s-accent) 44%, var(--s-border));
+    box-shadow: var(--s-shadow-bar);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--s-text);
+    font: 600 14px/1.45 system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.coach[data-done="true"] {
+    border-color: color-mix(in srgb, var(--s-warm) 72%, var(--s-accent));
+    box-shadow: var(--s-shadow-bar), 0 0 18px color-mix(in srgb, var(--s-warm) 28%, transparent);
+}
+
+.coach-tag {
+    display: inline-block;
+    margin-right: 7px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--s-accent) 16%, transparent);
+    color: var(--s-accent);
+    font: 700 11px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace;
+    letter-spacing: 0.04em;
+    vertical-align: 1px;
+    white-space: nowrap;
+}
+
+.coach[data-done="true"] .coach-tag {
+    background: color-mix(in srgb, var(--s-warm) 20%, transparent);
+    color: var(--s-warm);
+}
+
+.coach-text {
+    vertical-align: baseline;
+}
+
 .result-stars {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -517,6 +567,28 @@ kbd {
     font: 700 18px ui-monospace, SFMono-Regular, Consolas, monospace;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
+}
+
+.hud .bloom-stat {
+    border-radius: 8px;
+    transition: box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.hud .bloom-stat[data-coach="true"] {
+    background: color-mix(in srgb, var(--s-accent) 18%, transparent);
+    outline: 1.5px solid var(--s-accent);
+    outline-offset: 3px;
+    box-shadow: 0 0 16px color-mix(in srgb, var(--s-accent) 48%, transparent);
+    animation: coach-bloom-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes coach-bloom-pulse {
+    0%, 100% {
+        box-shadow: 0 0 10px color-mix(in srgb, var(--s-accent) 30%, transparent);
+    }
+    50% {
+        box-shadow: 0 0 22px color-mix(in srgb, var(--s-accent) 72%, transparent);
+    }
 }
 
 .hud .bloom-stat strong { font-size: 20px; color: var(--s-accent); }
@@ -1043,6 +1115,13 @@ kbd {
     .overlay[data-state="cleared"] .overlay-actions button { width: 100%; }
 }
 
+/* Portrait tablet (e.g. 768x1024): drop #coach slightly inside the upper disc so it clears the top-left HUD */
+@media (min-width: 761px) and (max-width: 960px) and (orientation: portrait) {
+    .coach {
+        top: 38px;
+    }
+}
+
 /* Portrait phone / narrow screen: disc upper-middle with >=160px thumb drag area below */
 @media (max-width: 760px) and (orientation: portrait), (max-width: 560px) {
     .app-stage {
@@ -1104,6 +1183,18 @@ kbd {
         max-width: 90%;
         padding: 6px 12px;
         font-size: 12px;
+    }
+    .coach {
+        top: calc(100% + 12px);
+        width: min(370px, calc(100dvw - 16px));
+        max-width: calc(100dvw - 16px);
+        padding: 8px 10px;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+    .coach-tag {
+        margin-right: 6px;
+        padding: 1px 5px;
     }
     .hud .bloom-stat strong,
     .hud strong {
@@ -1234,6 +1325,15 @@ kbd {
         font-size: 11px;
     }
 
+    .coach {
+        top: 8px;
+        width: max-content;
+        max-width: 92%;
+        padding: 6px 12px;
+        font-size: 13px;
+        line-height: 1.38;
+    }
+
     .emblem,
     .overlay small { display: none; }
 
@@ -1267,6 +1367,27 @@ kbd {
     .overlay[data-state="cleared"] .overlay-actions { width: 100%; gap: 5px; }
     .overlay[data-state="cleared"] .overlay-actions .primary { flex: 1 0 100%; min-width: 0; min-height: 40px; padding: 7px 10px; font-size: 12px; }
     .overlay[data-state="cleared"] .overlay-actions button:not(.primary) { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 5px 2px; font-size: 11px; white-space: nowrap; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 720px) and (min-aspect-ratio: 19/10) {
+    .coach {
+        position: fixed;
+        top: auto;
+        bottom: calc(14px + var(--s-safe-bottom));
+        left: calc(10px + var(--s-safe-left));
+        transform: none;
+        width: min(212px, calc((100dvw - min(calc(100dvh - 24px), calc(100dvw - 24px))) / 2 - 20px - var(--s-safe-left)));
+        max-width: calc((100dvw - min(calc(100dvh - 24px), calc(100dvw - 24px))) / 2 - 20px - var(--s-safe-left));
+        padding: 6px 9px;
+        text-align: left;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .coach-tag {
+        margin-right: 5px;
+        padding: 1px 5px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

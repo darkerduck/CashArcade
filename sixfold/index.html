@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
     <link rel="manifest" href="../site.webmanifest?v=1">
     <link rel="stylesheet" href="../brand.css?v=2">
-    <link rel="stylesheet" href="./style.css?v=5">
+    <link rel="stylesheet" href="./style.css?v=6">
 </head>
 <body>
 <main class="app-stage machine" id="machine" data-state="ready" data-chrome="active" data-drawer="closed" aria-label="鏡花六影遊戲舞台">
@@ -25,6 +25,7 @@
                 <canvas id="canvas" width="640" height="640" tabindex="0" aria-label="鏡花六影遊戲畫面。方向鍵或 WASD 移動，或於畫面任意處拖曳移動。P 或 Esc 暫停，R 重試。">你的瀏覽器需要支援 Canvas 才能遊玩鏡花六影。</canvas>
             </div>
             <div id="bloom-banner" class="bloom-banner" hidden aria-hidden="true"></div>
+            <div id="coach" class="coach" hidden aria-hidden="true" data-done="false"><span id="coach-tag" class="coach-tag">教學 1/6</span><span id="coach-text" class="coach-text"></span></div>
             <div id="overlay" class="overlay" data-state="ready">
                 <p class="eyebrow" id="overlay-kicker">一面鏡 · 01 / 12</p>
                 <div class="emblem" aria-hidden="true"><span></span></div>
@@ -38,6 +39,7 @@
                     <button type="button" id="overlay-save" hidden>保存花窗</button>
                 </div>
                 <div class="overlay-quick" id="overlay-quick">
+                    <button type="button" id="overlay-coach" hidden>看教學</button>
                     <button type="button" id="overlay-menu">☰ 關卡與設定</button>
                     <button type="button" id="overlay-fullscreen">⛶ 全螢幕</button>
                 </div>
@@ -49,7 +51,7 @@
     <div class="hud-layer" aria-label="遊戲資訊與快捷控制">
         <div class="hud-top-left">
             <div class="hud">
-                <div class="stat bloom-stat"><small>BLOOM</small><strong id="bloom">0%</strong></div>
+                <div class="stat bloom-stat" id="bloom-stat" data-coach="false"><small>BLOOM</small><strong id="bloom">0%</strong></div>
                 <div class="stat hp-stat" id="hp-stat" data-safe="true"><small id="hp-label">無傷</small><strong id="hp" aria-label="生命 3 / 3，無傷">♥♥♥</strong></div>
                 <div class="stat full-stat" id="full-stat" data-done="false"><small id="full-label">FULL</small><strong id="full" aria-label="滿格引爆 0 / 2 次">0/2</strong></div>
                 <div class="stat score-stat"><small>SCORE</small><strong id="score">0</strong></div>
@@ -167,10 +169,11 @@
 <script src="./endless.js?v=2" defer></script>
 <script src="./score.js?v=1" defer></script>
 <script src="./storage.js?v=2" defer></script>
+<script src="./coach.js?v=1" defer></script>
 <script src="../arcade-fx.js?v=1" defer></script>
-<script src="./renderer.js?v=7" defer></script>
+<script src="./renderer.js?v=8" defer></script>
 <script src="./bouquet.js?v=1" defer></script>
 <script src="../neon-glow.js?v=1" defer></script>
-<script src="./game.js?v=6" defer></script>
+<script src="./game.js?v=7" defer></script>
 </body>
 </html>

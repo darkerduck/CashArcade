@@ -489,8 +489,9 @@ function setupPage({ saved = {}, nativeFullscreen = false } = {}) {
     const drawerEl = elements.get('game-drawer');
 
     stageCoreEl.append(arenaEl);
-    arenaEl.append(canvasEl, elements.get('bloom-banner'), overlayEl);
-    overlayEl.append(elements.get('start'), elements.get('overlay-retry'), elements.get('overlay-save'), elements.get('overlay-menu'), elements.get('overlay-fullscreen'));
+    arenaEl.append(canvasEl, elements.get('bloom-banner'), elements.get('coach'), overlayEl);
+    elements.get('coach').append(elements.get('coach-tag'), elements.get('coach-text'));
+    overlayEl.append(elements.get('start'), elements.get('overlay-retry'), elements.get('overlay-save'), elements.get('overlay-coach'), elements.get('overlay-menu'), elements.get('overlay-fullscreen'));
     hudLayerEl.append(hudControlsEl, elements.get('edge-tab'));
     hudControlsEl.append(elements.get('sound-quick'), elements.get('music-quick'), elements.get('pause'), elements.get('retry-quick'), elements.get('fullscreen'), elements.get('menu-toggle'));
     drawerEl.append(elements.get('drawer-close'), elements.get('endless-card'), elements.get('levels'), elements.get('drawer-resume'), elements.get('retry'), elements.get('sound-toggle'), elements.get('music-toggle'), elements.get('drawer-fullscreen'));
@@ -550,6 +551,7 @@ function setupPage({ saved = {}, nativeFullscreen = false } = {}) {
     vm.runInContext(read('sixfold/endless.js'), context, { filename: 'sixfold/endless.js' });
     vm.runInContext(read('sixfold/score.js'), context, { filename: 'sixfold/score.js' });
     vm.runInContext(read('sixfold/storage.js'), context, { filename: 'sixfold/storage.js' });
+    vm.runInContext(read('sixfold/coach.js'), context, { filename: 'sixfold/coach.js' });
     vm.runInContext(read('sixfold/renderer.js'), context, { filename: 'sixfold/renderer.js' });
     vm.runInContext(read('sixfold/bouquet.js'), context, { filename: 'sixfold/bouquet.js' });
     vm.runInContext(controllerSrc, context, { filename: 'sixfold/game.js' });

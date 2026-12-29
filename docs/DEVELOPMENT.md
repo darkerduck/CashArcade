@@ -15,7 +15,7 @@
 | [index.html](../index.html)、[style.css](../style.css)、[app.js](../app.js) | 首頁遊戲卡、版面、共用主題偏好 |
 | [audio.js](../audio.js) | 遊戲共用的短音效合成、音效靜音、聲部上限與峰值限制 |
 | [music.js](../music.js)、[music-scores.js](../music-scores.js)、[music.css](../music.css) | 配樂合成／排程與控制；蛇、飛行、打磚塊的原創樂譜 |
-| [neon-glow.js](../neon-glow.js) | 15 款 Canvas 遊戲共用的霓虹光暈後製（bloom）與遊戲區邊光標記 |
+| [neon-glow.js](../neon-glow.js) | 16 款 Canvas 遊戲共用的霓虹光暈後製（bloom）與遊戲區邊光標記 |
 | [arcade-fx.js](../arcade-fx.js) | 共用街機手感：鏡頭震動、命中停頓／慢動作、閃光、粒子、得分飄字、關卡字卡、CRT 疊層與高解析度畫布 |
 | [snake/game.js](../snake/game.js)、[snake/audio-events.mjs](../snake/audio-events.mjs) | 六方向輸入、介面、保存協調、音效與四階段配樂 |
 | [snake/levels.mjs](../snake/levels.mjs)、[snake/engine.mjs](../snake/engine.mjs) | 十二關地形／種子、純三維規則、機關／道具、固定步進及 snapshot |
@@ -41,6 +41,7 @@
 
 | 遊戲 | 邏輯畫布 | 遊戲更新 |
 | --- | --- | --- |
+| 夜市別翻船 | 960 × 540 | 引擎固定 120 Hz，背景以 8 Hz 更新，畫面由 requestAnimationFrame 驅動 |
 | 貪吃蛇 | 10 × 10 × 3 至 14 × 14 × 5 三維格點 | 10 ms 固定模擬；正式每格 250–160 ms、教學預設800ms（原400ms的0.5–2倍可調），渲染獨立插值 |
 | 打磚塊 | 720 × 540 | 引擎 120 Hz 固定物理步進、掃掠碰撞；控制器安排畫格 |
 | 霓虹飛行 | 720 × 540 | 畫格 delta 更新重力／閘門；renderer 與碰撞圈分離 |
@@ -109,7 +110,7 @@ CSS 顯示尺寸不等於遊戲座標。修改拖曳／瞄準時，先用 Canvas
 
 ## 霓虹光暈
 
-除 3D 貪吃蛇（Three.js `UnrealBloomPass`）外，其餘 15 款 2D Canvas 遊戲都在 renderer 畫完一幀後呼叫共用的 `neon-glow.js`：
+16 款 2D Canvas 遊戲在畫完一幀後呼叫 `neon-glow.js`。3D 貪吃蛇使用 Three.js 的 `UnrealBloomPass`，蒸汽前線使用自己的繪圖流程。
 
 ```js
 renderer.draw(game, theme);
@@ -147,6 +148,22 @@ globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1 });
 - 重力快遞：整條路線依首個障礙位置前移最多 300 px，首個危險約在 0.7–1.3 秒出現；雷射與浮台的相位同步前移，所有既有 replay 路線（含 ±8 px 容差）照樣成立。
 - 光路拼接：第 1 關落速 0.85 → 0.70 秒、每級 −0.05；消除停頓 0.5 → 0.3 秒，改用動畫填滿。
 - 電路迷城：每步 0.15 秒不變，因為三星時間門檻綁在這個數值上。
+
+## 夜市別翻船模組（ferry）
+
+| 檔案 | 分工 |
+| --- | --- |
+| `ferry/levels.js` | 六港 30 晚、12 道菜、特殊事件、招牌菜與攤位位置 |
+| `ferry/engine.js` | 左右移動、烹調、客人、營收、船身負重與水位。翻面時機開始送出 `flip`，玩家操作成功送出 `turned` |
+| `ferry/endless.js` | 用固定種子重現無盡模式的排隊、換菜、港口與天候 |
+| `ferry/storage.js` | 驗證與合併星星、解鎖和五項個人紀錄 |
+| `ferry/harbor.js`、`ferry/cast.js`、`ferry/renderer.js` | 快取港景與人物姿勢，繪製爐台、翻面、抽水、煙火和進水警示 |
+| `ferry/score.js` | 依港口編號 1 至 6 選曲，每首 16 小節，由共用 `music.js` 合成 |
+| `ferry/game.js` | 大廳和遊戲介面、輸入、設定、配樂、音效與深色主題光暈 |
+
+關卡和無盡模式都由 `level.region` 選用港景及曲目。開攤後才啟動配樂，無盡換港時重新選曲。進水、翻面和事件預警會短暫降低配樂音量。音效見共用 `audio.js` 的 `ferry` 系列。減少動態會停用裝飾動作，保留水位、傾斜、指向和操作時限。
+
+第 18 號卡片使用 [ferry.jpg](../assets/covers/ferry.jpg)，由 imagegen 參考打磚塊、天盾和霓虹飛行的用色與材質生成，轉存為 1672 × 941 JPEG。[完整生成提示](../assets/covers/ferry-prompt.txt)及[整合驗收](FERRY_STAGE5.md)隨專案保存。
 
 ## 餘光登樓模組（afterglow）
 

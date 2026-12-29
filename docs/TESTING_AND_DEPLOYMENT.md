@@ -22,6 +22,7 @@ node --test tests/snake-tutorial.test.mjs tests/snake-tutorial-ui.test.mjs
 node --test tests/breakout-engine.test.mjs tests/breakout-payment.test.mjs
 node --test tests/missile.test.mjs tests/missile-ui.test.mjs
 node --test tests/arena*.test.mjs tests/audio.test.mjs
+node --test tests/ferry*.test.mjs       # 六港關卡、無盡回放、設定、存檔與大廳
 node --test tests/afterglow*.test.mjs   # 規則、12 關與不夜城重播、頁面、存檔、上架檢查
 node --test tests/cogfront-*.test.mjs   # 規則、平衡自動駕駛、畫面、CG 規格
 node tests/cogfront-balance.mjs         # 列出三個 seed 的每關用時、首次接敵、隊長陣亡次數
@@ -56,6 +57,7 @@ node --test tests/*.test.mjs
 | 共用音效 | [audio.test.mjs](../tests/audio.test.mjs) | 延遲初始化、靜音儲存、音量、節流及聲部限制 |
 | 四款配樂 | [missile-music.test.mjs](../tests/missile-music.test.mjs) | 名稱沿用天盾，但也涵蓋另三款樂譜、排程、暫停與音量 |
 | 主題／網站圖示 | [theme-default.test.mjs](../tests/theme-default.test.mjs)、[site-icons.test.mjs](../tests/site-icons.test.mjs) | 預設暗版、手動偏好、ICO／PNG、manifest 與子路徑 |
+| 夜市別翻船 | [規則](../tests/ferry-engine.test.mjs)、[戰役](../tests/ferry-campaign.test.mjs)、[六港](../tests/ferry-stage3.test.mjs)、[無盡](../tests/ferry-endless.test.mjs)、[介面](../tests/ferry-page.test.mjs)、[大廳與配樂](../tests/ferry-launch.test.mjs) | 30 關、90 星、換菜、無盡長局、雙指輸入、設定、煙火和翻面提示。瀏覽器驗收見[第五階段](FERRY_STAGE5.md) |
 | 餘光登樓 | [afterglow-engine.test.mjs](../tests/afterglow-engine.test.mjs)、[afterglow-stage2.test.mjs](../tests/afterglow-stage2.test.mjs)、[afterglow-stage3.test.mjs](../tests/afterglow-stage3.test.mjs)、[afterglow-page.test.mjs](../tests/afterglow-page.test.mjs)、[afterglow-storage.test.mjs](../tests/afterglow-storage.test.mjs)、[afterglow-launch.test.mjs](../tests/afterglow-launch.test.mjs) | 光圈與招牌規則、12 關與不夜城重播、配樂和聲、夜景圖、頁面流程與焦點、存檔合併、首頁與文件一致 |
 
 測試多使用固定時鐘、假 DOM、假 AudioContext 或假 SDK。Node 測試通過不代表真實瀏覽器能播放聲音、手機一定無溢出或真實付款成功。蛇的固定種子回放以實際方向輸入逐步通關、不依賴道具；這證明指定路線可完成，不代表所有路線與玩家操作都能過關。
@@ -90,6 +92,10 @@ node --test tests/*.test.mjs
 
 只改文件時，核對程式事實、相對連結、命令／檔案名稱與 `git diff --check` 即可；沒有執行的玩法或付款驗收不要寫成已通過。
 
+### 夜市別翻船的本機檢查
+
+執行 `node tests/serve.mjs` 後，從[本機大廳](http://127.0.0.1:4173/CashArcade/)點第 18 號卡片，檢查 `/CashArcade/ferry/` 和返回大廳的連結。在隔離資料中用烤魷魚重播第 30 晚，檢查煙火、翻面和進水同時出現時的左右訂單。用音符鍵調整音量與動態後重載，另測喇叭鍵、暫停、切換分頁及無盡換港。完整重現步驟及限制見[第五階段驗收](FERRY_STAGE5.md)。
+
 ## GitHub Pages 設定
 
 | 項目 | 目前設定 |
@@ -98,6 +104,7 @@ node --test tests/*.test.mjs
 | 發布方式 | Deploy from a branch |
 | Branch／folder | `main`／`/(root)` |
 | 公開首頁 | [CashArcade](https://darkerduck.github.io/CashArcade/) |
+| 夜市別翻船 | [第 18 號遊戲](https://darkerduck.github.io/CashArcade/ferry/) · `/CashArcade/ferry/` |
 | 遊戲路徑 | `/CashArcade/snake/`、`/CashArcade/breakout/`、`/CashArcade/flappy/`、`/CashArcade/missile/`、`/CashArcade/assault/`、`/CashArcade/arena/` |
 
 `docs/` 是維護文件，不要把 Pages 來源切到 `/docs`。沒有套件編譯產物、`dist/` 或本專案自訂的 `.github/workflows` 測試設定；目前推送不會自動替你跑 Node 測試。GitHub 仍會產生 Pages build/deployment 工作，不能把這種部署工作當成遊戲測試。

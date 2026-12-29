@@ -1,6 +1,6 @@
 # CashArcade
 
-一座使用 HTML、CSS、JavaScript、Canvas 與 Web Audio API 製作的純前端瀏覽器街機，目前有十七款遊戲、原創合成配樂與獨立音效設定。深色主題下每款遊戲都有霓虹燈光暈（2D 遊戲共用 [neon-glow.js](neon-glow.js) 後製，3D 貪吃蛇使用 Three.js bloom）；淺色主題自動關閉光暈。碎星獵手、霓虹突圍、重力快遞、光路拼接與電路迷城另有共用的街機手感特效（命中停頓、震動、粒子、得分飄字、關卡字卡），並支援高解析度螢幕。配樂與音效共用合成器，具有疊層音色、立體聲聲像、房間殘響與回音、衍生 pad 與樂句過門鼓。
+一座使用 HTML、CSS、JavaScript、Canvas 與 Web Audio API 製作的純前端瀏覽器街機，目前有十八款遊戲、原創合成配樂與獨立音效設定。深色主題下每款遊戲都有霓虹燈光暈（2D 遊戲共用 [neon-glow.js](neon-glow.js) 後製，3D 貪吃蛇使用 Three.js bloom）；淺色主題自動關閉光暈。碎星獵手、霓虹突圍、重力快遞、光路拼接與電路迷城另有共用的街機手感特效（命中停頓、震動、粒子、得分飄字、關卡字卡），並支援高解析度螢幕。配樂與音效共用合成器，具有疊層音色、立體聲聲像、房間殘響與回音、衍生 pad 與樂句過門鼓。
 
 🎮 **[進入 CashArcade](https://darkerduck.github.io/CashArcade/)** · [GitHub 原始碼](https://github.com/darkerduck/CashArcade)
 
@@ -8,7 +8,7 @@
 
 | 想了解什麼 | 文件 |
 | --- | --- |
-| 十七款遊戲的鍵盤／手機操作、玩法、聲音與常見問題 | [玩家指南](docs/PLAYER_GUIDE.md) |
+| 十八款遊戲的鍵盤／手機操作、玩法、聲音與常見問題 | [玩家指南](docs/PLAYER_GUIDE.md) |
 | 本機環境、檔案分工、關卡、音訊介面與素材維護 | [開發指南](docs/DEVELOPMENT.md) |
 | 哪些操作收費、哪些進度可恢復、儲存鍵與付款錯誤 | [存檔與付款](docs/STORAGE_AND_PAYMENTS.md) |
 | 測試指令、瀏覽器驗收、GitHub Pages 發布與排錯 | [測試與發布](docs/TESTING_AND_DEPLOYMENT.md) |
@@ -54,6 +54,8 @@ Logo以內建image_gen（imagegen技能）生成，採青藍／薄荷綠CA字母
 首頁霓虹強襲已使用[新版無文字霓虹封面](assets/covers/assault.jpg)，由 imagegen 內建工具生成，僅做 JPEG 格式轉換；保留[完整生成提示](assets/covers/assault-prompt.txt)。舊 `assault.svg` 含文字，僅保留為歷史稿，不再供首頁使用，後續不得沿用其文字。開發維護要求見[圖像規範](docs/DEVELOPMENT.md#遊戲封面規範)。
 
 ## 遊戲
+
+- [夜市別翻船](ferry/)　在夜市船上左右跑攤，掌握烤物翻面時機，送餐賺錢，再把快淹水的船救回來。六區 30 關與無盡模式，重試免費。
 
 - [霓虹甩尾](https://darkerduck.github.io/CashArcade/drift/)：三條俯視霓虹賽道，每場 90 秒。自動油門，左右轉向，按住 Space／Shift 甩尾蓄能，放開衝刺；手機雙拇指操控。實體護欄、車輛耐久與兩台電腦對手；第一名且未毀車才逐道解鎖。解鎖、最快單圈、分數與連段紀錄保存在目前瀏覽器，全程免費。
 
@@ -374,6 +376,16 @@ CashArcade 使用 HTML、CSS、JavaScript、Canvas 與 WebGL 製作，不包含�
 [立即遊玩](https://darkerduck.github.io/CashArcade/pulse/) · 全程免費
 
 三首完整原創 8-bit 電子樂：「餘光列車」110 BPM、「玻璃海岸」126 BPM、「離子午夜」144 BPM，每首約 67–70 秒，兩種難度共六份譜面。左右軌點擊、長按蓄力與雙軌閘門共用音訊時鐘；F／J 或左右鍵操作，手機可同時按兩軌。內建節拍延遲校正、視覺拍點、獨立音樂／音效音量與各曲紀錄。離開分頁或音訊被系統中斷會暫停，繼續有預備拍。
+
+## 夜市別翻船 / Night Market Ferry
+
+[立即遊玩](https://darkerduck.github.io/CashArcade/ferry/) · [返回大廳](https://darkerduck.github.io/CashArcade/) · 全程免費
+
+每晚 90 秒，達到營收目標且撐到打烊就能前往下一晚。客人和冰桶都會影響船身平衡，先送較重那側的餐，再去右側幫浦抽水。六個港口各有兩道招牌小吃和一首原創配樂，通過淡水五晚即可挑戰無盡模式。失敗時可直接按「再來一次」。
+
+在根目錄執行 `node tests/serve.mjs`，從[本機大廳](http://127.0.0.1:4173/CashArcade/)選第 18 號，或[直接開攤](http://127.0.0.1:4173/CashArcade/ferry/)。詳見[玩家指南](docs/PLAYER_GUIDE.md#夜市別翻船)、[存檔說明](docs/STORAGE_AND_PAYMENTS.md#夜市別翻船)和[第五階段驗收](docs/FERRY_STAGE5.md)。
+
+[無字封面](assets/covers/ferry.jpg)由 imagegen 生成並轉為 JPEG，保留[完整生成提示](assets/covers/ferry-prompt.txt)。
 
 ## 餘光登樓 / Afterglow
 

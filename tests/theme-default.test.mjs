@@ -10,6 +10,7 @@ const pages = [
     ['flappy', '../flappy/game.js', 'applyTheme'],
     ['assault', '../assault/game.js', 'applyTheme'],
     ['arena', '../arena/game.js', 'applyTheme'],
+    ['ferry', '../ferry/game.js', 'applyTheme'],
 ];
 
 function selectedTheme(path, initializer, storedTheme, storageFails = false) {

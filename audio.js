@@ -11,6 +11,20 @@
     const PANS = [0, -.22, .22, -.12, .12];
     const ROOM_SEND = .2;
     const EFFECTS = Object.freeze({
+        ferryHorn: { tones: [[155, 149, .76, 0, .038, 'sawtooth'], [232, 224, .7, .04, .034, 'triangle']], noise: [.4, .009, 680], minGap: 1200 },
+        ferryCook: { tones: [[315, 760, .072, 0, .046, 'sine'], [384, 806, .085, .08, .036, 'sine']], noise: [.21, .022, 3800], minGap: 90 },
+        ferryReady: { tones: [[880, 880, .18, 0, .043, 'triangle'], [1320, 1318, .31, .095, .032, 'sine']], minGap: 110 },
+        ferryFlip: { tones: [[615, 890, .09, 0, .052, 'triangle'], [925, 1250, .1, .12, .052, 'triangle']], minGap: 160 },
+        ferryTurn: { tones: [[416, 1320, .12, 0, .032, 'sine'], [1060, 510, .09, .19, .035, 'sine']], noise: [.3, .035, 5100] },
+        ferryIce: { tones: [[1475, 1430, .06, 0, .025, 'sine'], [1890, 1830, .085, .055, .025, 'sine']], noise: [.115, .018, 6000], minGap: 100 },
+        ferryServe: { tones: [[735, 738, .13, 0, .05, 'sine'], [1105, 1108, .21, .06, .042, 'triangle'], [1472, 1475, .3, .13, .023, 'sine']] },
+        ferryLate: { tones: [[440, 358, .108, 0, .043, 'triangle'], [364, 218, .2, .115, .048, 'triangle']], minGap: 750 },
+        ferryLift: { tones: [[185, 375, .12, 0, .065, 'triangle']], noise: [.065, .03, 1850], minGap: 100 },
+        ferryDrop: { tones: [[205, 76, .17, 0, .09, 'sine'], [1170, 940, .05, .03, .016, 'sine']], noise: [.12, .041, 1260], minGap: 110 },
+        ferryLeak: { tones: [[326, 248, .19, 0, .063, 'triangle'], [326, 226, .24, .25, .065, 'triangle']], noise: [.42, .05, 1450], minGap: 900 },
+        ferryPump: { tones: [[223, 104, .1, 0, .058, 'triangle'], [126, 289, .16, .14, .047, 'sine']], noise: [.28, .039, 1250], minGap: 320 },
+        ferryWatch: { tones: [[598, 600, .18, 0, .046, 'sine'], [450, 450, .26, .19, .044, 'triangle']], minGap: 500 },
+        ferryFlare: { tones: [[219, 1320, .36, 0, .027, 'sine'], [156, 47, .33, .36, .084, 'sine']], noise: [.68, .025, 3600], minGap: 800 },
         cogSlash: { tones: [[900, 300, .09, 0, .03, 'sawtooth']], noise: [.07, .03, 5200], minGap: 70 },
         cogSlashHeavy: { tones: [[620, 120, .2, 0, .05, 'sawtooth'], [160, 60, .22, .02, .05, 'triangle']], noise: [.16, .05, 3200], minGap: 120 },
         cogBurst: { tones: [[220, 60, .45, 0, .06, 'triangle']], noise: [.5, .07, 1800], minGap: 300 },

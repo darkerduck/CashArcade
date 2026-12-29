@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#090e1b">
+    <meta name="description" content="八秒共犯・與八秒前的自己合作，穿越六個地區的三十關，編排五人行動。">
+    <title>八秒共犯 ｜ CashArcade</title>
+    <link rel="icon" href="../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
+    <link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16">
+    <link rel="icon" href="../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
+    <link rel="manifest" href="../site.webmanifest?v=1">
+    <link rel="stylesheet" href="../brand.css?v=1">
+    <link rel="stylesheet" href="./style.css?v=5">
+    <script type="importmap">{"imports":{"three":"../vendor/three-r186/build/three.module.js","three/addons/":"../vendor/three-r186/examples/jsm/"}}</script>
+    <script defer src="../audio.js?v=heist1"></script>
+    <script defer src="../music.js?v=1"></script>
+    <script type="module" src="./game.js?v=5"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5M12 17h.01"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17V6l11-3v12M9 9l11-3"/><ellipse cx="5.7" cy="17.8" rx="3.3" ry="2.7"/><ellipse cx="16.7" cy="15.7" rx="3.3" ry="2.7"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 6q6 6 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 6v12M16 6v12"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="m7 5 11 7-11 7z"/></symbol>
+    <symbol id="i-retry" viewBox="0 0 24 24"><path d="M3 5v6h6M4 10a8.3 8.3 0 1 1 1.4 7.1"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M12 12C8 5 2 5 2 12s6 7 10 0 10-7 10 0-6 7-10 0Z"/></symbol>
+    <symbol id="i-watch" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8"/><path d="M12 9v5l3 1M10 2h4m-2 0v3M18 7l2-2"/></symbol>
+    <symbol id="i-hold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0m-4 8v2"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-pad" viewBox="0 0 24 24"><path d="m12 4 10 6-10 6-10-6zM2 15l10 6 10-6"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-lever" viewBox="0 0 24 24"><rect x="3" y="15" width="18" height="6" rx="2"/><path d="m11 15 4-7"/><circle cx="16" cy="6" r="3"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4Z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M3 18h18l-3-5V9a6 6 0 0 0-12 0v4zM10 21h4M12 3V1"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-art" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m2 17 6-5 4 4 4-6 6 8"/></symbol>
+    <symbol id="i-gem" viewBox="0 0 24 24"><path d="M2 9l5-6h10l5 6-10 12ZM2 9h20M9 9l3 12 3-12-3-6Z"/></symbol>
+    <symbol id="i-beam" viewBox="0 0 24 24"><path d="m14 2-10 12h7l-1 8 10-13h-7z"/></symbol>
+    <symbol id="i-tape" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 10h4m10 0h4M3 14h4m10 0h4"/></symbol>
+</svg>
+<main id="shell">
+    <header>
+        <a class="brand" href="../" aria-label="返回 CashArcade 大廳"><svg><use href="#i-back"/></svg><img class="brand-logo" src="../assets/brand/casharcade-logo.png" width="44" height="44" alt=""><b>CashArcade</b></a>
+        <h1>八秒共犯<small lang="en">EIGHT SECOND HEIST</small></h1>
+        <nav aria-label="遊戲選項">
+            <button id="map" aria-label="選關" title="選關與通關紀錄"><svg><use href="#i-map"/></svg><span>選關</span><b id="total"></b></button>
+            <button id="help" class="icon" aria-label="玩法說明" title="玩法說明"><svg><use href="#i-help"/></svg></button>
+            <button id="settings" class="icon" aria-label="音樂與畫面設定" title="音樂與畫面設定"><svg><use href="#i-music"/></svg></button>
+            <button id="sound" class="icon" aria-label="關閉音效" aria-pressed="true"><svg><use href="#i-vol"/></svg></button>
+            <button id="full" class="icon" aria-label="全螢幕" title="全螢幕 F"><svg><use href="#i-full"/></svg></button>
+            <button id="pause" class="icon" aria-label="暫停" title="暫停 P"><svg><use href="#i-pause"/></svg></button>
+        </nav>
+    </header>
+    <article id="console" aria-label="鐘錶工坊 第一關">
+        <div class="readout">
+            <div class="level"><span class="number" id="number">01</span><div><small id="region">鐘錶工坊</small><h2 id="level-title">第一扇門</h2></div></div>
+            <div class="phase" id="phase"><svg><use href="#i-loop"/></svg><span id="phase-name">錄製分身</span><small id="capacity"></small></div>
+            <div id="countdown"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><circle class="arc" id="arc" cx="20" cy="20" r="16" pathLength="1"/></svg><strong id="time">08.00</strong><small>秒</small></div>
+        </div>
+        <section class="theatre" aria-label="行動畫面">
+            <div class="stage" id="stage">
+                <canvas id="room" role="img" aria-label="左下是本體，左上是踏板，中間是門，右方是懷錶，右上是出口。"></canvas>
+                <div id="labels" hidden>
+                    <span id="plate" class="pin"><svg><use href="#i-pad"/></svg><span>踏板</span></span>
+                    <span id="lock" class="pin"><svg><use href="#i-lock"/></svg><span>上鎖</span></span>
+                    <span id="second" class="pin" hidden><svg><use href="#i-pad"/></svg><span>內板</span></span>
+                    <span id="lock2" class="pin" hidden><svg><use href="#i-lock"/></svg><span>內門</span></span>
+                    <span id="third" class="pin" hidden><svg><use href="#i-pad"/></svg><span></span></span>
+                    <span id="fourth" class="pin" hidden><svg><use href="#i-pad"/></svg><span></span></span>
+                    <span id="lock3" class="pin" hidden><svg><use href="#i-pad"/></svg><span></span></span>
+                    <span id="lock4" class="pin" hidden><svg><use href="#i-pad"/></svg><span></span></span>
+                    <span id="partner1" class="pin" hidden><svg><use href="#i-pad"/></svg><span></span></span>
+                    <span id="partner2" class="pin" hidden><svg><use href="#i-pad"/></svg><span></span></span>
+                    <span id="partner3" class="pin" hidden><svg><use href="#i-pad"/></svg><span></span></span>
+                    <span id="partner4" class="pin" hidden><svg><use href="#i-pad"/></svg><span></span></span>
+                    <span id="erase" class="pin" hidden><svg><use href="#i-pad"/></svg><span></span></span>
+                    <span id="laser" class="pin" hidden><svg><use href="#i-beam"/></svg><span></span></span>
+                    <span id="bell1" class="pin bell" hidden><svg><use href="#i-bell"/></svg><span></span></span>
+                    <span id="bell2" class="pin bell" hidden><svg><use href="#i-bell"/></svg><span></span></span>
+                    <span id="guard1" class="pin guard" hidden><svg><use href="#i-eye"/></svg><span></span></span>
+                    <span id="guard2" class="pin guard" hidden><svg><use href="#i-eye"/></svg><span></span></span>
+                    <span id="watch" class="pin"><svg><use href="#i-watch"/></svg><span>懷錶</span></span>
+                    <span id="exit" class="pin"><svg><use href="#i-exit"/></svg><span>出口</span></span>
+                    <span id="you" class="actor">你</span><span id="copy" class="actor" hidden>01</span><span id="copy2" class="actor" hidden>02</span><span id="copy3" class="actor" hidden>03</span><span id="copy4" class="actor" hidden>04</span>
+                </div>
+            </div>
+            <button id="show-ui" aria-label="顯示介面" hidden><svg><use href="#i-eye"/></svg>顯示介面</button>
+            <div id="load" role="status">正在載入行動現場…</div>
+        </section>
+        <div id="targets" aria-label="本關星級目標"></div>
+        <div class="directive">
+            <div class="goal" role="status"><svg><use id="goal-icon" href="#i-pad"/></svg><span id="hint">往上走到青色踏板，按「留守」留下分身。</span></div>
+            <div id="cinema" hidden>
+                <label id="lens"><svg><use href="#i-camera"/></svg><select id="camera" aria-label="回放鏡頭"></select></label>
+                <div id="speeds" role="group" aria-label="回放速度"><button value="0.25">¼×</button><button value="0.5">½×</button><button value="1">1×</button></div>
+                <button id="hide-ui" aria-label="隱藏介面" title="隱藏介面 H"><svg><use href="#i-eye"/></svg><span>隱藏介面</span></button>
+            </div>
+            <div id="actions" class="actions">
+                <button id="undo" hidden>復原清空</button>
+                <button id="cancel" hidden>取消重錄</button>
+                <button id="edit" hidden><svg><use href="#i-retry"/></svg>重錄分身</button>
+                <button id="start" class="primary"><svg><use href="#i-play"/></svg>開始</button>
+                <button id="act" class="primary" hidden><svg><use href="#i-hold"/></svg><span>留守</span><kbd>E</kbd></button>
+                <button id="anchor" hidden><svg><use href="#i-hold"/></svg>留守<kbd>E</kbd></button>
+                <button id="retry" hidden><svg><use href="#i-retry"/></svg>重來</button>
+            </div>
+        </div>
+        <section id="timeline" aria-label="八秒時間軸">
+            <div class="track-head"><span class="track-title"><span class="rec"></span><span id="track-name">本體</span></span>
+                <div class="ruler"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8s</span></div>
+            </div>
+            <div class="track-body">
+                <div class="echo-buttons">
+                <button id="echo-button" disabled title="錄製第一個分身"><svg><use href="#i-loop"/></svg><span id="echo-name">分身 1</span></button>
+                <button id="echo-button2" hidden><svg><use href="#i-loop"/></svg><span>分身 2</span></button>
+                <button id="echo-button3" hidden><svg><use href="#i-loop"/></svg><span>分身 3</span></button>
+                <button id="echo-button4" hidden><svg><use href="#i-loop"/></svg><span>分身 4</span></button>
+                </div>
+                <div id="tracks">
+                    <div class="lane"><div id="live-fill"></div><span id="events"></span></div>
+                    <div class="lane" id="echo-lane"></div><div class="lane" id="echo-lane2" hidden></div><div class="lane" id="echo-lane3" hidden></div><div class="lane" id="echo-lane4" hidden></div>
+                    <div id="cursor"></div>
+                </div>
+            </div>
+            <button id="replay" title="回看上一輪" disabled><svg><use href="#i-tape"/></svg>回放</button>
+            <div id="transport" hidden>
+                <div id="handoffs" role="group" aria-label="跳到交接時刻"></div>
+                <button id="pp" class="icon" aria-label="暫停回放"><svg><use href="#i-pause"/></svg></button>
+                <button id="prev" class="icon" aria-label="上一格"><svg><use href="#i-back"/></svg></button>
+                <input id="scrub" type="range" min="0" max="960" step="1" value="0" aria-label="回放時間">
+                <button id="next" class="icon" aria-label="下一格"><svg><use href="#i-back"/></svg></button>
+                <button id="close-replay">結束回放</button>
+            </div>
+        </section>
+        <section id="touch" aria-label="觸控操作">
+            <div id="stick" aria-label="八方向搖桿" role="group"><i></i><span></span><b></b></div>
+            <button id="press" class="primary"><svg><use href="#i-hold"/></svg><span>留守</span></button>
+        </section>
+    </article>
+    <p role="status" id="notice" hidden></p>
+    <footer><span><kbd>WASD</kbd> / <kbd>方向鍵</kbd> 移動</span><span><kbd>E</kbd> 留守</span><span><kbd>空白鍵</kbd> 互動</span><span><kbd>R</kbd> 重試</span><span><kbd>Esc</kbd> 暫停</span></footer>
+</main>
+<dialog id="panel" aria-labelledby="panel-title" aria-describedby="detail">
+    <div class="sheet">
+        <div class="emblem"><svg><use id="emblem" href="#i-watch"/></svg></div>
+        <small id="eyebrow"></small>
+        <h2 id="panel-title"></h2>
+        <p id="detail"></p><div id="extra"></div>
+        <section id="preferences" hidden>
+            <div class="album">
+                <div class="disc" aria-hidden="true"><svg><use href="#i-music"/></svg></div>
+                <div><small>本區配樂</small><strong id="track-title"></strong></div>
+            </div>
+            <div class="mix">
+                <button id="music-toggle">♫ 音樂</button>
+                <button id="listen" aria-pressed="false">試聽</button>
+            </div>
+            <label class="volume">音量<input id="music-volume" aria-label="音樂音量" type="range" min="0" max="100" step="1"><output for="music-volume" id="volume-value"></output></label>
+            <div class="mix">
+                <button id="effects-toggle">音效</button>
+                <button id="theme-toggle" aria-pressed="false">淺色介面</button>
+            </div>
+        </section>
+        <ol id="guide" hidden>
+            <li id="tip"></li>
+            <li>踩上踏板就能開門。把手需要按住空白鍵或「按住」，再按 E 或「留守」。</li>
+            <li id="guard-guide" hidden>紅色扇形是警衛視野。每人連續暴露 0.4 秒就會被抓，離開視野立即歸零。敲鈴能引開警衛。</li>
+            <li id="laser-guide" hidden>雷射一碰就會觸發警報。由分身持續斷電，本體再通過。</li>
+            <li id="relay-guide" hidden>同色 A、B 任一端可供電。先踩住另一端，原先的人再離開，才算交接。中途兩端都沒人會歸零。</li>
+            <li id="lab-guide" hidden>白線只消除分身。鎖定鈕按一次就會保持開啟，拉桿則需要一直按住。</li>
+            <li id="delay-guide" hidden>延遲桿的五格地燈代表半秒。點亮以前放開會重置。</li>
+            <li id="loot-guide"></li>
+            <li>往上走到綠色出口。八秒內離場就過關。失敗時，可免費重試或只重錄分身。</li>
+            <li>時間軸亮色段落表示持續啟動機關。點分身編號可看事件、回放、重錄或撤回。</li>
+            <li>電影回放可跟拍角色、調速、拖曳或用左右鍵逐格查看。金色秒數可跳到交接時刻。按 H 隱藏介面，點畫面恢復。</li>
+            <li>分身、星星與最近通關錄影存在本機瀏覽器。音符鍵可調整配樂與明暗，喇叭鍵切換音效。</li>
+        </ol>
+        <div class="choices" id="choices"></div>
+        <a id="return-lobby" href="../"><svg aria-hidden="true"><use href="#i-back"/></svg>返回大廳</a>
+    </div>
+</dialog>
+<noscript>請開啟 JavaScript 以遊玩八秒共犯。</noscript>
+</body>
+</html>

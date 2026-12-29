@@ -1,4 +1,4 @@
-// 階段 4 驗收測試：餘光登樓上架。第 19 款上架後，保留餘光登樓及其下方 16 款的順序驗收。
+// 階段 4 驗收測試：餘光登樓上架。第 20 款上架後，保留餘光登樓及其下方 16 款的順序驗收。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -14,24 +14,25 @@ const section = (doc, title) => {
     return end < 0 ? rest : rest.slice(0, end + 3);
 };
 
-test('首頁：第 17 號卡片排在鏡花六影與夜市別翻船之後，原本 16 款都還在', () => {
-    assert.equal(cards.length, 19);
-    const [nineteenth, eighteenth, seventeenth] = cards;
+test('首頁：第 17 號卡片排在八秒共犯、鏡花六影與夜市別翻船之後，原本 16 款都還在', () => {
+    assert.equal(cards.length, 20);
+    const [twentieth, nineteenth, eighteenth, seventeenth] = cards;
+    assert.equal(twentieth.name, 'heist');
     assert.equal(nineteenth.name, 'sixfold');
     assert.equal(eighteenth.name, 'ferry');
     assert.equal(seventeenth.name, 'afterglow');
     for (const part of ['17 / CITY AFTERGLOW', '<h2>餘光登樓</h2>', 'href="./afterglow/"', './assets/covers/afterglow.jpg?v=1', 'width="1672" height="941"']) assert.ok(seventeenth.body.includes(part), part);
     assert.equal([...seventeenth.body.matchAll(/<span>[^<]+<\/span>/g)].length, 3, '三個標籤');
-    assert.deepEqual(cards.slice(3).map(c => c.name), ['cogfront', 'aurora', 'bubbles', 'asteroids', 'arena', 'pulse', 'reactor', 'prism', 'circuit', 'gravity', 'drift', 'assault', 'missile', 'snake', 'breakout', 'flappy']);
+    assert.deepEqual(cards.slice(4).map(c => c.name), ['cogfront', 'aurora', 'bubbles', 'asteroids', 'arena', 'pulse', 'reactor', 'prism', 'circuit', 'gravity', 'drift', 'assault', 'missile', 'snake', 'breakout', 'flappy']);
     for (const { name, body } of cards) { assert.ok(body.includes(`href="./${name}/"`), name); assert.ok(existsSync(new URL(`${name}/index.html`, root)), name); }
     assert.match(read('style.css'), /\.afterglow-card \.play-link \{ color:/);
 });
 
-test('首頁與 README 的款數一致更新為十九', () => {
-    assert.match(home, /19 MACHINES ONLINE/); assert.match(home, /十九款純前端的街機遊戲/);
-    assert.doesNotMatch(home, /1[678] MACHINES|十[六七八]款/);
+test('首頁與 README 的款數一致更新為二十', () => {
+    assert.match(home, /20 MACHINES ONLINE/); assert.match(home, /二十款純前端的街機遊戲/);
+    assert.doesNotMatch(home, /1[6789] MACHINES|十[六七八九]款/);
     const readme = read('README.md');
-    assert.equal([...readme.matchAll(/十九款/g)].length, 2); assert.doesNotMatch(readme, /十[六七八]款/);
+    assert.equal([...readme.matchAll(/二十款/g)].length, 2); assert.doesNotMatch(readme, /十[六七八九]款/);
 });
 
 test('封面：1672×941 的 JPEG，大小合理，來源與無文字規範有紀錄', () => {

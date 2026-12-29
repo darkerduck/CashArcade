@@ -11,6 +11,14 @@
     const PANS = [0, -.22, .22, -.12, .12];
     const ROOM_SEND = .2;
     const EFFECTS = Object.freeze({
+        heistUnlock: { tones: [[1840, 670, .032, 0, .021, 'sine'], [190, 87, .096, .034, .078, 'triangle'], [660, 1100, .129, .078, .032, 'sine']], noise: [.084, .024, 2170], minGap: 65 },
+        heistLock: { tones: [[334, 122, .07, 0, .052, 'triangle'], [167, 71, .13, .055, .085, 'sine']], noise: [.084, .04, 1390], minGap: 80 },
+        heistBell: { tones: [[892, 880, .41, 0, .047, 'sine'], [1767, 1760, .26, .007, .02, 'sine'], [2485, 2460, .14, .011, .009, 'sine']], minGap: 95 },
+        heistSeen: { tones: [[420, 880, .12, 0, .041, 'triangle']], minGap: 320 },
+        heistAlarm: { tones: [[486, 882, .16, 0, .051, 'triangle'], [490, 888, .16, .18, .05, 'triangle'], [183, 87, .33, .32, .068, 'sine']], noise: [.085, .031, 1120], minGap: 350 },
+        heistHandoff: { tones: [[523, 523, .126, 0, .047, 'sine'], [784, 784, .19, .087, .046, 'sine']], minGap: 58 },
+        heistErase: { tones: [[1470, 148, .29, 0, .034, 'sine'], [735, 74, .32, .03, .035, 'sine']], noise: [.24, .019, 3400], minGap: 120 },
+        heistDelay: { tones: [[640, 582, .052, 0, .044, 'triangle'], [640, 582, .05, .101, .027, 'triangle']], minGap: 190 },
         ferryHorn: { tones: [[155, 149, .76, 0, .038, 'sawtooth'], [232, 224, .7, .04, .034, 'triangle']], noise: [.4, .009, 680], minGap: 1200 },
         ferryCook: { tones: [[315, 760, .072, 0, .046, 'sine'], [384, 806, .085, .08, .036, 'sine']], noise: [.21, .022, 3800], minGap: 90 },
         ferryReady: { tones: [[880, 880, .18, 0, .043, 'triangle'], [1320, 1318, .31, .095, .032, 'sine']], minGap: 110 },

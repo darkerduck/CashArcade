@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-// 除夜市別翻船保留亮暗主題切換外，首頁與其餘遊戲固定深色（沒有亮色切換鈕）。
+// 除夜市別翻船與八秒共犯保留亮暗主題切換外，首頁與其餘遊戲固定深色（沒有亮色切換鈕）。
 // 所有遊戲都沒有減少動態效果選項；既有亮色樣式仍保留在 CSS 中。
 const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
 const stripComments = source => source.replace(/\/\*[\s\S]*?\*\/|(^|[^:\\])\/\/.*/g, '$1');
-const lightToggleGames = ['ferry'];
+const lightToggleGames = ['ferry','heist'];
 const darkOnlyGames = ['afterglow', 'arena', 'assault', 'asteroids', 'aurora', 'breakout', 'bubbles', 'circuit', 'cogfront',
     'drift', 'flappy', 'gravity', 'missile', 'prism', 'pulse', 'reactor', 'sixfold', 'snake'];
 const pages = [{ name: 'homepage', html: 'index.html', script: 'app.js' },
@@ -40,7 +40,7 @@ test('homepage ignores a light preference saved earlier', () => {
     assert.equal(document.documentElement.dataset.theme, 'dark');
 });
 
-test('ferry is the sole game keeping light/dark toggle, defaults to dark, reads casharcade-theme, has no reduce-motion switch, and stays dark without storage', () => {
+test('ferry keeps its light/dark toggle, defaults to dark, reads casharcade-theme, has no reduce-motion switch, and stays dark without storage', () => {
     const page = read('ferry/index.html');
     const source = read('ferry/game.js');
     assert.match(page, /id="theme-toggle"/);
@@ -69,4 +69,13 @@ test('ferry is the sole game keeping light/dark toggle, defaults to dark, reads 
     assert.equal(runApplyTheme({ value: { getItem: () => 'sepia' } }), 'dark', 'falls back to dark on invalid values');
     assert.equal(runApplyTheme({ value: { getItem() { throw new Error('SecurityError'); } } }), 'dark', 'stays dark when getItem throws');
     assert.equal(runApplyTheme({ get() { throw new Error('SecurityError'); } }), 'dark', 'stays dark when localStorage access throws');
+});
+
+test('heist keeps its own theme separate from ferry and honours system motion settings',()=>{
+    const src=read('heist/game.js'), page=read('heist/index.html');
+    assert.match(page,/id="theme-toggle"/);
+    assert.match(src,/'casharcade-heist-theme'/);
+    assert.doesNotMatch(src,/'casharcade-theme'/);
+    assert.match(src,/prefers-reduced-motion: reduce/);
+    assert.match(read('heist/style.css'),/data-theme="light"/);
 });

@@ -1,6 +1,6 @@
 # CashArcade
 
-一座使用 HTML、CSS、JavaScript、Canvas 與 Web Audio API 製作的純前端瀏覽器街機，目前有十九款遊戲、原創合成配樂與獨立音效設定。除夜市別翻船保留亮暗主題切換（淺色下自動關閉光暈）外，首頁與其餘遊戲固定深色；除蒸汽前線外各款遊戲在深色下都有霓虹燈光暈（17 款 2D 遊戲共用 [neon-glow.js](neon-glow.js) 後製，3D 貪吃蛇使用 Three.js bloom）。碎星獵手、霓虹突圍、重力快遞、光路拼接與電路迷城另有共用的街機手感特效（命中停頓、震動、粒子、得分飄字、關卡字卡），並支援高解析度螢幕。配樂與音效共用合成器，具有疊層音色、立體聲聲像、房間殘響與回音、衍生 pad 與樂句過門鼓。
+一座使用 HTML、CSS、JavaScript、Canvas 與 Web Audio API 製作的純前端瀏覽器街機，目前有二十款遊戲、原創合成配樂與獨立音效設定。除夜市別翻船保留亮暗主題切換、八秒共犯可切換介面明暗外，首頁與其餘遊戲固定深色。除蒸汽前線外各款遊戲在深色下都有霓虹燈光暈（17 款 2D 遊戲共用 [neon-glow.js](neon-glow.js) 後製，3D 貪吃蛇使用 Three.js bloom，八秒共犯用局部光暈標示機關）。碎星獵手、霓虹突圍、重力快遞、光路拼接與電路迷城另有共用的街機手感特效（命中停頓、震動、粒子、得分飄字、關卡字卡），並支援高解析度螢幕。配樂與音效共用合成器，具有疊層音色、立體聲聲像、房間殘響與回音、衍生 pad 與樂句過門鼓。
 
 🎮 **[進入 CashArcade](https://darkerduck.github.io/CashArcade/)** · [GitHub 原始碼](https://github.com/darkerduck/CashArcade)
 
@@ -8,7 +8,7 @@
 
 | 想了解什麼 | 文件 |
 | --- | --- |
-| 十九款遊戲的鍵盤／手機操作、玩法、聲音與常見問題 | [玩家指南](docs/PLAYER_GUIDE.md) |
+| 二十款遊戲的鍵盤／手機操作、玩法、聲音與常見問題 | [玩家指南](docs/PLAYER_GUIDE.md) |
 | 本機環境、檔案分工、關卡、音訊介面與素材維護 | [開發指南](docs/DEVELOPMENT.md) |
 | 哪些操作收費、哪些進度可恢復、儲存鍵與付款錯誤 | [存檔與付款](docs/STORAGE_AND_PAYMENTS.md) |
 | 測試指令、瀏覽器驗收、GitHub Pages 發布與排錯 | [測試與發布](docs/TESTING_AND_DEPLOYMENT.md) |
@@ -55,6 +55,8 @@ Logo以內建image_gen（imagegen技能）生成，採青藍／薄荷綠CA字母
 
 ## 遊戲
 
+- [八秒共犯](https://darkerduck.github.io/CashArcade/heist/)　前一輪先引開警衛，下一輪再斷電。和四個自己合作，八秒內帶走目標。六區 30 關、90 顆星、電影回放與免費重試。
+
 - [夜市別翻船](ferry/)　在夜市船上左右跑攤，掌握烤物翻面時機，送餐賺錢，再把快淹水的船救回來。六區 30 關與無盡模式，重試免費。
 
 - [霓虹甩尾](https://darkerduck.github.io/CashArcade/drift/)：三條俯視霓虹賽道，每場 90 秒。自動油門，左右轉向，按住 Space／Shift 甩尾蓄能，放開衝刺；手機雙拇指操控。實體護欄、車輛耐久與兩台電腦對手；第一名且未毀車才逐道解鎖。解鎖、最快單圈、分數與連段紀錄保存在目前瀏覽器，全程免費。
@@ -80,7 +82,7 @@ Logo以內建image_gen（imagegen技能）生成，採青藍／薄荷綠CA字母
 
 執行 `node tests/serve.mjs` 後可開啟[碎星獵手本機版](http://127.0.0.1:4173/CashArcade/asteroids/)和[視覺與音訊驗收頁](http://127.0.0.1:4173/CashArcade/tests/asteroids-gallery.html)。鍵盤使用左右鍵轉向、上鍵推進、空白鍵開火。手機按住下方四鍵操作，支援同時旋轉、推進和射擊。
 
-所有遊戲都支援暫停、重新開始與瀏覽器本機最高分。除夜市別翻船保留亮暗主題切換（未設定時預設深色）外，首頁與其餘遊戲皆固定深色、沒有亮色切換鈕；全站所有遊戲都沒有「減少動態效果」選項，特效會自動遵循裝置的減少動態設定。其餘頁面的亮色樣式與配色仍保留在程式中，但頁面不會使用。
+所有遊戲都支援暫停、重新開始與瀏覽器本機紀錄。夜市別翻船與八秒共犯預設深色，各自保存介面明暗。首頁與其餘遊戲固定深色。特效自動遵循裝置的減少動態設定。
 
 ## 霓虹突圍 · 12 波競技場射擊
 
@@ -337,7 +339,7 @@ SDK 管理訂單秘密與冪等鍵；遊戲保留本局的本機 checkpoint 與�
 
 ## 技術
 
-CashArcade 使用 HTML、CSS、JavaScript、Canvas 與 WebGL 製作，不包含前端框架或追蹤程式。貪吃蛇將固定版 [Three.js r186](https://github.com/mrdoob/three.js/releases/tag/r186) 及必要模組、MIT 授權放在 `vendor/three-r186/`，不依賴執行期 CDN；其餘遊戲維持原生 Canvas。打磚塊、貪吃蛇、霓虹天盾及霓虹強襲載入 CashLink Arcade SDK；霓虹飛行不使用付款服務。SDK 與 API 文件：<https://linkincash.cc/docs/arcade-api>。
+CashArcade 使用 HTML、CSS、JavaScript、Canvas 與 WebGL 製作，不包含前端框架或追蹤程式。貪吃蛇與八秒共犯共用固定版 [Three.js r186](https://github.com/mrdoob/three.js/releases/tag/r186)。必要模組與 MIT 授權放在 `vendor/three-r186/`，不依賴執行期 CDN。其餘遊戲維持原生 Canvas。打磚塊、貪吃蛇、霓虹天盾及霓虹強襲載入 CashLink Arcade SDK；霓虹飛行不使用付款服務。SDK 與 API 文件：<https://linkincash.cc/docs/arcade-api>。
 
 打磚塊分為 `levels.js` 固定關卡資料、`engine.js` 純物理／規則、`renderer.js` Canvas 視覺、`storage.js` 驗證與遷移、`game.js` 輸入／頁面控制，付款 gate 獨立不變。執行 `node --test tests/*.test.mjs` 驗證遊戲與假 SDK；`tests/breakout-gallery.html` 提供 30 關初始／啟動後共 60 畫面、亮暗檢查、PNG 對照圖與實際 OfflineAudioContext 音訊量測，不載入付款服務。幾何通路測試逐層清除可抵達的碰撞面，另測移動門完整周期、三幕與三場首領；不是宣稱以任意自動操作即可通關。自動測試不進行真實付款。
 
@@ -403,3 +405,11 @@ CashArcade 使用 HTML、CSS、JavaScript、Canvas 與 WebGL 製作，不包含�
 你是萬花筒裡的一顆光，鏡面讓 2、4 或 6 個你同時對稱移動。任何分身都能撿光累積能量（最多 12 格），也會撞上雜訊；威脅分身的雜訊會以虛線殘影出現在本人身邊提醒閃避。能量達 3 格以上走到鏡線上會合體引爆，兩面鏡以上進到正中央則全員合體、範圍擴大為 1.5 倍且分數加倍；滿 12 格引爆可回復 1 點生命。每次引爆都在背景印下一圈花瓣，三章十二關包含漂塊、追影、碎晶、碎片、掃光、鏡魘與旋轉鏡面，每關各有三顆星；過關後可將花窗存成 1200×1200 的 PNG。
 
 任意通過 4 關後開放無盡模式「無盡萬花」：一朵開滿立刻換鏡並清空場上雜訊，生命延續整局、不因換花補滿；前 9 朵依序由一面鏡推進到三面鏡，之後由第 6 到第 9 朵的三面鏡陣輪流出現，一輪比一輪難。結束後圓盤會將開過的花排成「萬花圖」（最多畫出最後 13 朵）並可存成 1200×1200 的 PNG，花窗與萬花圖都只在本機產生，不上傳。四首多利安調式原創配樂以後半段倒影前半段，封面由專案內的 Three.js 場景算繪，來源見 [sixfold-prompt.txt](assets/covers/sixfold-prompt.txt)。
+
+## 八秒共犯 / Eight Second Heist
+
+[立即遊玩](https://darkerduck.github.io/CashArcade/heist/) · [大廳](https://darkerduck.github.io/CashArcade/) · [玩法](docs/PLAYER_GUIDE.md#八秒共犯) · [存檔](docs/STORAGE_AND_PAYMENTS.md#八秒共犯) · [第五階段驗收](docs/HEIST_STAGE5.md)
+
+從第 20 號機台進入。第一輪向上踩住青色踏板，按 E 留守。下一輪等分身開門，往右走到懷錶旁，按空白鍵取錶，再往上離場。分身會按原時刻重演按鍵，重錄一人就能改變整隊的配合。每關可分次補滿三星，通關後可跟拍本體或指定的分身，回看哪一刻完成了交接。
+
+六首原創配樂由站內 Web Audio 合成器播放。音符鍵可試聽、調整音量和切換介面明暗，喇叭鍵單獨控制音效。首版全程免費。[無字封面](assets/covers/heist.jpg)以 ImageGen 生成後轉存 JPEG，保留[完整提示](assets/covers/heist-prompt.txt)。

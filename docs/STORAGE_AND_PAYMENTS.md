@@ -8,6 +8,7 @@
 
 | 遊戲 | 免費操作 | 需解鎖的新局 | 重載行為 |
 | --- | --- | --- | --- |
+| 八秒共犯 | 30 關、錄製、重錄、回放、再來一次 | 無 | 回到上次選關的待命畫面，保留進度和已確認的分身 |
 | 夜市別翻船 | 關卡、無盡、換菜、再來一次 | 無 | 回標題畫面，保留星星、招牌料理、個人紀錄與設定 |
 | 貪吃蛇 3D | 第0關全部操作／死亡重試、首個正式戰役、正常過關、暫停／觀察／繼續、恢復同一局 | 玩過首個正式戰役後，正式關卡重試、R、新戰役、失敗／勝利後再玩 | 完整三維本局先暫停；付款意圖與已解鎖待恢復狀態一併保存 |
 | 打磚塊 | 從開始／發球入口開第一局、恢復有效存檔、暫停／繼續、扣命後發球、換關 | 重試本關、R、再玩一次、結束後的 Space／Enter；解鎖後重打目前關卡，通關後再玩才從第一關開始 | 最近成功保存的完整本局，先暫停；付款待處理由玩家恢復 |
@@ -27,7 +28,7 @@
 
 | 儲存位置 | 鍵 | 用途 |
 | --- | --- | --- |
-| localStorage | `casharcade-theme` | 夜市別翻船專用的亮暗主題偏好（預設深色）；首頁與其餘遊戲已固定深色、不再讀寫，既有資料不刪除 |
+| localStorage | `casharcade-theme` | 夜市別翻船專用的亮暗主題偏好（預設深色）；八秒共犯另存主題，首頁與其餘遊戲固定深色，既有資料不刪除 |
 | localStorage | 各遊戲存檔的 `reducedMotion`（光路拼接為 `motion`） | 舊存檔的欄位保留相容，不再有作用；特效只跟隨裝置設定 |
 | localStorage | `casharcade-high-score` | 舊平面貪吃蛇最高分，保留但不混入 3D 戰役 |
 | localStorage | `casharcade-snake-3d-high-score` | 三維貪吃蛇戰役最高分 |
@@ -66,6 +67,9 @@
 | localStorage | `casharcade-cogfront-v1` | 蒸汽前線已解鎖關卡、齒輪幣、工坊升級等級、星章、最快時間與過關次數 |
 | localStorage | `casharcade-afterglow-v1` | 餘光登樓關卡與模式選擇、12 關三顆星／最佳紀錄與不夜城最佳紀錄 |
 | localStorage | `casharcade-ferry-v1` | 夜市別翻船 30 晚通關與星章紀錄、上次選用招牌料理與無盡模式五項個人最佳 |
+| localStorage | `casharcade-heist-v1` | 八秒共犯的關卡、星星、最速紀錄、最少分身數、已確認錄影和各關最近一次通關回放 |
+| localStorage | `casharcade-heist-muted` | 八秒共犯的音效靜音 |
+| localStorage | `casharcade-heist-theme` | 八秒共犯的介面明暗，預設深色 |
 | localStorage | `casharcade-sixfold-v1` | 鏡花六影關卡與模式選擇、12 關三顆星／最佳紀錄與無盡萬花最佳紀錄 |
 | localStorage | `casharcade-{game}-sound-muted` | 個別音效靜音，`1` 為靜音 |
 | localStorage | `casharcade-{game}-music-muted` | 個別配樂靜音，`1` 為靜音 |
@@ -73,7 +77,18 @@
 | localStorage | `casharcade-{game}-muted`／`-volume` | 碎星獵手、光泡連鎖、極光疾馳的配樂靜音與音量（前綴不含 `-music`） |
 | localStorage，由 SDK 管理 | `cashlink.arcade.v1.<publishableKey>` | SDK 恢復資料；蛇／打磚塊只探測此鍵存在，不解析或自行修改內容 |
 
-音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。配樂鍵 `casharcade-{game}-music-{muted,volume}` 適用於上述 17 款中除 `asteroids`、`bubbles`、`aurora` 以外的 14 款，後三款使用 `casharcade-{game}-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
+
+上述 17 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 14 款與 `heist` 共用另一種格式。也就是說，18 款獨立保存配樂偏好的遊戲中，這三款以外的 15 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+
+### 八秒共犯
+
+30 關、分身錄製和重試全程免費，不載入 CashLink SDK。失敗畫面的「再來一次」保留已確認的錄影，回到本輪起點。從結算、選關、暫停視窗或頁首返回大廳時，本輪尚未確認的操作不會自動採用。
+
+- `casharcade-heist-v1` 的 `version` 為 1。`current` 保存上次選關。`progress` 每關以 1、2、4 三個位元分別記錄通關、特殊任務與限時星，可以分次補齊。`fastest` 的單位為 1/120 秒，`fewest` 只計分身。連續通關決定可選範圍。
+- `drafts` 保存每關最多四段已確認的分身操作，`films` 另存最近一次成功行動，包含本體。錄影只記按鍵變化。讀取時會核對關卡、版本及輸入，失效的錄影不影響已取得的星星。重錄中途離開會保留上一次採用的版本。
+- 空間不足時依序略過成功回放、分身草稿，優先保留進度與紀錄。無法寫入或遇到不相容的存檔版本時會顯示提示，本次進度只留在分頁內，保留原檔。
+- `casharcade-heist-music-muted` 與 `casharcade-heist-music-volume` 由共用配樂引擎管理，喇叭鍵只變更 `casharcade-heist-muted`。介面設定 `casharcade-heist-theme` 獨立於夜市別翻船。減少動態跟隨作業系統。
 
 ### 鏡花六影
 
@@ -91,7 +106,7 @@
 | `casharcade-ferry-sound-muted` | 音效靜音，1 為靜音 |
 | `casharcade-ferry-music-muted` | 配樂靜音，1 為靜音，與音效各自保存 |
 | `casharcade-ferry-music-volume` | 配樂音量 0 到 1，預設 0.65 |
-| `casharcade-theme` | 深色或淺色主題，預設深色（目前僅夜市別翻船讀寫此鍵，首頁與其餘遊戲固定深色） |
+| `casharcade-theme` | 深色或淺色主題，預設深色（目前僅夜市別翻船讀寫此鍵，八秒共犯另存主題） |
 
 每關的 `clear`、`income`、`water` 只在過關時合併，補星會保留過去的成果。從第 1 晚起連續通關的數量決定開放範圍，通過第 5 晚便能玩無盡。無盡模式只在翻船後更新 `revenue`、`served`、`time`、`bestCombo`、`perfects`，各自取最大值。營業時間以完整秒數計，不含暫停。
 

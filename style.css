@@ -80,6 +80,7 @@ h1 span { color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--
 .aurora-card .play-link { color: var(--cyan); }
 .cogfront-card .play-link { color: #e0b25a; }
 .afterglow-card .play-link { color: var(--cyan); }
+.witness-card .play-link { color: #ffce86; }
 .glass-card .play-link { color: #8aede3; }
 .dragon-card .play-link { color: #ffd87b; }
 .glyphshift-card .play-link { color: #8ce7d9; }

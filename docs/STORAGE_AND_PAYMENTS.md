@@ -8,6 +8,7 @@
 
 | 遊戲 | 免費操作 | 需解鎖的新局 | 重載行為 |
 | --- | --- | --- | --- |
+| 午夜物證社 | 故事、隨機、提示和重查 | 無 | 每案進度、最高星數、隨機破案與三星次數 |
 | 星火玻璃工坊 | 委託、創作、展覽館、下載與重試 | 無 | 每種模式各一份草稿、星數和 48 個展位 |
 | 巨龍分贓大會 | 分寶、選牌、戰役、錦標賽、同機雙人與重試 | 無 | 三種模式分開保存未完成的牌局、戰役星數和戰績 |
 | 偏旁大挪移 | 換字、試走、提示、重來 | 無 | 回主畫面，可續接字盤，保留最佳星數、隱印與圖鑑 |
@@ -77,6 +78,7 @@
 | localStorage | `casharcade-heist-v1` | 八秒共犯的關卡、星星、最速紀錄、最少分身數、已確認錄影和各關最近一次通關回放 |
 | localStorage | `casharcade-heist-muted` | 八秒共犯的音效靜音 |
 | localStorage | `casharcade-heist-theme` | 八秒共犯的介面明暗，預設深色 |
+| localStorage | `casharcade-witness-v1` | 午夜物證社的最高星數、調查進度、隨機種子與累積破案紀錄 |
 | localStorage | `casharcade-glass-v1` | 星火玻璃工坊委託星數、委託與創作草稿、展覽館的作品資料 |
 | localStorage | `casharcade-dragon-v1` | 巨龍分贓大會的三種模式、分牌草稿、最高星數與戰績 |
 | localStorage | `casharcade-glyphshift-v1` | 偏旁大挪移的關卡、星數、隱印、收字與當前字盤 |
@@ -92,9 +94,14 @@
 | localStorage | `casharcade-{game}-muted`／`-volume` | 碎星獵手、光泡連鎖、極光疾馳的配樂靜音與音量（前綴不含 `-music`） |
 | localStorage，由 SDK 管理 | `cashlink.arcade.v1.<publishableKey>` | SDK 恢復資料；蛇／打磚塊只探測此鍵存在，不解析或自行修改內容 |
 
-音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`、`express`、`tidekeeper`、`thunder`、`cuts`、`glyphshift`、`dragon`、`glass`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
+音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`、`express`、`tidekeeper`、`thunder`、`cuts`、`glyphshift`、`dragon`、`glass`、`witness`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
 
-上述 24 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 21 款與 `heist` 共用另一種格式。也就是說，25 款獨立保存配樂偏好的遊戲中，這三款以外的 22 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+上述 25 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 22 款與 `heist` 共用另一種格式。也就是說，26 款獨立保存配樂偏好的遊戲中，這三款以外的 23 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+
+### 午夜物證社
+
+- `casharcade-witness-v1` 為每件故事案件保留最高星數和未結案進度。進度包含已喚醒物品、劃掉的組合、暫選人物和手法、勾選證詞、錯誤次數與提示狀態。隨機案件保存一份種子和調查進度，並分開計算累計破案與三星次數。
+- `casharcade-witness-music-muted`、`casharcade-witness-music-volume` 和 `casharcade-witness-sound-muted` 保存播放偏好。無付款流程。主存檔無法讀寫時會顯示提示並保留分頁內進度。
 
 ### 星火玻璃工坊
 

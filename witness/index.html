@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071a1d">
+  <meta name="description" content="午夜十二點，六件物品，三次喚醒。從物品的記憶中找出真相。">
+  <title>午夜物證社 ｜ CashArcade</title>
+  <link rel="icon" href="../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
+  <link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16">
+  <link rel="icon" href="../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
+  <link rel="manifest" href="../site.webmanifest?v=1">
+  <link rel="stylesheet" href="../brand.css?v=1">
+  <link rel="stylesheet" href="./style.css?v=1">
+  <link rel="preload" href="./cover.jpg" as="image">
+  <script defer src="../audio.js?v=witness1"></script>
+  <script defer src="../music.js?v=tide1"></script>
+  <script type="module" src="./game.js?v=1"></script>
+</head>
+<body>
+  <svg id="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M21 12H3m7 7-7-7 7-7"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-13v8M21 10v4"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M3 4.5Q8 3 12 6q5-3 9-1.5v15Q16 18 12 21q-5-3-9-1.5ZM12 6v15"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 18V5h6l2 2h9v3M2 19l3-9h17l-3 9Z"/></symbol>
+    <symbol id="i-random" viewBox="0 0 24 24"><path d="M3 7h3c5 0 7 10 12 10h3m-4 4 4-4-4-4M3 17h3q2 0 4-3m4-4q2-3 4-3h3m-4-4 4 4-4 4"/></symbol>
+    <symbol id="i-lens" viewBox="0 0 24 24"><circle cx="10.2" cy="10.2" r="7.1"/><path d="m15.5 15.5 5.7 5.7M6.3 10a4 4 0 0 1 3.9-3.7"/></symbol>
+    <symbol id="i-hint" viewBox="0 0 24 24"><path d="M9 16q0-2-2-4a6.5 6.5 0 1 1 10 0q-2 2-2 4ZM10 20h4m-2 0v1"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 4v6h6m-6 0a8.3 8.3 0 1 1 1 7"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 8h4m-4 5h4m-4 4h4m4-9h5m-5 4h5m-5 4h3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m11 2 2.3 7.5L20 12l-6.7 2.5L11 22l-2.4-7.5L2 12l6.6-2.5ZM20 2v4m-2-2h4"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22S4 14 4 10a8 8 0 0 1 16 0c0 4-8 12-8 12Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+  </svg>
+  <main id="home">
+    <div class="cover"></div>
+    <div class="motes" aria-hidden="true"></div>
+    <div class="corners" aria-hidden="true"></div>
+    <header>
+      <a class="brand" href="../" aria-label="返回 CashArcade 大廳"><img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt="">CashArcade</a>
+      <div class="tools"><button data-do="sound" aria-label="聲音設定"></button><button data-do="help" aria-label="偵探手冊"></button></div>
+    </header>
+    <section class="title">
+      <svg class="emblem" viewBox="0 0 400 68" aria-hidden="true">
+        <g id="wing" stroke="currentColor" stroke-width="1.35" fill="none"><path d="M7 41h139l24 13h12M77 35h73l18 10m-64-16h48l12 7m-30-13h20l8 5M63 47h78l15 8"/><path d="m32 41 5-3 5 3-5 3Z" fill="currentColor"/></g>
+        <use href="#wing" transform="translate(400 0) scale(-1 1)"/>
+        <g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M170 41q30-31 60 0-30 31-60 0Z"/><circle cx="200" cy="41" r="12"/><path d="M200 2v18m-12-13 4 14m-15-9 8 12m-17-4 11 8m33-21-4 14m15-9-8 12m17-4-11 8M188 57l12 8 12-8"/></g>
+        <path d="m200 32 2.5 6.5 6.5 2.5-6.5 2.5L200 50l-2.5-6.5L191 41l6.5-2.5Z" fill="currentColor"/>
+      </svg>
+      <h1>午夜物證社</h1>
+      <div class="english">THE MIDNIGHT WITNESS</div>
+      <p>午夜一到，你能喚醒三件物品。<br>今晚，誰替真相開口？</p>
+      <nav>
+        <button class="primary" id="story"><svg class="icon"><use href="#i-lens"/></svg><b>開始調查</b><svg class="icon"><use href="#i-arrow"/></svg></button>
+        <button id="files"><svg class="icon"><use href="#i-folder"/></svg>案件簿</button>
+        <button id="random"><svg class="icon"><use href="#i-random"/></svg>隨機案件</button>
+      </nav>
+      <small id="tally"></small>
+    </section>
+  </main>
+  <main id="desk" hidden>
+    <header>
+      <button data-do="back" aria-label="回到物證社"></button>
+      <div class="headline"><small id="caseNumber"></small><h1 id="name"></h1></div>
+      <div class="tools">
+        <button data-do="restart" aria-label="重新調查"></button>
+        <button data-do="hint" aria-label="取得提示"></button>
+        <button data-do="sound" aria-label="聲音設定"></button>
+        <button data-do="help" aria-label="偵探手冊"></button>
+      </div>
+    </header>
+    <div class="columns">
+      <section class="investigate" aria-label="現場">
+        <div class="sceneBar"><b id="place"></b><span id="power" aria-live="polite"></span></div>
+        <div id="scene"><div class="motes" aria-hidden="true"></div><div id="spots"></div></div>
+        <div class="brief"><div class="sectionLabel">案情摘要</div><p id="brief"></p></div>
+        <div class="evidenceBar"><h2>物品證詞</h2><button id="gridBtn"><svg class="icon"><use href="#i-notes"/></svg>推理筆記</button></div>
+        <div id="witnesses"></div>
+        <p id="tip" aria-live="polite"></p>
+      </section>
+      <aside>
+        <div class="options">
+          <h2>嫌疑人</h2><div id="people"></div>
+          <h2>作案手法</h2><div id="methods"></div>
+        </div>
+        <div class="final"><button class="primary" id="accuse"><svg class="icon"><use href="#i-lens"/></svg>整理指控 <svg class="icon"><use href="#i-arrow"/></svg></button></div>
+      </aside>
+    </div>
+  </main>
+  <dialog id="modal" aria-labelledby="heading">
+    <div class="frame">
+      <button class="round" id="dismiss" aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button>
+      <small id="kicker"></small><h2 id="heading" tabindex="-1"></h2>
+      <div id="content"></div>
+      <div id="mix" hidden>
+        <button id="sfx"></button><button id="bgm"></button>
+        <label for="gain">音樂音量 <span id="percent"></span></label><input id="gain" type="range" min="0" max="100">
+        <button id="listen">試聽</button><span id="track"></span>
+      </div>
+      <footer id="actions"></footer>
+    </div>
+  </dialog>
+  <div id="warning" role="status" hidden>無法存檔，進度只保留在這個分頁。</div>
+</body>
+</html>

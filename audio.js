@@ -11,6 +11,13 @@
     const PANS = [0, -.22, .22, -.12, .12];
     const ROOM_SEND = .2;
     const EFFECTS = Object.freeze({
+        // The Midnight Witness. Folder, pin, pencil, waking, doubt and seal.
+        witnessOpen: { tones:[[213,98,.14,0,.022,'triangle']], noise:[.22,.043,1190] },
+        witnessPin: { tones:[[740,504,.06,0,.046,'sine']], noise:[.046,.03,2070], minGap:45 },
+        witnessPen: { tones:[[482,361,.045,0,.017,'sine']], noise:[.09,.055,2400], minGap:55 },
+        witnessWake: { tones:[[642,642,.35,0,.044,'sine'],[971,971,.43,.071,.042,'sine'],[1448,1448,.55,.153,.027,'sine']],noise:[.22,.026,1930] },
+        witnessDoubt: { tones:[[284,256,.19,0,.04,'triangle'],[247,197,.32,.12,.046,'triangle']] },
+        witnessSolve: { tones:[[184,101,.18,0,.054,'triangle'],[554,554,.49,.06,.046,'sine'],[831,831,.55,.17,.041,'sine'],[1245,1245,.56,.28,.038,'sine']],noise:[.085,.042,612] },
         // Glassbreath. Air, flame, shears, minerals and annealing.
         glassBlow: { tones:[[144,203,.4,0,.011,'sine']], noise:[.46,.062,910], minGap:250 },
         glassFire: { tones:[[93,134,.22,0,.015,'triangle']], noise:[.34,.079,610], minGap:210 },

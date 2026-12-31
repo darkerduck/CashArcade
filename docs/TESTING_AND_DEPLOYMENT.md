@@ -25,6 +25,7 @@ node --test tests/arena*.test.mjs tests/audio.test.mjs
 node --test tests/sixfold-*.test.mjs    # 規則、12 關與三星重播、無盡萬花、配樂、頁面、存檔、上架檢查
 node --test tests/heist*.test.mjs       # 八秒共犯六區錄影、機關、進度、音畫與大廳
 node --test tests/express*.test.mjs     # 末班甩掛的自由路線、六區合約、無盡接力、靠站續跑、紀錄、音畫和大廳
+node --test tests/witness.test.mjs     # 午夜物證社的案件、喚醒、證據、隨機和存檔
 node --test tests/glass.test.mjs       # 星火玻璃工坊塑形、委託、退火、收藏與聲音
 node --test tests/dragon.test.mjs      # 巨龍分贓大會分堆、套裝、對手、戰役、循環賽、雙人與存檔
 node --test tests/glyphshift.test.mjs  # 偏旁大挪移拆字、天氣、六章、隱印、圖鑑與存檔
@@ -49,6 +50,7 @@ node --test tests/*.test.mjs
 
 | 變更範圍 | 對應測試（都在 `tests/`） | 涵蓋重點 |
 | --- | --- | --- |
+| [午夜物證社](WITNESS.md) | [witness.test.mjs](../tests/witness.test.mjs) | 第 28 台、30 案唯一解、證詞充分性、隨機、星數與存檔 |
 | [星火玻璃工坊](GLASS.md) | [glass.test.mjs](../tests/glass.test.mjs) | 第 27 台、六章 30 件委託、玻璃熱量與厚度、存檔和展覽館 |
 | [巨龍分贓大會](DRAGON.md) | [dragon.test.mjs](../tests/dragon.test.mjs) | 第 26 台、30 桌三星重播、六種對手、套裝、雙人與循環賽 |
 | [偏旁大挪移](GLYPHSHIFT.md) | [glyphshift.test.mjs](../tests/glyphshift.test.mjs) | 第 25 台、雙字交換、上下拆字、30 關最短解、六枚隱印、61 字圖鑑與續玩 |
@@ -94,7 +96,7 @@ node --test tests/*.test.mjs
 | 共用音效 | [audio.test.mjs](../tests/audio.test.mjs)、[rich-audio.test.mjs](../tests/rich-audio.test.mjs)、[existing-games-audio-audit.test.mjs](../tests/existing-games-audio-audit.test.mjs) | 延遲初始化、靜音儲存、音量、節流、聲部限制、疊層混音／殘響與既有遊戲音訊稽核 |
 | 四款配樂 | [missile-music.test.mjs](../tests/missile-music.test.mjs) | 名稱沿用天盾，但也涵蓋另三款樂譜、排程、暫停與音量 |
 | 共用特效與光暈 | [arcade-fx.test.mjs](../tests/arcade-fx.test.mjs)、[neon-glow.test.mjs](../tests/neon-glow.test.mjs) | 鏡頭震動／停頓／粒子／高解析畫布、18 款 2D 遊戲霓虹後製載入順序與效能降級 |
-| 全站資源／主題／文件 | [theme-default.test.mjs](../tests/theme-default.test.mjs)、[site-icons.test.mjs](../tests/site-icons.test.mjs)、[site-covers.test.mjs](../tests/site-covers.test.mjs)、[docs-consistency.test.mjs](../tests/docs-consistency.test.mjs) | 除夜市別翻船與八秒共犯外固定深色、亮色樣式保留、ICO／PNG／manifest、27 款封面規範、指南與程式一致性 |
+| 全站資源／主題／文件 | [theme-default.test.mjs](../tests/theme-default.test.mjs)、[site-icons.test.mjs](../tests/site-icons.test.mjs)、[site-covers.test.mjs](../tests/site-covers.test.mjs)、[docs-consistency.test.mjs](../tests/docs-consistency.test.mjs) | 除夜市別翻船與八秒共犯外固定深色、亮色樣式保留、ICO／PNG／manifest、28 款封面規範、指南與程式一致性 |
 | 餘光登樓 | [afterglow-engine.test.mjs](../tests/afterglow-engine.test.mjs)、[afterglow-stage2.test.mjs](../tests/afterglow-stage2.test.mjs)、[afterglow-stage3.test.mjs](../tests/afterglow-stage3.test.mjs)、[afterglow-page.test.mjs](../tests/afterglow-page.test.mjs)、[afterglow-storage.test.mjs](../tests/afterglow-storage.test.mjs)、[afterglow-launch.test.mjs](../tests/afterglow-launch.test.mjs) | 光圈與招牌規則、12 關與不夜城重播、配樂和聲、夜景圖、頁面流程與焦點、存檔合併、首頁與文件一致 |
 | 夜市別翻船 | [ferry-engine.test.mjs](../tests/ferry-engine.test.mjs)、[ferry-campaign.test.mjs](../tests/ferry-campaign.test.mjs)、[ferry-stage3.test.mjs](../tests/ferry-stage3.test.mjs)、[ferry-endless.test.mjs](../tests/ferry-endless.test.mjs)、[ferry-page.test.mjs](../tests/ferry-page.test.mjs)、[ferry-launch.test.mjs](../tests/ferry-launch.test.mjs) | 30 關、90 星、換菜、無盡長局、雙指輸入、設定、煙火和翻面提示；瀏覽器驗收見[第五階段](FERRY_STAGE5.md) |
 | 鏡花六影 | [sixfold-engine.test.mjs](../tests/sixfold-engine.test.mjs)、[sixfold-stage2.test.mjs](../tests/sixfold-stage2.test.mjs)、[sixfold-storage.test.mjs](../tests/sixfold-storage.test.mjs)、[sixfold-score.test.mjs](../tests/sixfold-score.test.mjs)、[sixfold-endless.test.mjs](../tests/sixfold-endless.test.mjs)、[sixfold-coach.test.mjs](../tests/sixfold-coach.test.mjs)、[sixfold-page.test.mjs](../tests/sixfold-page.test.mjs)、[sixfold-guards.test.mjs](../tests/sixfold-guards.test.mjs)、[sixfold-launch.test.mjs](../tests/sixfold-launch.test.mjs) | 鏡像合體規則、六種雜訊與 12 關三星重播、無盡萬花與萬花圖排版、多利安倒影配樂、第 1 關互動教學（達標打勾／被撞與滿格替換／延後首雜訊）、頁面與焦點、存檔合併、防護與回歸、首頁與文件一致 |
@@ -157,7 +159,7 @@ node --test tests/*.test.mjs
 | 發布方式 | Deploy from a branch |
 | Branch／folder | `main`／`/(root)` |
 | 公開首頁 | [CashArcade](https://darkerduck.github.io/CashArcade/) |
-| 遊戲路徑 | `/CashArcade/snake/`、`/CashArcade/breakout/`、`/CashArcade/flappy/`、`/CashArcade/missile/`、`/CashArcade/assault/`、`/CashArcade/drift/`、`/CashArcade/circuit/`、`/CashArcade/gravity/`、`/CashArcade/reactor/`、`/CashArcade/prism/`、`/CashArcade/pulse/`、`/CashArcade/arena/`、`/CashArcade/asteroids/`、`/CashArcade/bubbles/`、`/CashArcade/aurora/`、`/CashArcade/cogfront/`、`/CashArcade/afterglow/`、`/CashArcade/ferry/`、`/CashArcade/sixfold/`、`/CashArcade/heist/`、`/CashArcade/express/`、`/CashArcade/tidekeeper/`、`/CashArcade/thunder/`、`/CashArcade/cuts/`、`/CashArcade/glyphshift/`、`/CashArcade/dragon/`、`/CashArcade/glass/` |
+| 遊戲路徑 | `/CashArcade/snake/`、`/CashArcade/breakout/`、`/CashArcade/flappy/`、`/CashArcade/missile/`、`/CashArcade/assault/`、`/CashArcade/drift/`、`/CashArcade/circuit/`、`/CashArcade/gravity/`、`/CashArcade/reactor/`、`/CashArcade/prism/`、`/CashArcade/pulse/`、`/CashArcade/arena/`、`/CashArcade/asteroids/`、`/CashArcade/bubbles/`、`/CashArcade/aurora/`、`/CashArcade/cogfront/`、`/CashArcade/afterglow/`、`/CashArcade/ferry/`、`/CashArcade/sixfold/`、`/CashArcade/heist/`、`/CashArcade/express/`、`/CashArcade/tidekeeper/`、`/CashArcade/thunder/`、`/CashArcade/cuts/`、`/CashArcade/glyphshift/`、`/CashArcade/dragon/`、`/CashArcade/glass/`、`/CashArcade/witness/` |
 
 `docs/` 是維護文件，不要把 Pages 來源切到 `/docs`。沒有套件編譯產物、`dist/` 或本專案自訂的 `.github/workflows` 測試設定；目前推送不會自動替你跑 Node 測試。GitHub 仍會產生 Pages build/deployment 工作，不能把這種部署工作當成遊戲測試。
 

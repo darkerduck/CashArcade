@@ -1,4 +1,4 @@
-// 階段 4 驗收測試：餘光登樓上架。第 27 款上架後，保留餘光登樓及其下方 16 款的順序驗收。
+// 階段 4 驗收測試：餘光登樓上架。第 28 款上架後，保留餘光登樓及其下方 16 款的順序驗收。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -14,9 +14,10 @@ const section = (doc, title) => {
     return end < 0 ? rest : rest.slice(0, end + 3);
 };
 
-test('首頁：第 17 號卡片排在星火玻璃工坊、巨龍分贓大會、偏旁大挪移、三刀造橋局、雷雨照相館、潮汐牧場、末班甩掛、八秒共犯、鏡花六影與夜市別翻船之後，原本 16 款都還在', () => {
-    assert.equal(cards.length, 27);
-    const [glass, dragon, glyphshift, cuts, thunder, tidekeeper, express, twentieth, nineteenth, eighteenth, seventeenth] = cards;
+test('首頁：第 17 號卡片排在午夜物證社、星火玻璃工坊、巨龍分贓大會、偏旁大挪移、三刀造橋局、雷雨照相館、潮汐牧場、末班甩掛、八秒共犯、鏡花六影與夜市別翻船之後，原本 16 款都還在', () => {
+    assert.equal(cards.length, 28);
+    const [witness, glass, dragon, glyphshift, cuts, thunder, tidekeeper, express, twentieth, nineteenth, eighteenth, seventeenth] = cards;
+    assert.equal(witness.name, 'witness');
     assert.equal(glass.name, 'glass');
     assert.equal(dragon.name, 'dragon');
     assert.equal(glyphshift.name, 'glyphshift');
@@ -30,16 +31,16 @@ test('首頁：第 17 號卡片排在星火玻璃工坊、巨龍分贓大會、�
     assert.equal(seventeenth.name, 'afterglow');
     for (const part of ['17 / CITY AFTERGLOW', '<h2>餘光登樓</h2>', 'href="./afterglow/"', './assets/covers/afterglow.jpg?v=1', 'width="1672" height="941"']) assert.ok(seventeenth.body.includes(part), part);
     assert.equal([...seventeenth.body.matchAll(/<span>[^<]+<\/span>/g)].length, 3, '三個標籤');
-    assert.deepEqual(cards.slice(11).map(c => c.name), ['cogfront', 'aurora', 'bubbles', 'asteroids', 'arena', 'pulse', 'reactor', 'prism', 'circuit', 'gravity', 'drift', 'assault', 'missile', 'snake', 'breakout', 'flappy']);
+    assert.deepEqual(cards.slice(12).map(c => c.name), ['cogfront', 'aurora', 'bubbles', 'asteroids', 'arena', 'pulse', 'reactor', 'prism', 'circuit', 'gravity', 'drift', 'assault', 'missile', 'snake', 'breakout', 'flappy']);
     for (const { name, body } of cards) { assert.ok(body.includes(`href="./${name}/"`), name); assert.ok(existsSync(new URL(`${name}/index.html`, root)), name); }
     assert.match(read('style.css'), /\.afterglow-card \.play-link \{ color:/);
 });
 
-test('首頁與 README 的款數一致更新為二十七', () => {
-    assert.match(home, /27 MACHINES ONLINE/); assert.match(home, /二十七款純前端的街機遊戲/);
+test('首頁與 README 的款數一致更新為二十八', () => {
+    assert.match(home, /28 MACHINES ONLINE/); assert.match(home, /二十八款純前端的街機遊戲/);
     assert.doesNotMatch(home, /1[6789] MACHINES|(?<!二)十[六七八九]款/);
     const readme = read('README.md');
-    assert.equal([...readme.matchAll(/二十七款/g)].length, 2); assert.doesNotMatch(readme, /(?<!二)十[六七八九]款/);
+    assert.equal([...readme.matchAll(/二十八款/g)].length, 2); assert.doesNotMatch(readme, /(?<!二)十[六七八九]款/);
 });
 
 test('封面：1672×941 的 JPEG，大小合理，來源與無文字規範有紀錄', () => {

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090e1e">
+  <meta name="description" content="等閃電照亮夜空，在同一張底片上拼出星角鯨和其他神祕生物。走訪六座雨城，收藏與下載自己的多重曝光作品。">
+  <title>雷雨照相館 ｜ CashArcade</title>
+  <link rel="icon" href="../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
+  <link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16">
+  <link rel="icon" href="../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
+  <link rel="manifest" href="../site.webmanifest?v=1">
+  <link rel="stylesheet" href="../brand.css?v=1">
+  <link rel="stylesheet" href="./style.css?v=1">
+  <script defer src="../audio.js?v=thunder1"></script>
+  <script defer src="../music.js?v=tide1"></script>
+  <script defer src="../neon-glow.js?v=1"></script>
+  <script type="module" src="./game.js?v=1"></script>
+</head>
+<body>
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="camera" viewBox="0 0 24 24"><path d="M3 6.5h4L9 4h6l2 2.5h4q1 0 1 1v11q0 1.5-1.5 1.5h-17Q2 20 2 18.5v-11q0-1 1-1Z"/><circle cx="12" cy="13" r="4.2"/><path d="M18 9.5h1"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7Z" fill="currentColor"/></symbol>
+    <symbol id="aperture" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 2.6 5.4 9.4m4.6-7H8m13.8 9.1-5.4-9.1M15 21.5 9.5 12M5 19h11m-13.8-9 5.6 9"/></symbol>
+    <symbol id="locations" viewBox="0 0 24 24"><path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2ZM8 3v15m8-12v15"/></symbol>
+    <symbol id="photos" viewBox="0 0 24 24"><rect x="5.5" y="3" width="16" height="15" rx="2"/><path d="m6 14 4-4 5 4 3-2 3 3M2 7v12q0 2 2 2h13"/><circle cx="16.5" cy="7.4" r="1"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M2 4q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1ZM12 5v15"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M3 10v4m4-9v14M12 2v20m5-15v10m4-8v6"/></symbol>
+    <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9c0-4 6-4 6-.5 0 2.5-3 2.5-3 5m0 3v.4"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="pauseMark" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 .6 6M4 4v6h6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 3 12C-2 4 8 1 12 7c4-6 14-3 9 5Z"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 1 1 10 0v3m-5 5v2"/></symbol>
+  </svg>
+  <main id="studio">
+    <div class="rain" aria-hidden="true"></div>
+    <header>
+      <a class="brand" href="../" aria-label="返回 CashArcade 大廳"><svg><use href="#back"/></svg><img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt=""><b>CashArcade</b></a>
+      <button class="icon audio" aria-label="聲音設定" title="聲音設定"><svg><use href="#sound"/></svg></button>
+      <button class="icon help" aria-label="攝影手冊" title="攝影手冊"><svg><use href="#question"/></svg></button>
+    </header>
+    <div class="intro">
+      <div class="en"><svg><use href="#aperture"/></svg>THUNDER EXPOSURE</div>
+      <h1>雷雨照相館</h1>
+      <p>記住閃電中的一瞬，拼出雨夜的巨獸。</p>
+      <div class="entries">
+        <button id="begin" class="gold"><svg><use href="#camera"/></svg><span>開始拍攝</span><small></small><svg><use href="#arrow"/></svg></button>
+        <div class="shelf">
+          <button id="map"><svg><use href="#locations"/></svg>選擇城市<small></small></button>
+          <button id="album"><svg><use href="#photos"/></svg>我的相簿<small></small></button>
+          <button id="guide"><svg><use href="#book"/></svg>生物圖鑑<small></small></button>
+        </div>
+      </div>
+      <div id="warning" role="status"></div>
+    </div>
+  </main>
+  <main id="field" hidden>
+    <header>
+      <button id="leave" class="icon" aria-label="返回照相館" title="返回照相館"><svg><use href="#back"/></svg></button>
+      <button id="place" title="選擇城市"><span></span><b></b></button>
+      <button id="retry" class="icon" aria-label="換新底片" title="換新底片（R）"><svg><use href="#reset"/></svg></button>
+      <button class="icon audio" aria-label="聲音設定" title="聲音設定"><svg><use href="#sound"/></svg></button>
+      <button class="icon help" aria-label="攝影手冊" title="攝影手冊"><svg><use href="#question"/></svg></button>
+      <button id="pause" class="icon" aria-label="暫停" title="暫停（P）"><svg><use href="#pauseMark"/></svg></button>
+    </header>
+    <div class="scene">
+      <div id="view">
+        <canvas id="sky" width="1600" height="900" tabindex="0" aria-label="點擊或拖動取景，方向鍵移動，空白鍵拍攝"></canvas>
+        <i></i><i></i><i></i><i></i>
+      </div>
+    </div>
+    <div id="strip" class="strip" aria-label="曝光紀錄"></div>
+    <section class="deck" aria-label="相機">
+      <div class="instruments">
+        <div class="storm"><svg><use href="#bolt"/></svg><b id="signal"></b><div class="meter"><i></i></div><time id="timer"></time></div>
+        <div id="marks"></div>
+        <p id="message" role="status"></p>
+      </div>
+      <div class="hardware">
+        <button id="preview" aria-label="查看底片" title="查看底片"><canvas width="320" height="180" id="film"></canvas><span id="used"></span></button>
+        <button id="snap" aria-label="快門" title="按下快門（空白鍵）"><svg><use href="#camera"/></svg><span>快門</span></button>
+        <button id="print" class="gold" title="沖洗照片（Enter）">沖洗照片</button>
+      </div>
+    </section>
+  </main>
+  <dialog id="modal" aria-labelledby="heading">
+    <button class="icon" id="close" aria-label="關閉"><svg><use href="#cross"/></svg></button>
+    <div class="eyebrow" id="kicker"></div><h2 id="heading"></h2>
+    <div id="panel"></div>
+    <div id="soundPanel" hidden>
+      <div class="mix"><button id="effect">音效</button><button id="music">音樂</button></div>
+      <label>配樂音量 <input id="volume" type="range" min="0" max="100" value="65"><output for="volume" id="percent"></output></label>
+      <p id="track"></p>
+      <button id="listen">試聽</button>
+    </div>
+    <div id="actions"></div>
+  </dialog>
+  <div id="loading" hidden role="status">正在裝入底片…</div>
+  <noscript>請開啟 JavaScript 以遊玩《雷雨照相館》。</noscript>
+</body>
+</html>

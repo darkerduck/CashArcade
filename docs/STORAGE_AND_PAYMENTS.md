@@ -8,6 +8,7 @@
 
 | 遊戲 | 免費操作 | 需解鎖的新局 | 重載行為 |
 | --- | --- | --- | --- |
+| 雷雨照相館 | 拍攝、換底片、收藏、評分與下載 | 無 | 回主畫面，保留上次選關、圖鑑及相簿 |
 | 潮汐牧場 | 選關、無盡潮汐、試聽、重試 | 無 | 回主選單，保留選關、最高星數及無盡模式的波次與紀錄 |
 | 末班甩掛 | 自由路線、夜班合約、單節練習、無盡接力、重試 | 無 | 回到原先的自由路線或正式合約，接力可由上次安全靠站處續跑 |
 | 八秒共犯 | 30 關、錄製、重錄、回放、再來一次 | 無 | 回到上次選關的待命畫面，保留進度和已確認的分身 |
@@ -72,6 +73,7 @@
 | localStorage | `casharcade-heist-v1` | 八秒共犯的關卡、星星、最速紀錄、最少分身數、已確認錄影和各關最近一次通關回放 |
 | localStorage | `casharcade-heist-muted` | 八秒共犯的音效靜音 |
 | localStorage | `casharcade-heist-theme` | 八秒共犯的介面明暗，預設深色 |
+| localStorage | `casharcade-thunder-v1` | 雷雨照相館上次選關、最佳曝光、收藏與個人評分 |
 | localStorage | `casharcade-tidekeeper-v1` | 潮汐牧場的上次選關與各關最高星數 |
 | localStorage | `casharcade-tidekeeper-endless-v1` | 無盡潮汐的波次、種子、愛心、救援數、連勝與三項最佳 |
 | localStorage | `casharcade-express-v1` | 末班甩掛的選線、星級、合約進度、最快甩完時間、接力最佳紀錄和靠站點 |
@@ -82,9 +84,15 @@
 | localStorage | `casharcade-{game}-muted`／`-volume` | 碎星獵手、光泡連鎖、極光疾馳的配樂靜音與音量（前綴不含 `-music`） |
 | localStorage，由 SDK 管理 | `cashlink.arcade.v1.<publishableKey>` | SDK 恢復資料；蛇／打磚塊只探測此鍵存在，不解析或自行修改內容 |
 
-音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`、`express`、`tidekeeper`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
+音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`、`express`、`tidekeeper`、`thunder`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
 
-上述 19 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 16 款與 `heist` 共用另一種格式。也就是說，20 款獨立保存配樂偏好的遊戲中，這三款以外的 17 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+上述 20 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 17 款與 `heist` 共用另一種格式。也就是說，21 款獨立保存配樂偏好的遊戲中，這三款以外的 18 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+
+### 雷雨照相館
+
+- `casharcade-thunder-v1` 保存 18 個任務各自的最佳底片、最多 36 張收藏及其個人評分。底片由拍攝位置、目標、對焦與亮度等資料組成，重開時由本機美術重新沖印。未沖洗的底片不會保存。收藏和圖鑑分開管理。
+- 讀取失敗時保留原檔。本機儲存被封鎖或已滿時，進度只留在當前分頁。重要作品可下載 PNG，清除網站資料會移除相簿和紀錄。
+- 音效、配樂與音量使用 `casharcade-thunder-sound-muted`、`casharcade-thunder-music-muted`、`casharcade-thunder-music-volume`。沒有付款流程。
 
 ### 潮汐牧場
 

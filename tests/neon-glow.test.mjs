@@ -73,13 +73,13 @@ test('slow frames first halve the glow resolution, then disable the effect', () 
 });
 
 test('every Canvas game page loads the shared glow before its controller and calls it after drawing', () => {
-    const games = ['afterglow', 'arena', 'assault', 'asteroids', 'aurora', 'breakout', 'bubbles', 'circuit', 'drift', 'express', 'ferry', 'flappy', 'gravity', 'missile', 'prism', 'pulse', 'reactor', 'sixfold', 'tidekeeper'];
+    const games = ['afterglow', 'arena', 'assault', 'asteroids', 'aurora', 'breakout', 'bubbles', 'circuit', 'drift', 'express', 'ferry', 'flappy', 'gravity', 'missile', 'prism', 'pulse', 'reactor', 'sixfold', 'tidekeeper', 'thunder'];
     for (const game of games) {
         const html = readFileSync(new URL(`../${game}/index.html`, import.meta.url), 'utf8');
         const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].map(m => m[1]);
         const glow = scripts.indexOf('../neon-glow.js'), controller = scripts.findIndex(s => /^\.\/game\.m?js$/.test(s));
         assert.ok(glow >= 0 && glow < controller, game);
-        const file = ['express', 'tidekeeper'].includes(game) ? 'renderer.js' : game === 'circuit' ? 'game.mjs' : 'game.js';
+        const file = ['express', 'tidekeeper', 'thunder'].includes(game) ? 'renderer.js' : game === 'circuit' ? 'game.mjs' : 'game.js';
         assert.match(readFileSync(new URL(`../${game}/${file}`, import.meta.url), 'utf8'), /CashArcadeNeon\?\.apply\(/, game);
     }
 });

@@ -14,26 +14,27 @@ const section = (doc, title) => {
     return end < 0 ? rest : rest.slice(0, end + 3);
 };
 
-test('首頁：第 19 號排在潮汐牧場、末班甩掛與八秒共犯之後，原本 18 款都還在', () => {
-    assert.equal(cards.length, 22);
-    const [tidekeeper, express, heist, sixfold] = cards;
+test('首頁：第 19 號排在雷雨照相館、潮汐牧場、末班甩掛與八秒共犯之後，原本 18 款都還在', () => {
+    assert.equal(cards.length, 23);
+    const [thunder, tidekeeper, express, heist, sixfold] = cards;
+    assert.equal(thunder.name, 'thunder');
     assert.equal(tidekeeper.name, 'tidekeeper');
     assert.equal(express.name, 'express');
     assert.equal(heist.name, 'heist');
     assert.equal(sixfold.name, 'sixfold');
     for (const part of ['19 / SIXFOLD MIRRORS', '<h2>鏡花六影</h2>', 'href="./sixfold/"', './assets/covers/sixfold.jpg?v=1', 'width="1672" height="941"']) assert.ok(sixfold.body.includes(part), part);
     assert.equal([...sixfold.body.matchAll(/<span>[^<]+<\/span>/g)].length, 3, '三個標籤');
-    assert.deepEqual(cards.slice(4).map(c => c.name), ['ferry', 'afterglow', 'cogfront', 'aurora', 'bubbles', 'asteroids', 'arena', 'pulse', 'reactor', 'prism', 'circuit', 'gravity', 'drift', 'assault', 'missile', 'snake', 'breakout', 'flappy']);
+    assert.deepEqual(cards.slice(5).map(c => c.name), ['ferry', 'afterglow', 'cogfront', 'aurora', 'bubbles', 'asteroids', 'arena', 'pulse', 'reactor', 'prism', 'circuit', 'gravity', 'drift', 'assault', 'missile', 'snake', 'breakout', 'flappy']);
     for (const { name, body } of cards) { assert.ok(body.includes(`href="./${name}/"`), name); assert.ok(existsSync(new URL(`${name}/index.html`, root)), name); }
-    assert.match(home, /href="\.\/style\.css\?v=14"/);
+    assert.match(home, /href="\.\/style\.css\?v=15"/);
     assert.match(read('style.css'), /\.sixfold-card \.play-link \{ color:/);
 });
 
-test('首頁與 README 的款數一致更新為二十二', () => {
-    assert.match(home, /22 MACHINES ONLINE/); assert.match(home, /二十二款純前端的街機遊戲/);
+test('首頁與 README 的款數一致更新為二十三', () => {
+    assert.match(home, /23 MACHINES ONLINE/); assert.match(home, /二十三款純前端的街機遊戲/);
     assert.doesNotMatch(home, /1[789] MACHINES|十[七八九]款/);
     const readme = read('README.md');
-    assert.equal([...readme.matchAll(/二十二款/g)].length, 2); assert.doesNotMatch(readme, /十[七八九]款/);
+    assert.equal([...readme.matchAll(/二十三款/g)].length, 2); assert.doesNotMatch(readme, /十[七八九]款/);
 });
 
 test('封面：1672×941 的 JPEG，大小合理，來源與無文字規範有紀錄', () => {
@@ -85,7 +86,7 @@ test('文件：玩法、存檔、開發與測試四份指南都有鏡花六影�
     }
     assert.ok(module.includes('SixfoldApp.snapshot()'));
     assert.ok(module.includes('tests/sixfold-replays.json'));
-    assert.equal([...dev.matchAll(/19 款/g)].length, 2); assert.doesNotMatch(dev, /1[56] 款/);
+    assert.equal([...dev.matchAll(/20 款/g)].length, 2); assert.doesNotMatch(dev, /1[56] 款/);
     assert.ok(section(dev, '街機手感模組').includes('鏡花六影'));
 
     const keys = section(storage, '鏡花六影'), code = read('sixfold/storage.js') + read('sixfold/game.js');

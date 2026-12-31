@@ -11,6 +11,14 @@
     const PANS = [0, -.22, .22, -.12, .12];
     const ROOM_SEND = .2;
     const EFFECTS = Object.freeze({
+        // Thunder Exposure: thunder rolls quietly below the camera and darkroom sounds.
+        studioStorm: { tones: [[101, 44, .86, 0, .041, 'sine'], [89, 39, .77, .14, .038, 'sine']], noise: [.87, .036, 450], minGap: 950 },
+        studioClick: { tones: [[1320, 434, .037, 0, .051, 'triangle'], [643, 288, .048, .066, .052, 'triangle']], noise: [.105, .049, 3210], minGap: 145 },
+        studioFocus: { tones: [[716, 766, .08, 0, .036, 'sine'], [1012, 1012, .144, .076, .036, 'sine']], minGap: 110 },
+        studioMiss: { tones: [[336, 194, .165, 0, .063, 'sine']], minGap: 125 },
+        studioFilm: { tones: [[245, 352, .072, 0, .043, 'triangle'], [273, 442, .068, .075, .041, 'triangle']], noise: [.24, .027, 1250], minGap: 220 },
+        studioPrint: { tones: [[523, 523, .237, 0, .042, 'sine'], [784, 784, .294, .139, .049, 'sine'], [1175, 1175, .38, .227, .044, 'sine']], minGap: 330 },
+        studioBurn: { tones: [[531, 175, .376, 0, .043, 'triangle'], [257, 119, .454, .112, .048, 'sine']], noise: [.57, .027, 877], minGap: 350 },
         // Tidekeeper. Short bubble pairs for hand controls, longer glissandi for automatic changes.
         tideGate: { tones: [[306, 605, .073, 0, .073, 'sine'], [508, 831, .108, .041, .057, 'sine']], noise: [.068, .021, 1630], minGap: 60 },
         tidePair: { tones: [[351, 537, .104, 0, .069, 'triangle'], [580, 804, .112, .067, .054, 'sine'], [884, 1075, .108, .142, .045, 'sine']], minGap: 96 },

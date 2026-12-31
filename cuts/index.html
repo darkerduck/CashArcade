@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090e1e">
+  <meta name="description" content="三刀拆樓，讓倒下的大樓變成橋。六區 30 關、自由拆除沙盒、慢動作回放。">
+  <title>三刀造橋局 ｜ CashArcade</title>
+  <link rel="icon" href="../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
+  <link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16">
+  <link rel="icon" href="../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
+  <link rel="manifest" href="../site.webmanifest?v=1">
+  <link rel="stylesheet" href="../brand.css?v=1">
+  <link rel="stylesheet" href="./style.css?v=1">
+  <script defer src="../audio.js?v=cuts1"></script>
+  <script defer src="../music.js?v=tide1"></script>
+  <script defer src="../neon-glow.js?v=1"></script>
+  <script type="module" src="./game.js?v=1"></script>
+</head>
+<body>
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 10v4M8 6v12m4-15v18m4-14v10m4-8v6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 18 0 9 9 0 0 1-18 0M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2.2m0 3v.15"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 .8 6M4 4v6h6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></symbol>
+    <symbol id="i-tool" viewBox="0 0 24 24"><path d="M15 4a5 5 0 0 0-6 6l-6 6a3.5 3.5 0 1 0 5 5l6-6a6 6 0 0 0 7-7l-4 4-4-4 4-4z"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 10h10a6 6 0 0 1 0 12H9M10 4l-6 6 6 6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12Q12-2 22 12 12 26 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></symbol>
+    <symbol id="i-orbit" viewBox="0 0 24 24"><path d="M18 8c3 1.5 5 4.2 3 6-4 4-12 4-17 .8Q0 11 6 8M6 5v4H2m10-3v12m-4 2q4 4 8 0M8 4q4-4 8 0"/></symbol>
+    <symbol id="i-blade" viewBox="0 0 24 24"><path d="M4 19 16 3l5 4L9 21H3zM12 8l5 4M4 17l5 4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 16V6h11v10M14 9h4l3 4v3h-2M8 16h7m-7 1a2 2 0 1 1-4 0 2 2 0 0 1 4 0m11 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0"/></symbol>
+  </svg>
+  <main id="title">
+    <header>
+      <a class="brand" href="../" aria-label="返回 CashArcade 大廳"><svg aria-hidden="true"><use href="#i-back"/></svg><img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt="">CashArcade</a>
+      <button class="icon sound" aria-label="聲音設定" title="聲音設定" ><svg aria-hidden="true"><use href="#i-audio"/></svg></button><button class="icon help" aria-label="工程手冊" title="工程手冊" ><svg aria-hidden="true"><use href="#i-help"/></svg></button>
+    </header>
+    <section class="intro">
+      <div class="tag"><i></i>THREE CUTS</div>
+      <h1>三刀<span>造橋局</span></h1>
+      <p>拆一座樓，替救援車隊鋪出一條路。</p>
+      <button id="begin" class="gold"><svg aria-hidden="true"><use href="#i-truck"/></svg><span>開始工程</span><small></small><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <div class="choices">
+        <button id="map"><svg aria-hidden="true"><use href="#i-map"/></svg>選擇工區<small></small></button>
+        <button id="lab"><svg aria-hidden="true"><use href="#i-tool"/></svg>自由拆除<small>沙盒</small></button>
+      </div>
+      <p class="warning" id="warning" role="status"></p>
+    </section>
+  </main>
+  <main id="field" hidden>
+    <header>
+      <button class="icon " aria-label="返回主選單" title="返回主選單" id="home"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+      <button id="level" title="切換工地"><small></small><b></b></button>
+      <button class="icon " aria-label="重新開始（R）" title="重新開始（R）" id="reset"><svg aria-hidden="true"><use href="#i-reset"/></svg></button><button class="icon sound" aria-label="聲音設定" title="聲音設定" ><svg aria-hidden="true"><use href="#i-audio"/></svg></button><button class="icon help" aria-label="工程手冊" title="工程手冊" ><svg aria-hidden="true"><use href="#i-help"/></svg></button><button class="icon " aria-label="暫停（P）" title="暫停（P）" id="pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
+    </header>
+    <section id="site">
+      <canvas id="sky" tabindex="0" aria-label="在工地拖曳切線，或用方向鍵移動、空白鍵標出起終點"></canvas>
+      <div id="facts"></div>
+      <div id="phase"></div>
+    </section>
+    <section id="dock" aria-label="施工工具">
+      <div class="readout">
+        <div class="count"><b id="limit"></b><div id="slots"></div></div>
+        <p id="info" role="status"></p>
+      </div>
+      <div class="tools">
+        <button id="undo"><svg aria-hidden="true"><use href="#i-undo"/></svg>復原</button>
+        <button id="tip" aria-pressed="false"><svg aria-hidden="true"><use href="#i-eye"/></svg>提示</button>
+        <button id="orbit" aria-pressed="false"><svg aria-hidden="true"><use href="#i-orbit"/></svg>轉視角</button>
+        <button id="speed" hidden>1×</button>
+        <button id="go" class="gold">拆除</button>
+      </div>
+    </section>
+    <section id="tape" hidden>
+      <div class="timeline"><time id="stamp"></time><input type="range" id="seek" min="0" max="1" value="0" aria-label="回放進度"></div>
+      <div class="tools">
+        <button id="play">暫停</button>
+        <button id="rate">0.5×</button>
+        <button id="rotate"><svg aria-hidden="true"><use href="#i-orbit"/></svg>轉視角</button>
+        <button id="finish" class="gold">回結算</button>
+      </div>
+    </section>
+  </main>
+  <dialog id="dialog" aria-labelledby="heading">
+    <button class="icon " aria-label="關閉" title="關閉" id="close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    <div id="kicker" class="tag"></div>
+    <h2 id="heading"></h2>
+    <div id="body"></div>
+    <div id="mix" hidden>
+      <div class="choices"><button id="sfx">音效開</button><button id="bgm">音樂開</button></div>
+      <label>配樂音量<input id="gain" type="range" min="0" max="100" value="65"><output id="percent"></output></label>
+      <p id="track"></p><button id="listen">試聽</button>
+    </div>
+    <div id="actions"></div>
+  </dialog>
+  <noscript>請開啟 JavaScript 以遊玩《三刀造橋局》。</noscript>
+</body>
+</html>

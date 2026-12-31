@@ -25,6 +25,7 @@ node --test tests/arena*.test.mjs tests/audio.test.mjs
 node --test tests/sixfold-*.test.mjs    # 規則、12 關與三星重播、無盡萬花、配樂、頁面、存檔、上架檢查
 node --test tests/heist*.test.mjs       # 八秒共犯六區錄影、機關、進度、音畫與大廳
 node --test tests/express*.test.mjs     # 末班甩掛的自由路線、六區合約、無盡接力、靠站續跑、紀錄、音畫和大廳
+node --test tests/cuts.test.mjs  # 三刀造橋局 30 關、物理通車、沙盒、回放與存檔
 node --test tests/thunder.test.mjs  # 雷雨照相館 18 關、曝光、圖鑑、相簿和大廳
 node --test tests/tidekeeper*.test.mjs  # 潮汐牧場五區 30 關、無盡潮汐、隨機水道、存檔、音畫和大廳
 node --test tests/ferry*.test.mjs       # 六港關卡、無盡回放、設定、存檔與大廳
@@ -45,6 +46,7 @@ node --test tests/*.test.mjs
 
 | 變更範圍 | 對應測試（都在 `tests/`） | 涵蓋重點 |
 | --- | --- | --- |
+| [三刀造橋局](CUTS.md) | [cuts.test.mjs](../tests/cuts.test.mjs) | 第 24 台、六區 30 關、切割、承重、通車、回放、沙盒與進度 |
 | [雷雨照相館](THUNDER.md) | [thunder.test.mjs](../tests/thunder.test.mjs) | 大廳第 23 台、六城 18 關、閃電定焦、曝光與沖洗、評分、圖鑑和相簿 |
 | [潮汐牧場・主選單與聲音](TIDEKEEPER.md) | [tidekeeper-stage5.test.mjs](../tests/tidekeeper-stage5.test.mjs) | 大廳第 22 台、無字封面、主選單、六首配樂、試聽與事件音效 |
 | [潮汐牧場・五海域](TIDEKEEPER.md) | [tidekeeper.test.mjs](../tests/tidekeeper.test.mjs) | 30 關 90 星、海馬停留、連動閘與回彈、魚群跟隨、河豚堵路、換潮、局部水流、海膽、合作開貝、逐關解鎖、復原與 6／12 關存檔相容 |
@@ -149,7 +151,7 @@ node --test tests/*.test.mjs
 | 發布方式 | Deploy from a branch |
 | Branch／folder | `main`／`/(root)` |
 | 公開首頁 | [CashArcade](https://darkerduck.github.io/CashArcade/) |
-| 遊戲路徑 | `/CashArcade/snake/`、`/CashArcade/breakout/`、`/CashArcade/flappy/`、`/CashArcade/missile/`、`/CashArcade/assault/`、`/CashArcade/drift/`、`/CashArcade/circuit/`、`/CashArcade/gravity/`、`/CashArcade/reactor/`、`/CashArcade/prism/`、`/CashArcade/pulse/`、`/CashArcade/arena/`、`/CashArcade/asteroids/`、`/CashArcade/bubbles/`、`/CashArcade/aurora/`、`/CashArcade/cogfront/`、`/CashArcade/afterglow/`、`/CashArcade/ferry/`、`/CashArcade/sixfold/`、`/CashArcade/heist/`、`/CashArcade/express/`、`/CashArcade/tidekeeper/`、`/CashArcade/thunder/` |
+| 遊戲路徑 | `/CashArcade/snake/`、`/CashArcade/breakout/`、`/CashArcade/flappy/`、`/CashArcade/missile/`、`/CashArcade/assault/`、`/CashArcade/drift/`、`/CashArcade/circuit/`、`/CashArcade/gravity/`、`/CashArcade/reactor/`、`/CashArcade/prism/`、`/CashArcade/pulse/`、`/CashArcade/arena/`、`/CashArcade/asteroids/`、`/CashArcade/bubbles/`、`/CashArcade/aurora/`、`/CashArcade/cogfront/`、`/CashArcade/afterglow/`、`/CashArcade/ferry/`、`/CashArcade/sixfold/`、`/CashArcade/heist/`、`/CashArcade/express/`、`/CashArcade/tidekeeper/`、`/CashArcade/thunder/`、`/CashArcade/cuts/` |
 
 `docs/` 是維護文件，不要把 Pages 來源切到 `/docs`。沒有套件編譯產物、`dist/` 或本專案自訂的 `.github/workflows` 測試設定；目前推送不會自動替你跑 Node 測試。GitHub 仍會產生 Pages build/deployment 工作，不能把這種部署工作當成遊戲測試。
 

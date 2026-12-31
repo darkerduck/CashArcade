@@ -11,6 +11,16 @@
     const PANS = [0, -.22, .22, -.12, .12];
     const ROOM_SEND = .2;
     const EFFECTS = Object.freeze({
+        // Three Cuts. Short metal transients leave space for the city groove.
+        cutSlice: { tones: [[1310,380,.08,0,.046,'triangle']], noise: [.134,.036,3800], minGap: 75 },
+        cutUndo: { tones: [[536,303,.082,0,.036,'sine']] },
+        cutBlast: { tones: [[140,42,.46,0,.065,'sine']], noise: [.58,.068,680], minGap: 230 },
+        cutLand: { tones: [[94,37,.31,0,.05,'sine']], noise: [.32,.045,1270], minGap: 180 },
+        cutDrive: { tones: [[91,165,.52,0,.038,'triangle'],[122,191,.48,.06,.027,'sine']] },
+        cutCrack: { tones: [[394,84,.27,0,.052,'triangle']], noise: [.26,.05,2300], minGap: 95 },
+        cutPass: { tones: [[586,586,.095,0,.038,'sine'],[879,879,.125,.082,.04,'sine']] },
+        cutWin: { tones: [[440,440,.17,0,.041,'sine'],[659,659,.2,.12,.043,'sine'],[988,988,.35,.25,.042,'sine']] },
+        cutFail: { tones: [[311,247,.16,0,.041,'triangle'],[222,132,.33,.14,.046,'sine']] },
         // Thunder Exposure: thunder rolls quietly below the camera and darkroom sounds.
         studioStorm: { tones: [[101, 44, .86, 0, .041, 'sine'], [89, 39, .77, .14, .038, 'sine']], noise: [.87, .036, 450], minGap: 950 },
         studioClick: { tones: [[1320, 434, .037, 0, .051, 'triangle'], [643, 288, .048, .066, .052, 'triangle']], noise: [.105, .049, 3210], minGap: 145 },

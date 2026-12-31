@@ -8,6 +8,7 @@
 
 | 遊戲 | 免費操作 | 需解鎖的新局 | 重載行為 |
 | --- | --- | --- | --- |
+| 三刀造橋局 | 施工、沙盒、回放、重試 | 無 | 回主選單，保留選關與星數 |
 | 雷雨照相館 | 拍攝、換底片、收藏、評分與下載 | 無 | 回主畫面，保留上次選關、圖鑑及相簿 |
 | 潮汐牧場 | 選關、無盡潮汐、試聽、重試 | 無 | 回主選單，保留選關、最高星數及無盡模式的波次與紀錄 |
 | 末班甩掛 | 自由路線、夜班合約、單節練習、無盡接力、重試 | 無 | 回到原先的自由路線或正式合約，接力可由上次安全靠站處續跑 |
@@ -73,6 +74,7 @@
 | localStorage | `casharcade-heist-v1` | 八秒共犯的關卡、星星、最速紀錄、最少分身數、已確認錄影和各關最近一次通關回放 |
 | localStorage | `casharcade-heist-muted` | 八秒共犯的音效靜音 |
 | localStorage | `casharcade-heist-theme` | 八秒共犯的介面明暗，預設深色 |
+| localStorage | `casharcade-cuts-v1` | 三刀造橋局的續玩關卡與 30 關最高星數 |
 | localStorage | `casharcade-thunder-v1` | 雷雨照相館上次選關、最佳曝光、收藏與個人評分 |
 | localStorage | `casharcade-tidekeeper-v1` | 潮汐牧場的上次選關與各關最高星數 |
 | localStorage | `casharcade-tidekeeper-endless-v1` | 無盡潮汐的波次、種子、愛心、救援數、連勝與三項最佳 |
@@ -84,9 +86,15 @@
 | localStorage | `casharcade-{game}-muted`／`-volume` | 碎星獵手、光泡連鎖、極光疾馳的配樂靜音與音量（前綴不含 `-music`） |
 | localStorage，由 SDK 管理 | `cashlink.arcade.v1.<publishableKey>` | SDK 恢復資料；蛇／打磚塊只探測此鍵存在，不解析或自行修改內容 |
 
-音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`、`express`、`tidekeeper`、`thunder`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
+音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`、`express`、`tidekeeper`、`thunder`、`cuts`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
 
-上述 20 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 17 款與 `heist` 共用另一種格式。也就是說，21 款獨立保存配樂偏好的遊戲中，這三款以外的 18 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+上述 21 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 18 款與 `heist` 共用另一種格式。也就是說，22 款獨立保存配樂偏好的遊戲中，這三款以外的 19 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+
+### 三刀造橋局
+
+- `casharcade-cuts-v1` 記錄目前關卡和各關單次最高星數。通過後續玩指向下一關，最後一關仍指向第 30 關。沙盒不寫入關卡紀錄。回放、施工切線與沙盒設定只在目前分頁保留，重新整理即清除。
+- 遇到無效存檔時保留原檔。讀寫受限時會顯示提醒，遊戲仍可繼續。
+- 音效、配樂與音量分別使用 `casharcade-cuts-sound-muted`、`casharcade-cuts-music-muted`、`casharcade-cuts-music-volume`。無付款流程。
 
 ### 雷雨照相館
 

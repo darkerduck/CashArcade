@@ -3,7 +3,7 @@ import {rivals,reason} from './rivals.js';
 import {stages,chapters} from './deals.js';
 import {titles,divider,chooser,seat,complete,move,submit,take,advance,start,ladder,nextMatch,outcome} from './engine.js';
 import {Archive,finished} from './archive.js';
-import {dust,animateDeal} from './renderer.js';
+import {dust,animateDeal} from './renderer.js?v=2';
 import * as score from './score.js';
 
 const $=id=>document.getElementById(id);

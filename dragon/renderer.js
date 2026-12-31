@@ -39,7 +39,8 @@ export function dust(canvas,quiet){
             c.fillStyle='#fff6cc';c.fillRect(-2,-1,3,1);
             c.restore();
         }
-        if(particles.length)globalThis.CashArcadeNeon?.apply(canvas,{strength:.23,threshold:.69,spread:.63,scale:5});
+        // A positive bloom threshold fills transparent pixels across the table.
+        if(particles.length)globalThis.CashArcadeNeon?.apply(canvas,{threshold:0,gain:0,strength:.23,spread:.63,scale:5});
         particles=particles.filter(p=>p.age<1);
         frame=requestAnimationFrame(draw);
     }

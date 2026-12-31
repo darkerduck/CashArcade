@@ -29,6 +29,9 @@
         const el = $(id);
         if (el.textContent !== String(value)) el.textContent = value;
     }
+    // Use the saved millisecond precision on both screens, including half-centisecond ties.
+    const elapsedMs = () => Math.round(game.time * 1000);
+    const raceSeconds = ms => (Math.round(ms / 10) / 100).toFixed(2);
     // Dark only by design: the light styles are kept, but there is no switch, so a saved light preference must not apply.
     function syncTheme() {
         document.documentElement.dataset.theme = theme;
@@ -58,7 +61,7 @@
         text('nitro-value', nitro + '%');
         text('result', '超車 ' + game.passes + ' · 碰撞 ' + game.hits + ' · ' + game.score.toLocaleString('zh-TW') + ' 分');
         const best = store.state.best[level.id];
-        text('best', best ? '最快 ' + (best.ms / 1000).toFixed(2) + ' 秒 · 最高 ' + best.score.toLocaleString('zh-TW') + ' 分' : '尚無完賽紀錄');
+        text('best', best ? '最快 ' + raceSeconds(best.ms) + ' 秒 · 最高 ' + best.score.toLocaleString('zh-TW') + ' 分' : '尚無完賽紀錄');
         text('save-note', store.unavailable ? '瀏覽器儲存無法使用，當頁仍可遊玩。重載後可能無法保留紀錄。' : '');
     }
     function screen(title, body, button) {
@@ -78,7 +81,7 @@
         if (view === 'ready') screen(level.name, (level.length / 1000).toFixed(2) + ' km · ' + level.limit + ' 秒', '開始第 ' + level.id + ' 關');
         else if (view === 'paused') screen('賽事暫停', '倒數已停止。繼續時需要重新按住方向或踏板。', '繼續');
         else if (view === 'won') screen(level.id === 9 ? '九條公路全部完賽' : '抵達終點',
-            '用時 ' + game.time.toFixed(2) + ' 秒 · 超車 ' + game.passes + ' 台 · 剩餘 ' + game.timeLeft.toFixed(1) + ' 秒',
+            '用時 ' + raceSeconds(elapsedMs()) + ' 秒 · 超車 ' + game.passes + ' 台 · 剩餘 ' + game.timeLeft.toFixed(1) + ' 秒',
             level.id === 9 ? '選擇關卡' : '下一關');
         else if (view === 'lost') screen('時間到', '距離終點還有 ' + Math.ceil(level.length - game.distance) + ' 公尺。', '免費重試');
         else overlay.hidden = true;
@@ -213,7 +216,7 @@
             if (event.type === 'hit') { text('status', '碰撞減速 · 倒數持續'); music.duck(); }
             if (event.type === 'tunnel') text('status', '進入隧道');
             if (event.type === 'won') {
-                store.finish(game.level.id, Math.round(game.time * 1000), game.score, game.passes);
+                store.finish(game.level.id, elapsedMs(), game.score, game.passes);
                 text('status', '完賽成績已結算');
             }
             if (event.type === 'lost') text('status', '倒數結束');

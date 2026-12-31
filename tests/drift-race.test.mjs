@@ -22,6 +22,8 @@ for(let index=0;index<3;index++){
   for(let frame=0;frame<5401&&g.state==='running';frame++){
    const input=drive(g), previous=[g,...g.rivals].map(r=>({x:r.car.x,y:r.car.y}));
    g.update(dt,input);replay.update(dt,input);
+   const [violet,amber]=g.rivals.map(r=>r.car);
+   assert.ok(Math.hypot(violet.x-amber.x,violet.y-amber.y)>28,'distinct racing lines prevent overlapping rivals');
    for(const [i,r] of [g,...g.rivals].entries()){
     contained(r);assert.ok(Math.hypot(r.car.x-previous[i].x,r.car.y-previous[i].y)<=345*dt+.1,'no rival teleport');
     assert.ok(r.car.speed<=215+.01,'AI/player normal speed uses the same capped physics');

@@ -1,4 +1,4 @@
-/* Neon Drift — original, dependency-free aerial city renderer. */
+/* Neon Drift — WebGL racing scene, screen effects and 2D fallback. */
 (function (root) {
   'use strict';
 
@@ -96,7 +96,7 @@
   class Renderer {
     constructor(target) {
       this.canvas = target;
-      this.ctx = target.getContext('2d', { alpha: false });
+      this.ctx = target.getContext('2d');
       this.width = W; this.height = H;
       this.cache = null; this.cacheKey = ''; this.trackRef = null;
       this.trails = new Array(480); this.trailCursor = 0; this.lastTires = null;
@@ -109,10 +109,42 @@
       this.cam = null; this.kick = 0; this.realLast = 0;
       this.resize();
     }
+    attach(surface, notify) {
+      if (!root.WebGL2RenderingContext || root.location?.protocol === 'file:') return;
+      this.surface = surface;
+      this.notify = notify;
+      import('./night.js?v=1').then(({ createNight }) => {
+        this.night = createNight(surface, root.NeonDrift, side);
+        if (!this.night) return;
+        surface.addEventListener('webglcontextlost', () => this.fallback(), { once: true });
+        surface.hidden = false;
+        notify(true);
+      }).catch(error => this.fallback(error));
+    }
+    fallback(error) {
+      if (error) console.warn('Neon Drift 3D',error);
+      this.surface.hidden = true;
+      this.night?.dispose();
+      this.night = null;
+      this.notify?.(false);
+    }
+    reset() {
+      this.cam = null; this.kick = 0; this.lastTime = 0; this.realLast = 0;
+      this.worldFx?.clear(); this.screenFx?.clear();
+      this.trails.fill(null); this.lastTires = null; this.particles.length = 0;
+      this.night?.reset(); this.lapNote = null;
+    }
     get busy() { return Boolean(this.worldFx && this.worldFx.busy) || Boolean(this.screenFx && this.screenFx.busy); }
     timeScale() { return this.screenFx ? this.screenFx.timeScale() : 1; }
     event(e, game) {
       const wf = this.worldFx, sf = this.screenFx; if (!wf || !sf) return;
+      if (this.night) {
+        if (e.type === 'collision' || e.type === 'explosion') {
+          const blast = e.type === 'explosion', pt = this.night.project(game.car,4);
+          sf.burst(pt.x*W,pt.y*H,{color:'#ff9627',count:blast?36:18,speed:blast?435:296,
+            size:3,gravity:310,life:blast ? .91:.49,kind:'shard'});
+        }
+      }
       const x = Number(e.x) || 0, y = Number(e.y) || 0, accent = (this.pal && this.pal.accent) || '#5ce4ff';
       if (e.type === 'collision') {
         const hit = clamp((Number(e.damage) || 4) / 18, .15, .8);
@@ -123,14 +155,15 @@
       if (e.type === 'drift' && game && game.combo > 1) wf.popup(x, y - 26, 'DRIFT ×' + game.combo, { color: '#ffe27a', size: 11, rise: 26 });
       if (e.type === 'offroad') wf.burst(x, y, { kind: 'smoke', color: '#a89f82', count: 6, speed: 60, life: .6, size: 3 });
       if (e.type === 'checkpoint') wf.burst(x, y, { kind: 'ring', color: accent, size: 46, life: .35 });
-      if (e.type === 'lap') sf.banner(e.best ? 'BEST LAP' : 'LAP ' + String(e.laps).padStart(2, '0'), Number.isFinite(e.lapTime) ? e.lapTime.toFixed(2) + ' s' : '', { color: e.best ? '#ffe27a' : accent, duration: 1.1 });
+      if (e.type === 'lap' && this.night) this.lapNote = { until:game.time + 1.25, text:(e.best ? 'BEST' : 'LAP ' + e.laps) + '   ' + e.lapTime.toFixed(2) + ' s' };
+      if (e.type === 'lap' && !this.night) sf.banner(e.best ? 'BEST LAP' : 'LAP ' + String(e.laps).padStart(2, '0'), Number.isFinite(e.lapTime) ? e.lapTime.toFixed(2) + ' s' : '', { color: e.best ? '#ffe27a' : accent, duration: 1.1 });
       if (e.type === 'explosion') {
         sf.hitStop(.12); sf.slowMotion(.8, .3); sf.shake(1); sf.flash('#ff8844', .4, .45);
         wf.burst(x, y, { color: '#ff8844', count: 40, speed: 380, life: .9, size: 2.4 });
         wf.burst(x, y, { kind: 'shard', color: '#e5fff7', count: 14, speed: 260, life: 1 });
         wf.burst(x, y, { kind: 'ring', color: '#ffb45e', size: 140, life: .6 });
       }
-      if (e.type === 'finish' && game) sf.banner(game.won ? 'P1 · WINNER' : 'FINISH', 'P' + game.rank, { color: game.won ? '#ffe27a' : accent, duration: 1.6 });
+      if (e.type === 'finish' && game && !this.night) sf.banner(game.won ? 'P1 · WINNER' : 'FINISH', 'P' + game.rank, { color: game.won ? '#ffe27a' : accent, duration: 1.6 });
     }
 
     resize(width, height) {
@@ -141,6 +174,7 @@
       const pw = Math.max(1, Math.round(cssWidth * ratio)), ph = Math.max(1, Math.round(cssHeight * ratio));
       if (this.canvas.width !== pw || this.canvas.height !== ph) { this.canvas.width = pw; this.canvas.height = ph; }
       this.width = pw; this.height = ph;
+      this.cssWidth = cssWidth; this.cssHeight = cssHeight;
       return this;
     }
 
@@ -315,7 +349,7 @@
       options = options || {};
       if (!game || !game.track || !game.track.points || game.track.points.length < 3 || !this.ctx) return;
       const theme = options.theme === 'light' ? 'light' : 'dark';
-      this.resize(); this.prepare(game.track, theme);
+      this.resize();
       const ctx = this.ctx, reduced = !!options.reducedMotion;
       const now = Number(game.time) || 0;
       let dt = clamp(now - this.lastTime, 0, .07);
@@ -326,8 +360,20 @@
       const real = this.realLast ? clamp((wall - this.realLast) / 1000, 0, .1) : 0; this.realLast = wall;
       for (const fx of [this.worldFx, this.screenFx]) if (fx) { fx.setReduced(reduced); fx.update(real); }
       this.kick = Math.max(0, this.kick - real * 2.5);
-      const sx = this.width / W, sy = this.height / H, cam = this.camera(game, reduced, real), zoom = cam.zoom;
+      const sx = this.width / W, sy = this.height / H;
       const shake = this.screenFx ? this.screenFx.offset() : { x: 0, y: 0 };
+      if (this.night && theme === 'dark') {
+        try {
+          this.night.draw(game, { real, low: reduced, overview: options.overview, shake });
+          ctx.setTransform(sx,0,0,sy,0,0);
+          ctx.clearRect(0,0,W,H);
+          if (this.screenFx) this.screenFx.draw(ctx,W,H);
+          if (game.state === 'running') this.navigation(ctx,game,reduced || options.overview);
+          return;
+        } catch (error) { this.fallback(error); }
+      }
+      this.prepare(game.track,theme);
+      const cam = this.camera(game, reduced, real), zoom = cam.zoom;
       ctx.setTransform(sx, 0, 0, sy, 0, 0);
       ctx.fillStyle = this.pal.light ? '#cfe0ea' : '#04070f'; ctx.fillRect(0, 0, W, H);
       ctx.setTransform(sx * zoom, 0, 0, sy * zoom, this.width / 2 - cam.x * zoom * sx + shake.x * sx, this.height / 2 - cam.y * zoom * sy + shake.y * sy);
@@ -386,15 +432,68 @@
       ctx.stroke(); ctx.restore();
     }
 
-    minimap(ctx, game) {
-      const pts = game.track.points, m = 150 / W, ox = W - 170, oy = 16, p = this.pal;
+    navigation(ctx,game,overview) {
+      const w = this.cssWidth, h = this.cssHeight;
       ctx.save();
-      ctx.fillStyle = p.light ? 'rgba(230,241,247,.72)' : 'rgba(3,8,18,.62)'; rounded(ctx, ox - 8, oy - 8, 166, H * m + 16, 8); ctx.fill();
-      ctx.strokeStyle = color(p.accent, .7); ctx.lineWidth = 2.2; ctx.beginPath();
-      pts.forEach((q, i) => i ? ctx.lineTo(ox + q.x * m, oy + q.y * m) : ctx.moveTo(ox + q.x * m, oy + q.y * m)); ctx.closePath(); ctx.stroke();
-      for (const [i, rival] of (game.rivals || []).entries()) if (rival.car) { ctx.fillStyle = i ? '#ffb45e' : '#ba88ff'; ctx.beginPath(); ctx.arc(ox + rival.car.x * m, oy + rival.car.y * m, 3, 0, TAU); ctx.fill(); }
-      if (game.car) { ctx.fillStyle = '#f0ffff'; ctx.beginPath(); ctx.arc(ox + game.car.x * m, oy + game.car.y * m, 3.6, 0, TAU); ctx.fill(); }
+      ctx.setTransform(this.width/w,0,0,this.height/h,0,0);
+      if (overview) {
+        // Retain a readable heading arrow even on portrait phones.
+        const car = game.car, pos = this.night.project(car,4);
+        this.arrow(ctx,pos.x*w,pos.y*h,car.angle,clamp(Math.min(w,h)*.019,7,12));
+      } else {
+        this.minimap(ctx,game,w,h);
+        const api = root.NeonDrift, t = game.track;
+        const current = api.pointAt(game.progress,t);
+        const next = api.pointAt(game.progress + 92/t.length,t);
+        const delta = api.wrapAngle(next.angle-current.angle);
+        const sign = Math.abs(delta) > .68 ? '急彎' : '彎';
+        const hint = Math.abs(delta) < .32 ? '' : delta < 0 ? '‹‹  左' + sign : '右' + sign + '  ››';
+        const text = game.time < this.lapNote?.until ? this.lapNote.text : hint;
+        if (text) {
+          const k = clamp(Math.min(w/700,h/420),.78,1.18);
+          ctx.translate(12,12); ctx.scale(k,k);
+          ctx.font = 'italic 900 16px "Segoe UI",sans-serif';
+          ctx.fillStyle = '#040921d9';
+          rounded(ctx,0,0,ctx.measureText(text).width + 28,34,7); ctx.fill();
+          ctx.fillStyle = '#ffde72'; ctx.textBaseline = 'middle';
+          ctx.fillText(text,14,17);
+        }
+      }
       ctx.restore();
+    }
+
+    arrow(ctx,x,y,heading,r) {
+      ctx.save();
+      ctx.translate(x,y); ctx.rotate(heading);
+      ctx.beginPath(); ctx.moveTo(r*1.34,0); ctx.lineTo(-r,r*.8);
+      ctx.lineTo(-r*.64,0); ctx.lineTo(-r,-r*.8); ctx.closePath();
+      ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = '#070c1d'; ctx.stroke();
+      ctx.lineWidth = 1.4; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = '#3ef8ff'; ctx.fill();
+      ctx.restore();
+    }
+
+    minimap(ctx, game, w = W, h = H) {
+      const t = game.track, width = clamp(Math.min(w*.21,h*.35),78,168);
+      const m = width/W, ox = w-width-12, oy = 12;
+      ctx.save();
+      ctx.fillStyle = '#030920b8';
+      rounded(ctx,ox,oy,width,H*m,11); ctx.fill();
+      ctx.translate(ox,oy); ctx.scale(m,m);
+      stroke(ctx,t.points,54,'#4f679f');
+      stroke(ctx,t.points,18,'#d0def5');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(t.start.x-8,t.start.y-50,16,100);
+      const r = clamp(4/m,27,42);
+      for (const [i,rival] of game.rivals.entries()) {
+        if (rival.health <= 0) continue;
+        ctx.fillStyle = i ? '#ffb451' : '#cf7aff';
+        ctx.beginPath(); ctx.arc(rival.car.x,rival.car.y,r,0,TAU);
+        ctx.lineWidth = 16; ctx.strokeStyle = '#090d25'; ctx.stroke(); ctx.fill();
+      }
+      ctx.restore();
+      const car = game.car;
+      this.arrow(ctx,ox+car.x*m,oy+car.y*m,car.angle,clamp(m*47,5,8));
     }
 
     drawSigns(ctx, t) {
@@ -535,7 +634,7 @@
       ctx.stroke();
     }
 
-    destroy() { this.cache = null; this.trails.length = 0; this.particles.length = 0; }
+    destroy() { this.night?.dispose(); this.cache = null; this.trails.length = 0; this.particles.length = 0; }
   }
 
   root.NeonDriftRenderer = { Renderer };

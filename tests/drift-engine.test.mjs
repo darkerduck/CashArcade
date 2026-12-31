@@ -223,3 +223,59 @@ test('events are bounded and drain consumes each event exactly once', () => {
     assert.equal(game.events.length, 0);
     assert.equal(game.drain().length, 0);
 });
+
+test('a steering tap is progressive, opposite lock catches a drift and coasting unwinds it', () => {
+    const g = new Game().start();
+    advance(g, 1.3);
+    const start = g.car.angle;
+    g.update(STEP, {steer:1,drift:true});
+    assert.ok(g.car.steer > .1 && g.car.steer < .6);
+    assert.ok(Math.abs(g.car.angle - start) < .02);
+    advance(g, .25, {steer:1,drift:true});
+    const slip = g.car.slip;
+    assert.ok(g.car.steer > .97 && slip > .35 && g.car.steerAngle < 0);
+    advance(g, .05, {drift:true});
+    assert.ok(g.drifting && g.car.steer < .2, 'briefly maintains the slide while unwinding');
+    advance(g, .05, {steer:-1,drift:true});
+    assert.ok(g.car.steer < -.7 && g.car.slip < slip);
+    advance(g, .26, {drift:true});
+    assert.equal(g.drifting, false);
+    assert.ok(g.charge > .1);
+    g.cancelInput();
+    advance(g, .05);
+    assert.equal(g.boost, 0);
+    assert.ok(!g.drain().some(e => e.type === 'boost'));
+});
+
+test('the first bend accepts different release timings and exits with a single boost', () => {
+    for (const hold of [.36,.46,.56]) {
+        const g = new Game().start();
+        advance(g, 1.4);
+        advance(g, hold, {steer:1,drift:true});
+        assert.ok(g.charge > .19 && g.car.slip > .3);
+        advance(g, .46);
+        assert.ok(Math.abs(g.car.slip)<.1 && g.car.speed>220);
+        assert.equal(g.health, 100);
+        assert.equal(g.drain().filter(e => e.type === 'boost').length,1);
+    }
+});
+
+test('discrete direction and handbrake inputs can chain slides on every circuit', () => {
+    for (const i of TRACKS.keys()) {
+        const g = new Game(i).start();
+        let input, boosts = 0;
+        for (let frame=0;frame<60*15 && g.laps===0;frame++) {
+            if (frame%6===0) {
+                const c=g.car, t=g.track, p=nearestPoint(c.x,c.y,t);
+                const next=pointAt(p.progress + 75/t.length,t);
+                const delta=wrapAngle(Math.atan2(next.y-c.y,next.x-c.x)-c.angle);
+                input={steer:Math.abs(delta)>.14 ? Math.sign(delta) : 0,
+                    drift:Math.abs(wrapAngle(next.angle-p.angle))>.34};
+            }
+            g.update(STEP,input);
+            boosts += g.drain().filter(e => e.type === 'boost').length;
+        }
+        assert.equal(g.laps,1);
+        assert.ok(boosts >= 2 && g.health >= 70);
+    }
+});

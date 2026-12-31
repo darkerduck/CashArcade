@@ -82,7 +82,7 @@ node --test tests/*.test.mjs
 | 天盾輸入／付款／存檔 | [missile-ui.test.mjs](../tests/missile-ui.test.mjs) | 單次發射、失敗 gate、checkpoint、重載、升級與配樂 |
 | 天盾畫面 | [missile-renderer.test.mjs](../tests/missile-renderer.test.mjs) | 城市損壞、道具、頭目、震動與粒子生命週期 |
 | 強襲規則／付款／畫面 | [assault.test.mjs](../tests/assault.test.mjs)、[assault-ui.test.mjs](../tests/assault-ui.test.mjs)、[assault-renderer.test.mjs](../tests/assault-renderer.test.mjs) | 三關頭目、完整局中快照、死亡後單一付款 gate、取消與重載恢復、畫面特效 |
-| 霓虹甩尾 | [drift-engine.test.mjs](../tests/drift-engine.test.mjs)、[drift-race.test.mjs](../tests/drift-race.test.mjs)、[drift-renderer.test.mjs](../tests/drift-renderer.test.mjs)、[drift-storage.test.mjs](../tests/drift-storage.test.mjs)、[drift-audio.test.mjs](../tests/drift-audio.test.mjs)、[drift-page.test.mjs](../tests/drift-page.test.mjs) | 護欄掃掠碰撞、雙 AI 競速與合法圈數、逐道解鎖、三曲配樂、頁面與雙拇指操作 |
+| 霓虹甩尾 | [drift-engine.test.mjs](../tests/drift-engine.test.mjs)、[drift-race.test.mjs](../tests/drift-race.test.mjs)、[drift-renderer.test.mjs](../tests/drift-renderer.test.mjs)、[drift-storage.test.mjs](../tests/drift-storage.test.mjs)、[drift-audio.test.mjs](../tests/drift-audio.test.mjs)、[drift-page.test.mjs](../tests/drift-page.test.mjs) | 護欄掃掠碰撞、雙 AI 競速與合法圈數、逐道解鎖、甩尾與反打、3D 路面接縫、車輛姿態和雙輪軌跡、配樂與操作 |
 | 電路迷城 | [circuit-engine.test.mjs](../tests/circuit-engine.test.mjs)、[circuit-controller.test.mjs](../tests/circuit-controller.test.mjs)、[circuit-renderer.test.mjs](../tests/circuit-renderer.test.mjs)、[circuit-storage.test.mjs](../tests/circuit-storage.test.mjs)、[circuit-page.test.mjs](../tests/circuit-page.test.mjs) | 10 關三星回放、巡邏與雷射、相位開關、隱形、存檔與滑動／鍵盤控制 |
 | 重力快遞 | [gravity-engine.test.mjs](../tests/gravity-engine.test.mjs)、[gravity-renderer.test.mjs](../tests/gravity-renderer.test.mjs)、[gravity-storage.test.mjs](../tests/gravity-storage.test.mjs)、[gravity-page.test.mjs](../tests/gravity-page.test.mjs) | 10 條路線翻轉座標回放、移動月台、雷射與碎片、存檔解鎖推導與頁面控制 |
 | 反應爐彈珠台 | [reactor-engine.test.mjs](../tests/reactor-engine.test.mjs)、[reactor-lanes.test.mjs](../tests/reactor-lanes.test.mjs)、[reactor-nudge.test.mjs](../tests/reactor-nudge.test.mjs)、[reactor-renderer.test.mjs](../tests/reactor-renderer.test.mjs)、[reactor-table.test.mjs](../tests/reactor-table.test.mjs)、[reactor-ui.test.mjs](../tests/reactor-ui.test.mjs) | 高速子步進碰撞、球道單向保護、搖晃與 TILT、三球過載、雙指觸控、拉桿與立體投影對位 |
@@ -214,7 +214,7 @@ node --test tests/*.test.mjs
 
 ## 霓虹甩尾驗收
 
-執行 `node --test tests/drift-*.test.mjs`，再跑完整 `node --test tests/*.test.mjs`。路徑為 `/CashArcade/drift/`，仍由 main 根目錄發布。桌機測試左右、甩尾／釋放、暫停、失焦、三條賽道及重開；390px 手機檢查雙指同時按住、移出按鈕後放開、pointercancel，以及畫面無溢出。90 秒後顯示名次與勝負；反覆硬撞會爆炸並可免費重試。第一名且未毀車才逐道解鎖；重新整理保留解鎖、紀錄與設定。護欄／AI／競速測試與雲端瀏覽器腳本、完整驗收清單見 `qa/DRIFT_ACCEPTANCE.md`，本輪通過結果須由執行者另行記錄。
+執行 `node --test tests/drift-*.test.mjs`，再跑完整 `node --test tests/*.test.mjs`。路徑為 `/CashArcade/drift/`，仍由 main 根目錄發布。以 HTTP 開啟，支援 WebGL 2 時確認 `#machine[data-render=three]`、雨夜倒影、雙色胎跡、小地圖及 `C` 切換視角。模擬 WebGL 中斷，確認退回 2D 時維持同一場比賽。桌機測試微調、反打、甩尾蓄能、出彎加速、暫停、失焦、三條賽道及重開。390px 手機檢查雙指同時按住、賽道拖曳、橫移換向、pointercancel 無意外加速以及畫面無溢出。90 秒後顯示名次與勝負；反覆硬撞會爆炸並可免費重試。第一名且未毀車才逐道解鎖；重新整理保留解鎖、紀錄與設定。護欄／AI／競速測試與雲端瀏覽器腳本、完整驗收清單見 `qa/DRIFT_ACCEPTANCE.md`，本輪通過結果須由執行者另行記錄。
 
 ## 電路迷城／重力快遞驗收
 

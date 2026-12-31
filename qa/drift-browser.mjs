@@ -1,5 +1,4 @@
-// Run only in the assistant cloud browser environment. Requires its existing
-// Playwright installation; do not install or launch a browser on the user's Mac.
+// Browser acceptance with Playwright. Pass the served /drift/ URL as argv[2].
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -18,9 +17,22 @@ try{
    const original=NeonDriftRenderer.Renderer.prototype.render;
    NeonDriftRenderer.Renderer.prototype.render=function(game,...args){globalThis.__qaGame=game;return original.call(this,game,...args);};
   });
+  const has3D=await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'));
+  if(has3D){
+   await page.waitForSelector('#machine[data-render=three] #world:visible');
+  }
   assert.equal(await page.locator('.track:disabled').count(),2);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.locator('#start').click();await page.waitForFunction(()=>globalThis.__qaGame?.state==='running');
+  if(has3D) {
+   await page.keyboard.press('c');
+   assert.equal(await page.locator('#camera').textContent(),'追車視角');
+   await page.keyboard.press('c');
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.waitForSelector('#camera',{state:'hidden'});
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   await page.waitForSelector('#camera',{state:'visible'});
+  }
   // Actual DOM control events, pause/resume, and input cleanup.
   await page.keyboard.down('ArrowRight');await page.waitForTimeout(180);await page.keyboard.up('ArrowRight');
   await page.keyboard.down('Space');await page.keyboard.down('ArrowLeft');await page.waitForTimeout(180);
@@ -71,8 +83,34 @@ try{
    const touches=[{x:l.x+l.width/2,y:l.y+l.height/2,id:1},{x:d.x+d.width/2,y:d.y+d.height/2,id:2}];
    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:touches});await page.waitForTimeout(200);
    assert.equal(await page.locator('.touch-controls .active').count(),2);
+   const right=await page.locator('#right').boundingBox();
+   touches[0].x=right.x+right.width/2;
+   await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:touches});
+   await page.waitForFunction(()=>__qaGame.car.steer>.3 && __qaGame.charge>.08);
    await session.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
    assert.equal(await page.locator('.touch-controls .active').count(),0);
+   await page.waitForFunction(()=>__qaGame.car.steer===0 && !__qaGame._holdingDrift);
+   assert.equal(await page.evaluate(()=>__qaGame.boost),0);
+   const road=await page.locator('#game-canvas').boundingBox();
+   const pad={x:road.x+road.width/2,y:road.y+road.height/2,id:3};
+   await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pad]});
+   await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...pad,x:pad.x+32}]});
+   await page.waitForFunction(()=>__qaGame.car.steer>.3 && __qaGame.car.steer<.6);
+   await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await session.detach();
+   if(has3D){
+    const lost=await page.evaluate(()=>{
+     const ext=document.querySelector('#world').getContext('webgl2').getExtension('WEBGL_lose_context');
+     if (!ext) return false;
+     window.__beforeLoss=__qaGame;
+     ext.loseContext();
+     return true;
+    });
+    if(lost){
+     await page.waitForSelector('#machine[data-render=canvas]');
+     assert.ok(await page.evaluate(()=>__qaGame===__beforeLoss && __qaGame.state==='running'));
+    }
+   }
   }
   assert.deepEqual(errors,[]);reports.push({mobile,race,crash,errors});await context.close();
  }

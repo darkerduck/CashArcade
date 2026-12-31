@@ -1,6 +1,6 @@
 # CashArcade
 
-一座使用 HTML、CSS、JavaScript、Canvas 與 Web Audio API 製作的純前端瀏覽器街機，目前有二十八款遊戲、原創合成配樂與獨立音效設定。除夜市別翻船保留亮暗主題切換、八秒共犯可切換介面明暗外，首頁與其餘遊戲固定深色。除蒸汽前線外各款遊戲在深色下都有霓虹燈光暈（23 款 2D 遊戲共用 [neon-glow.js](neon-glow.js) 後製，這個數字包含反應爐彈珠台與極光疾馳的 2D 備援模式。這兩款的預設 3D 模式和 3D 貪吃蛇都使用 Three.js 呈現霓虹光暈，八秒共犯用局部光暈標示機關，星火玻璃工坊以著色器呈現熔融玻璃與折射，午夜物證社用光點標記能喚醒的物品）。碎星獵手、霓虹突圍、重力快遞、光路拼接與電路迷城另有共用的街機手感特效（命中停頓、震動、粒子、得分飄字、關卡字卡），並支援高解析度螢幕。配樂與音效共用合成器，具有疊層音色、立體聲聲像、房間殘響與回音、衍生 pad 與樂句過門鼓。
+一座使用 HTML、CSS、JavaScript、Canvas 與 Web Audio API 製作的純前端瀏覽器街機，目前有二十八款遊戲、原創合成配樂與獨立音效設定。除夜市別翻船保留亮暗主題切換、八秒共犯可切換介面明暗外，首頁與其餘遊戲固定深色。除蒸汽前線外各款遊戲在深色下都有霓虹燈光暈（23 款 2D 遊戲共用 [neon-glow.js](neon-glow.js) 後製，這個數字包含霓虹甩尾、反應爐彈珠台與極光疾馳的 2D 備援模式。這三款的預設 3D 模式和 3D 貪吃蛇都使用 Three.js 呈現霓虹光暈，八秒共犯用局部光暈標示機關，星火玻璃工坊以著色器呈現熔融玻璃與折射，午夜物證社用光點標記能喚醒的物品）。碎星獵手、霓虹突圍、重力快遞、光路拼接與電路迷城另有共用的街機手感特效（命中停頓、震動、粒子、得分飄字、關卡字卡），並支援高解析度螢幕。配樂與音效共用合成器，具有疊層音色、立體聲聲像、房間殘響與回音、衍生 pad 與樂句過門鼓。
 
 🎮 **[進入 CashArcade](https://darkerduck.github.io/CashArcade/)** · [GitHub 原始碼](https://github.com/darkerduck/CashArcade)
 
@@ -67,7 +67,7 @@ Logo以內建image_gen（imagegen技能）生成，採青藍／薄荷綠CA字母
 
 - [夜市別翻船](ferry/)　在夜市船上左右跑攤，掌握烤物翻面時機，送餐賺錢，再把快淹水的船救回來。六區 30 關與無盡模式，重試免費。
 
-- [霓虹甩尾](https://darkerduck.github.io/CashArcade/drift/)：三條俯視霓虹賽道，每場 90 秒。自動油門，左右轉向，按住 Space／Shift 甩尾蓄能，放開衝刺；手機雙拇指操控。實體護欄、車輛耐久與兩台電腦對手；第一名且未毀車才逐道解鎖。解鎖、最快單圈、分數與連段紀錄保存在目前瀏覽器，全程免費。
+- [霓虹甩尾](https://darkerduck.github.io/CashArcade/drift/)：三條 3D 霓虹賽道，每場 90 秒。自動油門，輕點微調、長按過彎。按住 Space／Shift 甩尾蓄能，放開衝刺。可用 `C` 切換追車與全景視角，手機支援雙拇指或滑動轉向。實體護欄、車輛耐久與兩台電腦對手；第一名且未毀車才逐道解鎖。解鎖、最快單圈、分數與連段紀錄保存在目前瀏覽器，全程免費。
 
 - [霓虹貪吃蛇 3D](https://darkerduck.github.io/CashArcade/snake/)：Three.js 立體十二關戰役，六方向移動、封閉光域、跨高度傳送門、雷射與五種自動生效道具。收集能量後進入出口，挑戰下一關。
 - [霓虹打磚塊](https://darkerduck.github.io/CashArcade/breakout/)：30 個固定設計關卡、16 種道具、重力彈道與蓄力回彈。最多 24 顆球，挑戰開關城門、斥力磁盾、折躍傳送與第 10／20／30 關首領。
@@ -349,13 +349,15 @@ SDK 管理訂單秘密與冪等鍵；遊戲保留本局的本機 checkpoint 與�
 
 ## 技術
 
-CashArcade 使用 HTML、CSS、JavaScript、Canvas 與 WebGL 製作，不包含前端框架或追蹤程式。貪吃蛇、八秒共犯、星火玻璃工坊、反應爐彈珠台與極光疾馳共用固定版 [Three.js r186](https://github.com/mrdoob/three.js/releases/tag/r186)。必要模組與 MIT 授權放在 `vendor/three-r186/`，不依賴執行期 CDN。打磚塊、貪吃蛇、霓虹天盾及霓虹強襲載入 CashLink Arcade SDK；霓虹飛行不使用付款服務。SDK 與 API 文件：<https://linkincash.cc/docs/arcade-api>。
+CashArcade 使用 HTML、CSS、JavaScript、Canvas 與 WebGL 製作，不包含前端框架或追蹤程式。貪吃蛇、八秒共犯、星火玻璃工坊、霓虹甩尾、反應爐彈珠台與極光疾馳共用固定版 [Three.js r186](https://github.com/mrdoob/three.js/releases/tag/r186)。必要模組與 MIT 授權放在 `vendor/three-r186/`，不依賴執行期 CDN。打磚塊、貪吃蛇、霓虹天盾及霓虹強襲載入 CashLink Arcade SDK；霓虹飛行不使用付款服務。SDK 與 API 文件：<https://linkincash.cc/docs/arcade-api>。
 
 打磚塊分為 `levels.js` 固定關卡資料、`engine.js` 純物理／規則、`renderer.js` Canvas 視覺、`storage.js` 驗證與遷移、`game.js` 輸入／頁面控制，付款 gate 獨立不變。執行 `node --test tests/*.test.mjs` 驗證遊戲與假 SDK；`tests/breakout-gallery.html` 提供 30 關初始／啟動後共 60 畫面、亮暗檢查、PNG 對照圖與實際 OfflineAudioContext 音訊量測，不載入付款服務。幾何通路測試逐層清除可抵達的碰撞面，另測移動門完整周期、三幕與三場首領；不是宣稱以任意自動操作即可通關。自動測試不進行真實付款。
 
 ## 霓虹甩尾 · Neon Drift
 
-第六台機器使用獨立 `drift/engine.js`、`renderer.js`、`game.js`、`storage.js` 與 `audio.js`。三條賽道有獨立分數、最快單圈與最高連段。護欄碰撞會損壞車輛，耐久歸零爆炸；兩台 AI 依相同道路物理競速。排名依有效圈數與進度，90 秒後僅完整有效奪冠且未毀車才能解鎖下一道，已解鎖賽道可自由重玩。90 秒只計實際遊玩時間，失焦或隱藏分頁自動暫停；重載不恢復未完成的場次。封面 [drift.jpg](assets/covers/drift.jpg) 由內建 imagegen 生成，無文字，提示保存在 [drift-prompt.txt](assets/covers/drift-prompt.txt)。
+透過 HTTP 開啟第六台機器時，`drift/night.js` 以 Three.js 繪製立體街景、濕路倒影與雙色胎跡。右上角小地圖標示車位，左上角預告彎道。按住甩尾，等儀表亮起「放開加速」再鬆手。直接開啟檔案或 WebGL 2 無法使用時自動切到 2D。
+
+三條賽道有獨立分數、最快單圈與最高連段。護欄碰撞會損壞車輛，耐久歸零爆炸；兩台 AI 依相同道路物理競速。排名依有效圈數與進度，90 秒後僅完整有效奪冠且未毀車才能解鎖下一道，已解鎖賽道可自由重玩。90 秒只計實際遊玩時間，失焦或隱藏分頁自動暫停；重載不恢復未完成的場次。封面 [drift.jpg](assets/covers/drift.jpg) 由內建 imagegen 生成，無文字，提示保存在 [drift-prompt.txt](assets/covers/drift-prompt.txt)。
 
 
 ## 電路迷城 / Circuit Escape

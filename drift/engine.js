@@ -92,14 +92,17 @@
 
         _reset() {
             const start = this.track.start;
-            this.car = { x: start.x, y: start.y, angle: start.angle, vx: 0, vy: 0, speed: 0 };
+            this.car = { x: start.x, y: start.y, angle: start.angle, vx: 0, vy: 0, speed: 0,
+                steer: 0, steerAngle: 0, slip: 0, yaw: 0 };
             this.health = 100; this.collisions = 0; this.hitCooldown = 0; this.impactFlash = 0;
             this.rank = 1; this.won = false; this.result = null;
             this.rivals = this.isRival ? [] : [new Game(this.trackIndex, true), new Game(this.trackIndex, true)];
             this.rivals.forEach((r, i) => {
                 const p = pointAt(-(i + 1) * 40 / this.track.length, this.track);
-                Object.assign(r.car, { x: p.x, y: p.y, angle: p.angle });
-                r.progress = p.progress; r._lastX = p.x; r._lastY = p.y;
+                // Give the two non-blocking opponents distinct racing lines.
+                r.lane = i === 0 ? 12 : -12;
+                Object.assign(r.car, { x: p.x+p.nx*r.lane, y: p.y+p.ny*r.lane, angle: p.angle });
+                r.progress = p.progress; r._lastX = r.car.x; r._lastY = r.car.y;
                 r._invalidLap = true; r.pace = 190 + i * 8; r.name = ['VIOLET', 'AMBER'][i];
                 r.state = 'running';
             });
@@ -109,6 +112,7 @@
             this.drifting = false; this.offroad = false; this.events = [];
             this.progress = 0; this.checkpoint = 0;
             this._score = 0; this._holdingDrift = false; this._driftTime = 0; this._comboHold = 0;
+            this._slideHold = 0; this._release = 0; this._steeringTime = 0;
             this._lapStarted = 0; this._nextCheckpoint = 1; this._legalDistance = 0;
             this._lastX = start.x; this._lastY = start.y; this._invalidLap = false; this._gateBlocked = false;
             return this;
@@ -151,6 +155,13 @@
             return this;
         }
 
+        // Pointer cancellation and focus loss are not intentional boost releases.
+        cancelInput() {
+            this._holdingDrift = this.drifting = false;
+            this._slideHold = this._steeringTime = 0;
+            this.car.steer = this.car.steerAngle = this.car.yaw = 0;
+        }
+
         _step(dt, steer, handbrake) {
             const car = this.car, track = this.track;
             this.hitCooldown = Math.max(0, this.hitCooldown - dt);
@@ -165,6 +176,7 @@
 
             if (!handbrake && this._holdingDrift) {
                 if (this.charge >= .08 && !this.offroad) {
+                    this._release = .46;
                     const amount = this.charge;
                     this.boost = Math.max(this.boost, amount);
                     this._addScore(Math.round(amount * 240));
@@ -173,15 +185,22 @@
                 this.charge = 0;
             }
             this._holdingDrift = handbrake;
-            this.drifting = handbrake && Math.abs(steer) > .12 && car.speed > 75 && !this.offroad;
+            const intent = Math.abs(steer) > .12;
+            const canSlide = handbrake && car.speed > 75 && !this.offroad;
+            this._slideHold = !canSlide ? 0 : intent ? .24 : Math.max(0, this._slideHold - dt);
+            this.drifting = canSlide && (intent || (this._slideHold > 0 && Math.abs(car.slip) > .085));
             if (this.drifting) {
                 if (this._comboHold <= 0) this.emit('drift');
+                const angle = clamp(Math.abs(car.slip) / .44, 0, 1);
                 this._driftTime += dt;
                 this.combo = Math.min(8, 1 + Math.floor(this._driftTime / .9));
                 this.maxCombo = Math.max(this.maxCombo, this.combo);
-                this._comboHold = .65;
-                this.charge = Math.min(1, this.charge + dt * (.25 + Math.abs(steer) * .17));
-                this._addScore(dt * (45 + Math.abs(steer) * 35) * this.combo);
+                this._comboHold = .85;
+                // A steering tap alone is not a power slide. Reward sustained slip,
+                // including the part of a flick when the driver unwinds the wheel.
+                const load = clamp(Math.abs(car.slip) / .095, 0, 1);
+                this.charge = Math.min(1, this.charge + dt * load * (.46 + angle * .56));
+                this._addScore(dt * load * (46 + angle * 86) * this.combo);
             } else {
                 this._comboHold = Math.max(0, this._comboHold - dt);
                 if (!this._comboHold) { this.combo = 0; this._driftTime = 0; }
@@ -193,15 +212,56 @@
             }
 
             const boosted = this.boost > 0 && !handbrake && !this.offroad;
-            const targetSpeed = this.offroad ? 82 : boosted ? 345 : handbrake ? 168 : (this.pace || 215);
-            const acceleration = targetSpeed > car.speed ? (boosted ? 4.4 : 2.8) : 5;
+            this._release = Math.max(0, this._release - dt);
+            const speedLimit = this.pace || 215;
+            const targetSpeed = this.offroad ? 82 : boosted ? 265 + 80 * Math.min(1, this.boost * 1.7) : handbrake ? 178 : speedLimit;
+            const acceleration = targetSpeed > car.speed ? (boosted ? 5.8 : 2.8) : 5;
             car.speed += (targetSpeed - car.speed) * (1 - Math.exp(-acceleration * dt));
-            const turnRate = handbrake ? 3.4 : 3.1;
-            car.angle = wrapAngle(car.angle + steer * turnRate * (.35 + .65 * Math.min(car.speed / 210, 1.25)) * dt);
-            const grip = this.offroad ? 5.5 : handbrake ? 4.5 : 10;
-            const alignment = 1 - Math.exp(-grip * dt);
-            car.vx += (Math.cos(car.angle) * car.speed - car.vx) * alignment;
-            car.vy += (Math.sin(car.angle) * car.speed - car.vy) * alignment;
+
+            // Steering rack: a short tap makes a small correction, holding gives
+            // full lock. Reverse inputs and re-centering outrun the turn-in ramp.
+            const counter = steer * car.slip < -.018;
+            const reverse = steer * car.steer < 0;
+            this._steeringTime = !intent || reverse ? 0 : Math.min(.23, this._steeringTime + dt);
+            const rackRate = reverse || counter ? 43 : intent ? 27 : 44;
+            car.steer += (steer - car.steer) * (1 - Math.exp(-rackRate * dt));
+            const lock = .85 + .15 * (this._steeringTime / .23);
+            const motion = Math.hypot(car.vx, car.vy);
+            const heading = motion > 8 ? Math.atan2(car.vy, car.vx) : car.angle;
+            const slip = wrapAngle(car.angle - heading);
+            const pace = .35 + .65 * Math.min(car.speed / 210, 1.13);
+            const turn = this.drifting ? 3.83 : boosted ? 3.04 : 3.2;
+            let yaw = turn * pace * lock * car.steer;
+            if (counter) yaw *= 1.10;
+            // On release the rear tyres hook up progressively. Split the
+            // correction between the nose and momentum to avoid a snap inward.
+            if (this.drifting && !counter) {
+                // Ease the steering lock as the chassis swings across the road.
+                // A held direction still permits a U-turn; reversing stays immediate.
+                const swing = wrapAngle(car.angle - before.angle) * Math.sign(steer);
+                yaw *= 1 - .53 * clamp((swing - .45) / .45, 0, 1);
+            }
+            // Brief exit assist only after a charged drift, with the wheel
+            // released and the car pointing down the course. Turning overrides it.
+            if (!handbrake && this._release > 0) {
+                yaw -= slip * (intent ? 1.2 : 8);
+                if (!intent) {
+                    const exit = pointAt(before.progress + 64 / track.length, track);
+                    const offset = wrapAngle(Math.atan2(exit.y-car.y,exit.x-car.x)-car.angle);
+                    if (Math.abs(offset) < 1.35) yaw += clamp(offset * 4.5, -1.8, 1.8) * Math.min(1, this._release * 6);
+                }
+            }
+            car.yaw = yaw;
+            car.angle = wrapAngle(car.angle + yaw * dt);
+            const grip = this.offroad ? 5.5 : !handbrake ? 12.6 :
+                this.drifting ? 3.32 + 14 * Math.max(0, Math.abs(slip) - .38) : 7.6;
+            const response = 1 - Math.exp(-grip * dt);
+            const bearing = heading + wrapAngle(car.angle - heading) * response;
+            const velocity = motion + (car.speed * (1 - .45 * Math.sin(slip) ** 2) - motion) * (1 - Math.exp(-14 * dt));
+            car.vx = Math.cos(bearing) * velocity;
+            car.vy = Math.sin(bearing) * velocity;
+            car.slip = wrapAngle(car.angle - bearing);
+            car.steerAngle = clamp(car.steer * .49 - (handbrake ? car.slip * 1.45 : 0), -.61, .61);
             const oldX = car.x, oldY = car.y;
             this._move(dt);
             if (boosted) this.boost = Math.max(0, this.boost - dt / 1.65);
@@ -258,7 +318,7 @@
                 if (impact > 0) { c.vx -= nx * impact * 1.12; c.vy -= ny * impact * 1.12; }
                 c.speed = Math.min(c.speed, Math.max(55, Math.hypot(c.vx, c.vy)));
                 this.charge = 0; this.boost = 0; this.combo = 0; this._driftTime = 0;
-                this._comboHold = 0; this.drifting = false;
+                this._comboHold = this._slideHold = this._release = 0; this.drifting = false;
                 if (impact >= 35 && this.hitCooldown <= 0) {
                     const damage = clamp(impact * .09, 5, 24);
                     this.health = Math.max(0, this.health - damage);
@@ -342,7 +402,10 @@
     function rivalInput(game) {
         const p = nearestPoint(game.car.x, game.car.y, game.track);
         const target = pointAt(p.progress + 65 / game.track.length, game.track);
-        return { steer: clamp(wrapAngle(Math.atan2(target.y - game.car.y, target.x - game.car.x) - game.car.angle) * 2.7, -1, 1) };
+        const offset = game.lane || 0;
+        const dx = target.x + target.nx*offset - game.car.x;
+        const dy = target.y + target.ny*offset - game.car.y;
+        return { steer: clamp(wrapAngle(Math.atan2(dy,dx) - game.car.angle) * 2.7, -1, 1) };
     }
 
     globalThis.NeonDrift = Object.freeze({ Game, TRACKS, W, H, SESSION_SECONDS, CAR_RADIUS, rivalInput, nearestPoint, pointAt, wrapAngle, clamp });

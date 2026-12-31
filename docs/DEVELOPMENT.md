@@ -4,7 +4,7 @@
 
 ## 執行環境
 
-這是獨立的靜態網站，遊玩使用現代瀏覽器的 Canvas 2D、WebGL2、Pointer Events、Web Audio、Web Storage 與 `requestAnimationFrame`。貪吃蛇、八秒共犯、星火玻璃工坊、反應爐彈珠台與極光疾馳共用專案內的 Three.js r186，午夜物證社使用插畫與原生 DOM，其餘使用原生 Canvas；沒有前端框架、套件安裝、編譯、後端或環境變數。CashLink 只透過外部 SDK 接入部分重開流程，不需要把 CashLink 原始碼複製進來。
+這是獨立的靜態網站，遊玩使用現代瀏覽器的 Canvas 2D、WebGL2、Pointer Events、Web Audio、Web Storage 與 `requestAnimationFrame`。貪吃蛇、八秒共犯、星火玻璃工坊、霓虹甩尾、反應爐彈珠台與極光疾馳共用專案內的 Three.js r186，午夜物證社使用插畫與原生 DOM，其餘使用原生 Canvas；沒有前端框架、套件安裝、編譯、後端或環境變數。CashLink 只透過外部 SDK 接入部分重開流程，不需要把 CashLink 原始碼複製進來。
 
 本機預覽方法見 [README](../README.md)。伺服器的網站根目錄必須是 CashArcade repository 根目錄，才能解析 `../audio.js`、封面與共用素材。遊玩不需 Node.js；開發測試請準備 Node.js 22 或更新版本，使用內建 `node:test`，不用 `npm install`。Python 3 只是 README 範例使用的靜態伺服器，也可替換為既有 HTTP 預覽工具。
 
@@ -58,7 +58,7 @@
 | 霓虹飛行 | 720 × 540 | 畫格 delta 更新重力／閘門；renderer 與碰撞圈分離 |
 | 霓虹天盾 | 960 × 720 | 引擎按 delta 更新戰役；控制器處理畫格與單次按壓 |
 | 霓虹強襲 | 540 × 780 | 120 Hz 固定物理步進、掃掠碰撞 |
-| 霓虹甩尾 | 1000 × 760 | 120 Hz 基準搭配護欄子步進（<= 2 px） |
+| 霓虹甩尾 | 1000 × 760 物理座標，3D 視窗自適應 | 120 Hz 基準搭配護欄子步進（<= 2 px） |
 | 電路迷城 | 850 × 700 | 150 ms 固定格步進，渲染器插值 |
 | 重力快遞 | 1000 × 600（窄螢幕視野 720 × 600） | 120 Hz 固定物理步進 |
 | 反應爐彈珠台 | 600 × 920 | 120 Hz 固定物理步進與高速自適應子步進 |
@@ -149,7 +149,7 @@ CSS 顯示尺寸不等於遊戲座標。修改拖曳／瞄準時，先用 Canvas
 
 ## 霓虹光暈
 
-除 3D 貪吃蛇（Three.js `UnrealBloomPass`）與蒸汽前線（不套霓虹光暈）外，八秒共犯在 3D 場景以局部光暈標示機關，星火玻璃工坊以 Three.js 著色器模擬玻璃反光與熔融光，午夜物證社以 CSS 標記可操作物品。其餘 23 款 2D Canvas 遊戲都在 renderer 畫完一幀後呼叫共用的 `neon-glow.js`。
+除 3D 貪吃蛇（Three.js `UnrealBloomPass`）與蒸汽前線（不套霓虹光暈）外，八秒共犯在 3D 場景以局部光暈標示機關，星火玻璃工坊以 Three.js 著色器模擬玻璃反光與熔融光，午夜物證社以 CSS 標記可操作物品。23 款遊戲的 2D Canvas 畫面在 renderer 畫完一幀後呼叫共用的 `neon-glow.js`，其中霓虹甩尾、極光疾馳與反應爐彈珠台只在 2D 備援時呼叫。
 
 ```js
 renderer.draw(game, theme);
@@ -178,7 +178,7 @@ globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1 });
 - 沒有 DOM 或 Canvas 時，以上全部安全退化，renderer 的 Node 測試不需載入此檔。
 - 呼叫順序：renderer 先用 FX 畫完，`neon-glow.js` 再對整個畫面做光暈。
 - 雙軌節奏只用粒子、閃光與飄字，不呼叫 `hitStop`／`slowMotion`：譜面跟著音訊時鐘走，凍結模擬會讓判定與音樂脫節。
-- 霓虹甩尾用兩個實例：`worldFx` 跟著追車鏡頭畫火花與飄字，`screenFx` 在螢幕座標畫震動、閃光與圈數字卡；減少動態效果時鏡頭改回整條賽道。
+- 霓虹甩尾的 `screenFx` 根據 3D 車位投影產生撞擊火花、震動與閃光。2D 備援另用 `worldFx` 畫世界座標的火花與飄字。減少動態效果時改用固定全景。
 - 會在遊戲結束後繼續播放特效的頁面，以 renderer 的 `busy` 決定是否還要重畫。
 
 節奏調整（第一批）：
@@ -346,7 +346,11 @@ globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1 });
 
 ## 霓虹甩尾
 
-`drift/engine.js` 是可在 Node 執行的純遊戲規則與三條平滑閉合賽道，護欄以半徑 18.5px 包圍圓、<=2px 掃掠子步進與出口二分求接觸點，保留切向速度；法線撞擊至少 35px/s 才扣 5–24 耐久，0.9秒傷害冷卻。兩台 AI 使用相同 Game 物理與合法圈數，以 190/198px/s 固定目標速度追蹤道路，無追趕傳送。玩家正常速度 215px/s、衝刺345px/s。圈數以實際車輛軌跡依序正向穿越道路範圍內的8個checkpoint閘門與起點驗證，不以急彎最近點投影速度推斷作弊。排名依有效圈數／合法進度，完整有效第一名且未毀車才解鎖下一道；`renderer.js` 使用 Canvas 2D，`game.js` 管理 DOM、鍵盤、多指 Pointer Events 與暫停，`audio.js` 使用延遲初始化 Web Audio 與 25 ms 音訊時鐘排程，透過共用 `music.js` 合成方波主旋律／三角波低音；`expansion-scores.js` 保存三條賽道的原創 8-bit 編曲，音樂音量與音效開關互相獨立。暫停／離頁會取消排程並停止聲音，後續玩家操作可喚醒被瀏覽器暫停的 context。`storage.js` 驗證版本化紀錄並容忍儲存失敗。無外部套件、付款服務或追蹤。封面 `assets/covers/drift.jpg` 採內建 imagegen，提示位於 `assets/covers/drift-prompt.txt`。
+`drift/engine.js` 是可在 Node 執行的純遊戲規則與三條平滑閉合賽道，護欄以半徑 18.5px 包圍圓、<=2px 掃掠子步進與出口二分求接觸點，保留切向速度；法線撞擊至少 35px/s 才扣 5–24 耐久，0.9秒傷害冷卻。兩台 AI 使用相同 Game 物理與合法圈數，以 190/198px/s 固定目標速度追蹤中心線兩側各偏移 12px 的路線，無追趕傳送。玩家正常速度 215px/s，衝刺上限 345px/s。方向鍵在 0.23 秒內逐漸增加轉向，反打時加快回應。車身方向和移動方向的夾角影響蓄能與得分。帶著至少 8% 能量放開甩尾鍵後，鬆開方向時最多有 0.46 秒出彎修正。圈數以實際車輛軌跡依序正向穿越道路範圍內的8個checkpoint閘門與起點驗證，不以急彎最近點投影速度推斷作弊。排名依有效圈數／合法進度，完整有效第一名且未毀車才解鎖下一道。
+
+`renderer.js` 透過相對路徑載入 `night.js`，由 `circuit.js` 根據賽道樣條線產生路網和實例化景物，`coupe.js` 繪製車體與前輪轉向，`surface.js` 產生濕路反射與有限長的雙輪光帶。天空、環境貼圖和光暈後製共用 `aurora/optics.js`。3D 視角跟隨實際行進方向，方向提示、小地圖、碰撞回饋及輸入留在上層 Canvas。若 WebGL 2 不可用、繪圖中斷或以 `file:` 開啟，上層畫布接手 2D 顯示，比賽沿用同一份 `Game`。
+
+`game.js` 管理 DOM、鍵盤、多指 Pointer Events、滑動類比轉向與暫停。`audio.js` 使用延遲初始化 Web Audio 與 25 ms 音訊時鐘排程，透過共用 `music.js` 合成方波主旋律／三角波低音；`expansion-scores.js` 保存三條賽道的原創 8-bit 編曲，音樂音量與音效開關互相獨立。暫停／離頁會取消排程並停止聲音，後續玩家操作可喚醒被瀏覽器暫停的 context。`storage.js` 驗證版本化紀錄並容忍儲存失敗。Three.js 使用站內模組，無外部 CDN、付款服務或追蹤。封面 `assets/covers/drift.jpg` 採內建 imagegen，提示位於 `assets/covers/drift-prompt.txt`。
 
 
 ## 電路迷城與重力快遞

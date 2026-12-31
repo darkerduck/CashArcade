@@ -1,13 +1,20 @@
-# Drift 升級雲端驗收
+# 霓虹甩尾驗收
 
-此交付尚未 commit/push/發布。基準 main：fa0e9fe（包含 Reactor 修復）。Mac 未啟動瀏覽器、未跑遊戲／物理回放；以下全部交給 assistant 雲端執行。
+## 3D 版本
 
-## 執行
+1. 在專案根目錄執行 `node --test tests/drift-*.test.mjs`，再執行 `node --test tests/*.test.mjs`。
+2. 用 `node tests/serve.mjs` 啟動靜態伺服器，開啟 [本機賽道](http://127.0.0.1:4173/CashArcade/drift/)。
+3. 在有 Playwright 與 Chromium 的環境執行下列兩個腳本。完整比賽使用引擎輸入回放。鍵盤、多點觸控和全螢幕另經瀏覽器操作，行動版採模擬裝置。
 
-1. 解壓完整 checkout（不含 .git）至私有測試目錄。先跑 `sh qa/run-drift-node.sh`。Node 22+，無 npm 安裝。
-2. `python3 -m http.server 4173 --bind 127.0.0.1`，由 assistant 雲端 Chromium 開 `/drift/`。
-3. 若雲端已有 Playwright，可跑 `node qa/drift-browser.mjs http://127.0.0.1:4173/drift/`。此腳本採公開引擎正常輸入回放驗證結果 UI，也包含真實 DOM 鍵盤與 CDP 多指取消；不等同 90 秒人類鍵盤駕駛驗收。預設截圖存 /tmp/drift-qa，仅供內部 QA，不需上傳 Library。
-4. Node/浏览器失敗需回傳完整測試名稱、錯誤與重現操作。若有修正，將修正檔或 patch 回傳此 Mac 執行緒，重新匯出交付後再驗。不得以預期通過代替實測。
+```sh
+node qa/drift-browser.mjs http://127.0.0.1:4173/CashArcade/drift/
+node qa/drift-fullscreen.mjs http://127.0.0.1:4173/CashArcade/drift/
+```
+
+- 檢查三站的追車視野、霓虹倒影、雙色胎跡、對手配色和小地圖。按 C 切換全景，開啟系統減少動態效果後確認固定全景。畫面切換時沿用當局，玩家的車速和位置不重設。
+- 輕點方向鍵微調，長按過彎，反打確認滑角縮小。轉向配合空白鍵蓄能，等「放開加速」亮起再放開。確認出彎衝刺僅觸發一次，暫停或觸控中斷不觸發。
+- 模擬手機在兩個轉向鈕間滑動換向，也在賽道上短距離拖曳確認能輸入部分轉向。全螢幕時檢查兩層畫布對齊、觸控列完整。2D 備援畫布維持 1000 × 760 比例，3D 相機適應實際長寬比。
+- 在比賽中模擬 WebGL 2 繪圖中斷，確認自動切換 2D，場次、存檔和控制仍可使用。直接開啟檔案時預期以 2D 啟動。
 
 ## 驗收規則
 
@@ -23,7 +30,11 @@
 - 音效／音樂獨立靜音及音量，原生 AudioContext/AnalyserNode 實際非零音訊、暫停靜音；人工確認撞擊和爆炸音效及清楚對手可見性。Node 假音訊測試不能替代此項。
 - 完整 `tests/*.test.mjs` 檢查其他遊戲及 Reactor 回歸；diff 僅 drift、其測試、相關文件與 qa。
 
-## 風險與待確認
+## 舊版驗收歷史
+
+以下為原 2D 版本的測試紀錄與當時的交付狀態。
+
+### 風險與待確認
 
 1. AI 的三道完整回放、普通玩家可贏性、第三道最急彎與貼牆轉向手感待雲端實測；對手速度選擇尚未調校。
 2. 新進度合法性門檻與更小可用路寬可能讓旧 driver 測試需要調整；若失败，先確認物理／圈数正确，不降低防作弊門檻來掩飾。

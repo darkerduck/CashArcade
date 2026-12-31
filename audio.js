@@ -11,6 +11,21 @@
     const PANS = [0, -.22, .22, -.12, .12];
     const ROOM_SEND = .2;
     const EFFECTS = Object.freeze({
+        // Tidekeeper. Short bubble pairs for hand controls, longer glissandi for automatic changes.
+        tideGate: { tones: [[306, 605, .073, 0, .073, 'sine'], [508, 831, .108, .041, .057, 'sine']], noise: [.068, .021, 1630], minGap: 60 },
+        tidePair: { tones: [[351, 537, .104, 0, .069, 'triangle'], [580, 804, .112, .067, .054, 'sine'], [884, 1075, .108, .142, .045, 'sine']], minGap: 96 },
+        tideFlow: { tones: [[196, 392, .24, 0, .059, 'sine'], [338, 691, .21, .072, .047, 'sine'], [629, 987, .17, .14, .035, 'sine']], noise: [.35, .031, 1350], minGap: 230 },
+        tideSurge: { tones: [[123, 329, .21, 0, .076, 'triangle'], [267, 552, .19, .045, .046, 'sine']], noise: [.24, .035, 1840], minGap: 100 },
+        tideEase: { tones: [[526, 292, .18, 0, .065, 'sine'], [324, 192, .2, .066, .044, 'sine']], noise: [.21, .019, 920], minGap: 100 },
+        tideReverse: { tones: [[691, 335, .24, 0, .057, 'sine'], [335, 691, .3, .166, .058, 'sine']], noise: [.38, .024, 980], minGap: 390 },
+        tideSpring: { tones: [[762, 344, .093, 0, .063, 'triangle'], [417, 641, .16, .081, .055, 'sine']], minGap: 130 },
+        tideLeader: { tones: [[798, 896, .102, 0, .05, 'sine'], [1077, 1196, .147, .071, .043, 'sine']], minGap: 138 },
+        tideShell: { tones: [[784, 784, .21, 0, .055, 'triangle'], [1175, 1175, .25, .092, .045, 'sine'], [1568, 1568, .33, .19, .039, 'sine']], minGap: 350 },
+        tideHome: { tones: [[412, 658, .1, 0, .052, 'sine'], [986, 988, .198, .05, .047, 'sine']], minGap: 90 },
+        tideUndo: { tones: [[852, 525, .09, 0, .061, 'sine'], [478, 292, .11, .051, .052, 'sine']], minGap: 80 },
+        tideClock: { tones: [[812, 772, .092, 0, .048, 'triangle'], [812, 772, .092, .167, .041, 'sine']], minGap: 600 },
+        tideSafe: { tones: [[494, 494, .218, 0, .061, 'triangle'], [740, 740, .222, .105, .063, 'sine'], [880, 880, .237, .181, .046, 'sine'], [1175, 1175, .405, .313, .054, 'sine']], minGap: 350 },
+        tideLost: { tones: [[415, 280, .218, 0, .065, 'triangle'], [330, 154, .43, .132, .054, 'sine']], noise: [.27, .021, 900], minGap: 300 },
         // Midnight Express: the departure horn and coupler sit below the platform bells.
         expressHorn: { tones: [[275, 292, .34, 0, .077, 'triangle'], [412, 437, .34, .01, .049, 'sine'], [544, 580, .25, .02, .019, 'sine']], noise: [.19, .015, 1240], minGap: 150 },
         expressUncouple: { tones: [[975, 420, .039, 0, .062, 'triangle'], [308, 106, .123, .035, .10, 'triangle'], [750, 392, .051, .097, .042, 'sine']], noise: [.19, .049, 2250], minGap: 120 },

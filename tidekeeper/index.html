@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#041733">
+  <meta name="description" content="轉動水閘，帶領水母、幼龜、海馬和光魚回家。挑戰五座海域的三十道謎題，或在無盡潮汐裡創下救援紀錄。">
+  <title>潮汐牧場 ｜ CashArcade</title>
+  <link rel="icon" href="../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
+  <link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16">
+  <link rel="icon" href="../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
+  <link rel="manifest" href="../site.webmanifest?v=1">
+  <link rel="stylesheet" href="../brand.css?v=1">
+  <link rel="stylesheet" href="./style.css?v=4">
+  <link rel="stylesheet" href="./endless.css?v=1">
+  <link rel="stylesheet" href="./title.css?v=1">
+  <script defer src="../audio.js?v=tide1"></script>
+  <script defer src="../music.js?v=tide1"></script>
+  <script defer src="../neon-glow.js?v=1"></script>
+  <script type="module" src="./game.js?v=5"></script>
+</head>
+<body class="at-title">
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="mixer" viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></symbol>
+    <symbol id="map-icon" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="infinity" viewBox="0 0 24 24"><path d="M12 12C9 7.6 8 6.8 6 6.8a5.2 5.2 0 1 0 0 10.4c4.2 0 7.9-10.4 12-10.4a5.2 5.2 0 1 1 0 10.4c-2.1 0-3.7-1.8-6-5.2Z"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 3 12C-3 5 6-1 12 6c6-7 15-1 9 6Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="return" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6M12 7v5l4 2"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M9 14a5 5 0 0 1 0-7l4-4a5 5 0 0 1 7 7l-2 2m-3-2a5 5 0 0 1 0 7l-4 4a5 5 0 0 1-7-7l2-2m3 5 6-10"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v3"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+    <symbol id="sound-on" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="sound-off" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m-6 0 6-6"/></symbol>
+    <symbol id="help-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9q.2-2.8 3-2.8c3.5 0 4 3.8 1.5 5.4-1.4.9-1.5 1.3-1.5 2.3m0 3.1v.1"/></symbol>
+    <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .8 6"/></symbol>
+    <symbol id="undo-icon" viewBox="0 0 24 24"><path d="m9 5-6 6 6 6M3 11h11q7 0 7 9"/></symbol>
+    <symbol id="play-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8Z"/></symbol>
+    <symbol id="pause-icon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="hint-icon" viewBox="0 0 24 24"><path d="M9 17c0-3-4-3-4-8a7 7 0 1 1 14 0c0 5-4 5-4 8Zm1 4h4M9 9q.2-2.6 3-3"/></symbol>
+    <symbol id="wave" viewBox="0 0 24 24"><path d="M2 7q2 2.7 5 0t5 0 5 0 5 0M2 12q2 2.7 5 0t5 0 5 0 5 0M2 17q2 2.7 5 0t5 0 5 0 5 0"/></symbol>
+    <symbol id="timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.5"/><path d="M12 13.5V9M10 2h4M19 7l2-2"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.7 15.7A9.5 9.5 0 0 1 8.3 3.3 9.5 9.5 0 1 0 20.7 15.7ZM17 3v6m-3-3h6"/></symbol>
+    <symbol id="spines" viewBox="0 0 24 24"><path d="m12 1 2 5 5-3-1 6 5 1-4 4 3 5-6-1-1 5-3-4-4 4-1-6-6 1 4-5-4-3 6-1-2-6 5 3Z"/><path d="M10 12v.4m4-.4v.4"/></symbol>
+    <symbol id="shell-icon" viewBox="0 0 24 24"><path d="M8 20C-5 10 5 2 12 3c7-1 17 7 4 17ZM12 4v13M5 7l4 10m10-10-4 10"/></symbol>
+    <symbol id="close-icon" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="m2 11 10-8 10 8M5 9v11h14V9"/><path fill="currentColor" stroke-width="1" d="M12 17q-6-5-2-6 1 0 2 1 1-1 2-1 4 1-2 6Z"/></symbol>
+  </svg>
+  <section id="titleScreen" aria-labelledby="gameName">
+    <div class="topline">
+      <a class="brand" href="../" aria-label="返回 CashArcade 大廳" title="返回 CashArcade 大廳">
+        <svg><use href="#back"/></svg><img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt=""><b>CashArcade</b>
+      </a>
+      <button id="titleSettings" class="round" aria-label="聲音設定" title="聲音設定"><svg><use href="#mixer"/></svg></button>
+      <button id="titleHelp" class="round" aria-label="玩法說明" title="玩法說明"><svg><use href="#help-icon"/></svg></button>
+    </div>
+    <div class="title-content">
+      <div class="wordmark">
+        <div aria-hidden="true"><svg><use href="#wave"/></svg>TIDEKEEPER</div>
+        <h2 id="gameName">潮汐牧場</h2>
+        <p>轉動水閘，帶海洋夥伴回家。</p>
+      </div>
+      <div class="destinations">
+        <button class="primary" id="continue"><svg><use href="#play-icon"/></svg><span>開始遊戲</span><small></small><svg><use href="#arrow"/></svg></button>
+        <button id="map" aria-haspopup="dialog"><svg><use href="#map-icon"/></svg>選擇關卡<small></small></button>
+        <button id="rescue" aria-haspopup="dialog"><svg><use href="#infinity"/></svg>無盡潮汐<small></small></button>
+      </div>
+    </div>
+  </section>
+  <main hidden>
+    <header>
+      <button class="brand" id="toTitle" aria-label="回主選單" title="回主選單"><svg><use href="#back"/></svg><b>主選單</b></button>
+      <button id="endless" aria-label="無盡潮汐" aria-haspopup="dialog" title="無盡潮汐（E）"><svg><use href="#infinity"/></svg><span>無盡潮汐</span></button>
+      <h1>潮汐牧場<small>TIDEKEEPER</small></h1>
+      <nav aria-label="設定">
+        <button id="settings" class="round" aria-label="聲音設定" title="聲音設定"><svg><use href="#mixer"/></svg></button>
+        <button id="help" class="round" aria-label="玩法說明" title="玩法說明"><svg><use href="#help-icon"/></svg></button>
+      </nav>
+    </header>
+    <div id="hud">
+      <button id="levels" aria-label="選擇關卡" aria-haspopup="dialog">
+        <span class="number" id="which">01</span><span class="name"><strong id="reef">月光水徑</strong><span id="progress" aria-hidden="true"></span></span>
+        <svg><use href="#down"/></svg>
+      </button>
+      <div id="conditions" hidden aria-label="水道狀態">
+        <div id="tide" hidden><svg><use href="#moon"/></svg><span></span><b></b></div>
+        <div id="spring" hidden><svg><use href="#return"/></svg><span></span><b></b></div>
+        <div id="urchin" hidden><svg><use href="#spines"/></svg><span></span><b></b></div>
+        <div id="shell" hidden><svg><use href="#shell-icon"/></svg><span></span><b></b></div>
+      </div>
+      <div class="metrics">
+        <div class="stat" id="clock" hidden><svg><use href="#timer"/></svg><b id="time"></b></div>
+        <div class="stat saved"><svg><use href="#home"/></svg><span>回家</span><b id="saved" aria-live="polite"></b></div>
+        <div class="stat moves"><i aria-hidden="true">★</i><svg hidden><use href="#infinity"/></svg><span>調閘</span><b id="moves"></b></div>
+      </div>
+    </div>
+    <section id="lagoon" aria-label="海底水道" aria-describedby="description">
+      <canvas id="ocean" aria-hidden="true"></canvas>
+      <div id="gates"></div>
+      <canvas id="shoal" aria-hidden="true"></canvas>
+      <span class="sr" id="description"></span>
+    </section>
+    <footer>
+      <div id="message">
+        <button id="hint" title="查看解題提示" aria-label="查看解題提示"><svg><use href="#hint-icon"/></svg></button>
+        <div><strong id="status">準備放流</strong><p id="advice" aria-live="polite"></p></div>
+      </div>
+      <div id="controls">
+        <button id="undo" title="退回上次調閘（Z）" aria-label="退回上次調閘"><svg><use href="#undo-icon"/></svg></button>
+        <button id="reset" title="重來（R）" aria-label="重來"><svg><use href="#reset-icon"/></svg></button>
+        <button id="speed" title="切換流逝速度" aria-label="兩倍速" aria-pressed="false">1×</button>
+        <button id="power" hidden title="切換水流強度（F）"><svg><use href="#wave"/></svg><span>強流</span></button>
+        <button id="play" class="primary" title="放流或暫停（空白鍵）"><svg><use href="#play-icon"/></svg><span>放流</span></button>
+      </div>
+    </footer>
+  </main>
+  <dialog id="menu" aria-labelledby="title">
+    <section class="sheet">
+      <button id="close" class="round" aria-label="關閉"><svg><use href="#close-icon"/></svg></button>
+      <canvas id="rescueArt" width="800" height="160" aria-hidden="true" hidden></canvas>
+      <small id="kicker"></small><h2 id="title"></h2>
+      <div id="bays" aria-label="選擇海域" hidden></div>
+      <p id="bayGuide" hidden></p>
+      <div id="audioPanel" hidden>
+        <div class="mix">
+          <button id="sound"><svg><use href="#sound-on"/></svg><span>音效</span></button>
+          <button id="music">音樂</button>
+        </div>
+        <label for="volume">音樂音量 <input type="range" id="volume" min="0" max="100" value="65"><output id="percent" for="volume"></output></label>
+        <div class="radio">
+          <button id="prev" class="round" aria-label="上一首"><svg><use href="#back"/></svg></button>
+          <div><small id="area"></small><b id="track" aria-live="polite"></b></div>
+          <button id="next" class="round" aria-label="下一首"><svg><use href="#arrow"/></svg></button>
+        </div>
+        <button id="listen" aria-pressed="false">試聽</button>
+      </div>
+      <div id="panel"></div>
+      <div id="choices"></div>
+    </section>
+  </dialog>
+  <noscript>請開啟 JavaScript 以遊玩《潮汐牧場》。</noscript>
+</body>

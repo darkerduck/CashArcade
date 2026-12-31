@@ -242,7 +242,7 @@
         return { step, silence, volume };
     }
 
-    function create({ toggleButton, volumeInput, volumeLabel, trackLabel, score, storagePrefix, audioOutput, initialLevel = 1, initialPhase = 0 }) {
+    function create({ toggleButton, volumeInput, volumeLabel, trackLabel, score, storagePrefix, audioOutput, initialLevel = 1, initialPhase = 0, fills = true }) {
         const MUTED = `${storagePrefix}-muted`, VOLUME = `${storagePrefix}-volume`;
         let muted = false, volume = .65, context, instrument, unavailable = false;
         let active = false, timer = null, cursor = 0, nextTime = 0, epoch = 0, duckUntil = 0;
@@ -293,7 +293,7 @@
                     const shared = audioOutput?.();
                     if (audioOutput && !shared) { fail(); return false; }
                     context = shared ? shared.context : new Audio();
-                    instrument = synth(context, shared?.destination); instrument.volume(volume);
+                    instrument = synth(context, shared?.destination, { fills }); instrument.volume(volume);
                 }
                 catch { fail(); return false; }
             }

@@ -1,0 +1,95 @@
+#endless{
+    margin-left:auto;margin-right:12px;color:#9cffe6;border:1px solid #54eccc99;
+    background:linear-gradient(110deg,#003a47,#0d3551);
+    border-radius:40px;min-height:43px;font-weight:700;font-size:15px;
+}
+#endless:hover{border-color:#80ffef;background:#125161}
+body.voyage{
+    --mint:#67ffda;--accent:#a0ffe0;
+    box-shadow:inset 0 0 min(23vw,320px) #03675b88;
+}
+.voyage #levels{border-color:#56e8c8a3}
+.voyage #which{font-size:30px;line-height:1;background:#13665a63;border-color:#52ebc67a}
+.voyage #progress{display:flex;gap:3px;line-height:1;color:#ff729a}
+.voyage #progress svg{display:block;height:15px;width:15px;stroke:none;color:inherit}
+.voyage #progress svg.empty{color:#476382}
+.voyage .moves svg{color:#8af9dc}
+.voyage .name{gap:4px}
+.voyage #levels .name strong{white-space:nowrap}
+#menu[data-mode=rescue]{
+    background:radial-gradient(ellipse at 50% 0%,#105363 0,transparent 45%),linear-gradient(158deg,#0a304a,#061731 75%);
+    border-color:#81f8db70;
+}
+#rescueArt{display:block;width:90%;margin:4px auto 12px}
+#menu[data-mode=rescue] #title{font-size:30px;margin-bottom:15px}
+.rescue-stats{
+    display:grid;grid-template-columns:repeat(3,1fr);background:#051c36a8;border:1px solid #49dcca42;
+    border-radius:18px;padding:12px 0;line-height:1.45;margin:0 0 16px;
+}
+.rescue-stats>div+div{border-left:1px solid #95cfff32}
+.rescue-stats b{display:block;color:#f1f8ff;font-size:24px}
+.rescue-stats div:first-child b{color:#74ffda}
+.rescue-stats small{font-size:13px;color:#c2e7f7}
+#panel p.rules{text-align:left}
+#panel p.record{color:#ffdf8b}
+#panel p.fine{margin-top:8px;font-size:13px;color:#b2ccdf}
+@media(max-width:845px){
+    #endless{padding:0;width:43px}
+    #endless span{display:none}
+}
+@media(max-width:640px){
+    #endless{min-height:38px;width:38px;margin-right:6px}
+    .voyage #which{font-size:21px}
+    .voyage #progress svg{height:12px;width:12px}
+}
+@media(max-width:456px) and (orientation:portrait){
+    #endless{margin-left:0;margin-right:auto}
+    .brand .brand-logo{display:none}
+}
+@media(max-height:560px) and (orientation:landscape){
+    #endless{position:absolute;left:78px;width:35px;min-height:35px;padding:0;margin:0}
+    #endless span{display:none}
+    .outer header #hint{left:120px}
+    .voyage #which{display:none}
+    .voyage #progress{position:relative;display:flex}
+    .voyage #progress svg{display:block;height:10px;width:10px}
+    .voyage #levels{padding-block:0}
+    .voyage #levels .name{gap:0}
+}
+@media(max-height:560px) and (orientation:landscape) and (max-width:640px){
+    .brand .brand-logo{display:none}
+    #endless{left:30px}
+    .outer header #hint{left:70px}
+}
+@media(max-height:560px) and (orientation:landscape) and (max-width:522px){
+    .outer header #hint{left:66px}
+    #endless{left:29px;width:32px;min-height:32px}
+    .outer #levels{gap:4px;padding-inline:5px}
+    .outer #levels .name{font-size:13px}
+    .outer .metrics{gap:6px}
+    .outer #hud{left:calc(50% + 12px)}
+    .outer .stat b,.outer .stat i{font-size:13px}
+    .outer .stat{gap:3px}
+}
+@media(max-width:355px){
+    .rescue-stats small{font-size:11px}
+    .rescue-stats b{font-size:20px}
+    .voyage #levels .name{font-size:13px}
+    .voyage #progress svg{height:11px;width:11px}
+    .voyage .moves svg{width:17px}
+}
+@media(max-height:605px){
+    #rescueArt{display:none}
+    #menu[data-mode=rescue] #title{font-size:22px;margin-bottom:10px}
+    .rescue-stats{padding:7px 0;margin-bottom:10px}
+}
+@media(max-height:430px){
+    .rescue-stats b{font-size:18px}
+    .rescue-stats small{font-size:12px}
+    .rescue-stats{padding:4px 0}
+    #menu[data-mode=rescue] #title{font-size:18px;margin-bottom:6px}
+    #menu[data-mode=rescue] #panel p,#menu[data-mode=result] #panel p{font-size:13px;line-height:1.45}
+    #menu[data-mode=rescue] #panel p+p,#menu[data-mode=result] #panel p+p{margin-top:6px}
+    #menu[data-mode=rescue] #panel p.reward,.voyage #panel p.reward{padding:5px 4px}
+    #menu[data-mode=rescue] #choices button,.voyage #menu[data-mode=result] #choices button{flex-basis:auto;font-size:14px;padding-inline:10px}
+}

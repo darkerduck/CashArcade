@@ -15,10 +15,10 @@ const read=file=>readFileSync(new URL(file,root),'utf8');
 const home=read('index.html'),page=read('express/index.html');
 const card=home.match(/<article class="game-card express-card">([\s\S]+?)<\/article>/)[1];
 
-test('machine 21 leads the lobby and both exits preserve root and project paths',()=>{
+test('machine 21 remains in the lobby and both exits preserve root and project paths',()=>{
     assert.deepEqual([...home.matchAll(/class="card-number">(\d+)/g)].map(m=>Number(m[1])),
-        [21,20,19,18,17,16,15,14,13,12,11,9,10,7,8,6,5,4,1,2,3]);
-    assert.match(home,/21 MACHINES ONLINE/);
+        [22,21,20,19,18,17,16,15,14,13,12,11,9,10,7,8,6,5,4,1,2,3]);
+    assert.match(home,/22 MACHINES ONLINE/);
     assert.match(card,/21 \/ MIDNIGHT EXPRESS/);
     assert.match(card,/<h2>末班甩掛<\/h2>/);
     assert.match(card,/單鍵投遞.*三十關＋無盡.*全程免費/);

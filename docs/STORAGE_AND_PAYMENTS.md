@@ -8,6 +8,7 @@
 
 | 遊戲 | 免費操作 | 需解鎖的新局 | 重載行為 |
 | --- | --- | --- | --- |
+| 潮汐牧場 | 選關、無盡潮汐、試聽、重試 | 無 | 回主選單，保留選關、最高星數及無盡模式的波次與紀錄 |
 | 末班甩掛 | 自由路線、夜班合約、單節練習、無盡接力、重試 | 無 | 回到原先的自由路線或正式合約，接力可由上次安全靠站處續跑 |
 | 八秒共犯 | 30 關、錄製、重錄、回放、再來一次 | 無 | 回到上次選關的待命畫面，保留進度和已確認的分身 |
 | 夜市別翻船 | 關卡、無盡、換菜、再來一次 | 無 | 回標題畫面，保留星星、招牌料理、個人紀錄與設定 |
@@ -71,6 +72,8 @@
 | localStorage | `casharcade-heist-v1` | 八秒共犯的關卡、星星、最速紀錄、最少分身數、已確認錄影和各關最近一次通關回放 |
 | localStorage | `casharcade-heist-muted` | 八秒共犯的音效靜音 |
 | localStorage | `casharcade-heist-theme` | 八秒共犯的介面明暗，預設深色 |
+| localStorage | `casharcade-tidekeeper-v1` | 潮汐牧場的上次選關與各關最高星數 |
+| localStorage | `casharcade-tidekeeper-endless-v1` | 無盡潮汐的波次、種子、愛心、救援數、連勝與三項最佳 |
 | localStorage | `casharcade-express-v1` | 末班甩掛的選線、星級、合約進度、最快甩完時間、接力最佳紀錄和靠站點 |
 | localStorage | `casharcade-sixfold-v1` | 鏡花六影關卡與模式選擇、12 關三顆星／最佳紀錄與無盡萬花最佳紀錄 |
 | localStorage | `casharcade-{game}-sound-muted` | 個別音效靜音，`1` 為靜音 |
@@ -79,9 +82,15 @@
 | localStorage | `casharcade-{game}-muted`／`-volume` | 碎星獵手、光泡連鎖、極光疾馳的配樂靜音與音量（前綴不含 `-music`） |
 | localStorage，由 SDK 管理 | `cashlink.arcade.v1.<publishableKey>` | SDK 恢復資料；蛇／打磚塊只探測此鍵存在，不解析或自行修改內容 |
 
-音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`、`express`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
+音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`、`express`、`tidekeeper`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
 
-上述 18 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 15 款與 `heist` 共用另一種格式。也就是說，19 款獨立保存配樂偏好的遊戲中，這三款以外的 16 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+上述 19 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 16 款與 `heist` 共用另一種格式。也就是說，20 款獨立保存配樂偏好的遊戲中，這三款以外的 17 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+
+### 潮汐牧場
+
+- `casharcade-tidekeeper-v1` 在選關及過關時記住關卡和最高星數。六關、十二關的舊進度在下次保存時補齊到 30 關。單純打開主選單不會寫入關卡進度。
+- `casharcade-tidekeeper-endless-v1` 在開局和每波結算時保存，重載從該波放流前接續。兩種模式都不保留波內的操作。進度讀取失敗時保留原檔，這次遊玩仍可在當前分頁繼續。
+- `casharcade-tidekeeper-sound-muted`、`casharcade-tidekeeper-music-muted` 和 `casharcade-tidekeeper-music-volume` 分別記住音效、配樂開關和音量。音量為 0 到 1，預設 0.65。沒有付款流程。
 
 ### 末班甩掛
 

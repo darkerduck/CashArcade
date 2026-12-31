@@ -25,6 +25,7 @@ node --test tests/arena*.test.mjs tests/audio.test.mjs
 node --test tests/sixfold-*.test.mjs    # 規則、12 關與三星重播、無盡萬花、配樂、頁面、存檔、上架檢查
 node --test tests/heist*.test.mjs       # 八秒共犯六區錄影、機關、進度、音畫與大廳
 node --test tests/express*.test.mjs     # 末班甩掛的自由路線、六區合約、無盡接力、靠站續跑、紀錄、音畫和大廳
+node --test tests/tidekeeper*.test.mjs  # 潮汐牧場五區 30 關、無盡潮汐、隨機水道、存檔、音畫和大廳
 node --test tests/ferry*.test.mjs       # 六港關卡、無盡回放、設定、存檔與大廳
 node --test tests/afterglow*.test.mjs   # 規則、12 關與不夜城重播、頁面、存檔、上架檢查
 node --test tests/cogfront-*.test.mjs   # 規則、平衡自動駕駛、畫面、CG 規格
@@ -43,6 +44,9 @@ node --test tests/*.test.mjs
 
 | 變更範圍 | 對應測試（都在 `tests/`） | 涵蓋重點 |
 | --- | --- | --- |
+| [潮汐牧場・主選單與聲音](TIDEKEEPER.md) | [tidekeeper-stage5.test.mjs](../tests/tidekeeper-stage5.test.mjs) | 大廳第 22 台、無字封面、主選單、六首配樂、試聽與事件音效 |
+| [潮汐牧場・五海域](TIDEKEEPER.md) | [tidekeeper.test.mjs](../tests/tidekeeper.test.mjs) | 30 關 90 星、海馬停留、連動閘與回彈、魚群跟隨、河豚堵路、換潮、局部水流、海膽、合作開貝、逐關解鎖、復原與 6／12 關存檔相容 |
+| [潮汐牧場・無盡潮汐](TIDEKEEPER.md) | [tidekeeper-endless.test.mjs](../tests/tidekeeper-endless.test.mjs) | 隨機水道可解性、計時容差、跨區升級、50 波連續救援、扣心重試、個人最佳與獨立存檔 |
 | [八秒共犯・第一階段](HEIST_STAGE1.md) | [heist-stage1.test.mjs](../tests/heist-stage1.test.mjs) | 八秒輸入、分身與門、留守、免費重試、單獨重錄、回放與最後一步判定 |
 | [八秒共犯・鐘錶工坊](HEIST_STAGE2.md) | [heist-stage2.test.mjs](../tests/heist-stage2.test.mjs) | 五關輸入重演、雙分身重錄與預覽、把手與光束、分次補星、存檔相容與降級 |
 | [八秒共犯・金庫行動](HEIST_STAGE3.md) | [heist-stage3.test.mjs](../tests/heist-stage3.test.mjs) | 三區解鎖與 45 星、警戒邊界、響鈴、雷射、身分門、四人通關與失敗回看 |
@@ -117,6 +121,10 @@ node --test tests/*.test.mjs
 
 只改文件時，核對程式事實、相對連結、命令／檔案名稱與 `git diff --check` 即可；沒有執行的玩法或付款驗收不要寫成已通過。
 
+### 潮汐牧場的本機檢查
+
+從[專案子目錄](http://127.0.0.1:4173/CashArcade/)與[根目錄](http://127.0.0.1:4173/)選第 22 號機台。先試聽並改變音量，關閉後進第一關，按 A 和空白鍵，確認全員到家且獲得三星。重載檢查紀錄和音訊偏好。開無盡潮汐，試過一波後再次重載，確認波次可以接續。旋轉視窗、暫停和切換分頁時檢查音樂與水道。回主選單，點 CashArcade 確認回到原本大廳。詳見[潮汐牧場](TIDEKEEPER.md)。
+
 ### 末班甩掛的本機檢查
 
 從[專案子目錄](http://127.0.0.1:4173/CashArcade/)和[根目錄](http://127.0.0.1:4173/)選第 21 號機台。用空白鍵完成星港環線、重載成績、打開夜班電台切台，並檢查靜音和音量。觸控模擬在直向、橫向間切換，完成一班接力，靠站後重載續跑。檢查撞閘、耐久歸零、重試與兩種返回大廳的連結。步驟與範圍見[第五階段驗收](EXPRESS.md#第五階段驗收)。
@@ -139,7 +147,7 @@ node --test tests/*.test.mjs
 | 發布方式 | Deploy from a branch |
 | Branch／folder | `main`／`/(root)` |
 | 公開首頁 | [CashArcade](https://darkerduck.github.io/CashArcade/) |
-| 遊戲路徑 | `/CashArcade/snake/`、`/CashArcade/breakout/`、`/CashArcade/flappy/`、`/CashArcade/missile/`、`/CashArcade/assault/`、`/CashArcade/drift/`、`/CashArcade/circuit/`、`/CashArcade/gravity/`、`/CashArcade/reactor/`、`/CashArcade/prism/`、`/CashArcade/pulse/`、`/CashArcade/arena/`、`/CashArcade/asteroids/`、`/CashArcade/bubbles/`、`/CashArcade/aurora/`、`/CashArcade/cogfront/`、`/CashArcade/afterglow/`、`/CashArcade/ferry/`、`/CashArcade/sixfold/`、`/CashArcade/heist/`、`/CashArcade/express/` |
+| 遊戲路徑 | `/CashArcade/snake/`、`/CashArcade/breakout/`、`/CashArcade/flappy/`、`/CashArcade/missile/`、`/CashArcade/assault/`、`/CashArcade/drift/`、`/CashArcade/circuit/`、`/CashArcade/gravity/`、`/CashArcade/reactor/`、`/CashArcade/prism/`、`/CashArcade/pulse/`、`/CashArcade/arena/`、`/CashArcade/asteroids/`、`/CashArcade/bubbles/`、`/CashArcade/aurora/`、`/CashArcade/cogfront/`、`/CashArcade/afterglow/`、`/CashArcade/ferry/`、`/CashArcade/sixfold/`、`/CashArcade/heist/`、`/CashArcade/express/`、`/CashArcade/tidekeeper/` |
 
 `docs/` 是維護文件，不要把 Pages 來源切到 `/docs`。沒有套件編譯產物、`dist/` 或本專案自訂的 `.github/workflows` 測試設定；目前推送不會自動替你跑 Node 測試。GitHub 仍會產生 Pages build/deployment 工作，不能把這種部署工作當成遊戲測試。
 

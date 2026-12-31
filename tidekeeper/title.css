@@ -1,0 +1,134 @@
+/* Full-bleed key art with the menu on the sheltered side of the reef. */
+body.at-title{background:#021731;box-shadow:none}
+/* Keep the full-bleed seabed continuous behind the two transparent canvases. */
+#lagoon.neon-glow-host::after{content:none}
+#titleScreen{
+    --edge:max(4vw,env(safe-area-inset-left),env(safe-area-inset-right));
+    position:relative;isolation:isolate;display:flex;align-items:center;
+    height:100vh;height:100dvh;overflow:auto;
+    background:linear-gradient(90deg,#011631ef 0%,#011637ba 26%,#01153613 59%,transparent 75%),
+        linear-gradient(0deg,#0014397d,transparent 48%),url(../assets/covers/tidekeeper.jpg?v=1) 62% center/cover;
+}
+.topline{
+    position:absolute;top:max(3.6vh,env(safe-area-inset-top));left:var(--edge);right:var(--edge);
+    display:flex;align-items:center;gap:10px;
+}
+.topline .brand{margin-right:auto;min-height:44px;text-shadow:0 1px 6px #031e39}
+.topline .brand b,.topline .brand .brand-logo{display:block}
+.topline button{background:#031c39c9;border-color:#c6f5ff66}
+.title-content{
+    width:clamp(318px,32vw,460px);margin:0 0 0 max(7vw,env(safe-area-inset-left));
+    padding:84px 0 max(34px,env(safe-area-inset-bottom));container-type:inline-size;
+}
+.wordmark{filter:drop-shadow(0 4px 16px #001335b3)}
+.wordmark div{
+    display:flex;align-items:center;gap:14px;letter-spacing:.4em;
+    font-size:4.25cqw;color:#74ffe2;font-weight:800;
+}
+.wordmark svg{width:1.65em;height:1.65em}
+#gameName{
+    margin:.14em 0 .13em -.04em;font-size:23cqw;line-height:1.18;font-weight:1000;
+    letter-spacing:.055em;white-space:nowrap;color:#e7ffff;
+    background:linear-gradient(#fff 22%,#ecffff 55%,#77fbdc 95%);
+    background-clip:text;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 .048em 0 #11748a) drop-shadow(0 .07em .09em #032349);
+}
+.wordmark p{font-size:clamp(15px,5cqw,22px);color:#e0f9ff;letter-spacing:.09em;font-weight:600}
+.destinations{display:grid;gap:clamp(11px,1.85vh,19px);margin-top:clamp(25px,6.5vh,76px)}
+.destinations button{
+    min-height:clamp(56px,16cqw,74px);border-radius:5cqw;justify-content:start;
+    gap:3.5cqw;padding:0 5cqw;white-space:nowrap;font-size:clamp(17px,5.25cqw,23px);
+}
+.destinations button:not(.primary){
+    background:linear-gradient(115deg,#0a3c61f7,#041a3cd9);
+    border-color:#96eaff87;box-shadow:inset 0 1px #e8ffff22,0 4px 18px #00113347;
+}
+.destinations svg{width:6.4cqw;height:6.4cqw}
+.destinations small{margin-left:auto;font-weight:600;font-size:clamp(12px,4cqw,17px);letter-spacing:.035em}
+#map svg,#rescue small{color:#7df5e4}
+#map small{color:#ffdb80}
+#rescue svg{color:#d6bcff}
+#continue{min-height:clamp(60px,18cqw,86px);margin-bottom:4px;font-size:clamp(19px,5.8cqw,26px)}
+#continue svg:first-child{width:5cqw}
+#continue small{color:#084950}
+#toTitle{min-height:42px;padding-inline:10px 14px;border-radius:24px}
+@media(hover:hover){
+    .destinations button:not(.primary):hover{background:#0a4964;border-color:var(--mint)}
+    .destinations button:enabled:hover{transform:translateY(-2px)}
+}
+@media(max-width:845px){
+    #toTitle{min-height:38px;padding:0 9px;margin-right:6px}
+}
+@media(orientation:portrait){
+    #titleScreen{align-items:flex-end;justify-content:center;
+        background:linear-gradient(0deg,#01122e 0%,#011739 35%,#011b44a6 49%,transparent 68%,#000e261c 82%,#0017388a),
+            url(../assets/covers/tidekeeper.jpg?v=1) 84% top/auto 65% no-repeat,#021537}
+    .title-content{width:min(86vw,48vh,466px);margin:0 auto;padding:0 0 max(6.5vh,env(safe-area-inset-bottom))}
+    .wordmark{text-align:center}
+    .wordmark div{justify-content:center;font-size:4cqw}
+    #gameName{font-size:21cqw;margin:.07em 0 .14em .04em}
+    .wordmark p{font-size:clamp(14px,4.5cqw,19px)}
+    .destinations{margin-top:4vh}
+}
+@media(orientation:portrait) and (max-height:710px){
+    .title-content{width:min(86vw,48vh);padding-bottom:max(4vh,env(safe-area-inset-bottom))}
+    .destinations{gap:10px;margin-top:3vh}
+    .destinations button{min-height:8vh}
+    #continue{min-height:9vh}
+    .wordmark p{display:none}
+    #gameName{font-size:19cqw}
+}
+@media(orientation:portrait) and (max-height:555px){
+    .title-content{width:min(88vw,56vh)}
+    .topline{top:max(6px,env(safe-area-inset-top))}
+    .destinations button{font-size:15px;min-height:39px}
+    #continue{min-height:43px;font-size:16px}
+    #gameName{font-size:16cqw}
+}
+@media(orientation:landscape) and (max-height:600px){
+    .topline{top:max(8px,env(safe-area-inset-top))}
+    .topline .brand{min-height:36px;font-size:15px}
+    .topline .brand .brand-logo{width:30px;height:30px;flex-basis:30px}
+    .title-content{width:clamp(248px,39vw,315px);margin-left:var(--edge);padding:58px 0 10px}
+    .destinations{gap:9px;margin-top:4vh}
+    .destinations button{min-height:min(12vh,50px);font-size:17px}
+    #continue{min-height:min(14vh,55px);font-size:18px}
+    #gameName{font-size:min(13vh,21cqw)}
+    .wordmark p{font-size:14px}
+}
+@media(orientation:landscape) and (max-height:420px){
+    .wordmark p{display:none}
+    .wordmark div{gap:7px;font-size:11px}
+    .wordmark svg{height:16px}
+    .destinations{gap:6px;margin-top:2.8vh}
+    #toTitle{min-height:32px}
+}
+@media(orientation:landscape) and (max-height:560px) and (max-width:640px){
+    #toTitle{padding:0;width:28px}
+}
+.mix,.radio,#audioPanel label{display:flex;align-items:center;gap:10px}
+.mix button{flex:1;white-space:nowrap;padding:0 5px}
+.mix [aria-pressed=true],#listen[aria-pressed=true]{color:var(--mint);border-color:#78f6e392;background:#07535b}
+#audioPanel label{margin:16px 0;font-size:15px;white-space:nowrap}
+#volume{accent-color:var(--mint);min-width:0;flex:1;height:34px}
+#percent{min-width:42px;color:var(--mint)}
+.radio{justify-content:space-between;border-top:1px solid var(--line);padding-top:18px}
+.radio b,.radio small{display:block}
+.radio small{color:#a5d8eb;font-size:14px}
+.radio b{font-size:19px;margin-top:3px}
+#listen{margin-top:12px;font-size:15px;min-height:40px}
+@media(max-height:480px) and (orientation:landscape){
+    #menu[data-mode=settings] .sheet{padding:8px 16px 12px}
+    #menu[data-mode=settings] #kicker{display:none}
+    #menu[data-mode=settings] #close{top:4px;right:8px;min-height:34px;min-width:34px}
+    #menu[data-mode=settings] h2{font-size:19px;margin:2px 0 8px}
+    #audioPanel label{margin:5px 0}
+    .radio{padding-top:7px}
+    .radio b{font-size:16px}
+    #listen,.mix button{min-height:34px}
+    #listen,#menu[data-mode=settings] #choices{margin-top:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+    #menu[open] .star{animation:surface .5s ease-out}
+    @keyframes surface{from{opacity:.3;transform:scale(.7)}60%{transform:scale(1.08)}}
+}

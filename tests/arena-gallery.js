@@ -27,16 +27,18 @@
         const button=$('audio-check');button.disabled=true;$('audio-result').textContent='量測中…';urls.splice(0).forEach(URL.revokeObjectURL);$('audio-previews').replaceChildren();
         try{
             const results=[];
-            for(const [wave,phase,mixed] of [[1,0],[4,0],[5,0],[8,0],[9,0],[12,0],[4,'overload'],[8,'overload'],[12,'overload'],[12,'overload',true]]){
-                const profile=NeonArenaScore.profile(wave,phase),seconds=128*60/profile.bpm/4+.8,ctx=new OfflineAudioContext(1,Math.ceil(seconds*22050),22050);let destination=ctx.destination;
+            const cases = [1,4,5,8,9,12].flatMap(wave => [[wave,0],[wave,'pressure'],[wave,wave%4?'surge':'overload']]);
+            cases.push([12,'overload',true]);
+            for(const [wave,phase,mixed] of cases){
+                const profile=NeonArenaScore.profile(wave,phase),seconds=256*60/profile.bpm/4+.8,ctx=new OfflineAudioContext(1,Math.ceil(seconds*22050),22050);let destination=ctx.destination;
                 if(mixed){const Native=window.AudioContext;let s;
                     try{window.AudioContext=function(){return ctx;};s=CashArcadeAudio.create({storageKey:'casharcade-arena-qa-sfx',toggleButton:{setAttribute(){},addEventListener(){}},outputLevel:.6,musicMix:true});destination=s.musicOutput().destination;}
                     finally{window.AudioContext=Native;}
                     for(const name of ['arenaArc','arenaChain','arenaDash','arenaExplosion','arenaShield','arenaHurt','arenaUpgrade','arenaBoss','arenaBossDown'])s.play(name,.3);
                 }
-                const instrument=CashArcadeMusic.synth(ctx,destination);instrument.volume(1);for(let i=0;i<128;i++)instrument.step(profile,i,.05+i*60/profile.bpm/4,NeonArenaScore);
+                const instrument=CashArcadeMusic.synth(ctx,destination,{fills:false});instrument.volume(1);for(let i=0;i<256;i++)instrument.step(profile,i,.05+i*60/profile.bpm/4,NeonArenaScore);
                 const buffer=await ctx.startRendering(),samples=buffer.getChannelData(0);let peak=0,sum=0,finite=true;for(const sample of samples){peak=Math.max(peak,Math.abs(sample));sum+=sample*sample;finite&&=Number.isFinite(sample);}const rms=Math.sqrt(sum/samples.length),ok=finite&&peak<.99&&rms>.003;
-                results.push(`${ok?'PASS':'FAIL'} ${profile.name}${phase?' / 過載':''}${mixed?' + 9 音效同時混音':''} | peak ${peak.toFixed(4)} | RMS ${rms.toFixed(4)}`);$('audio-result').textContent=results.join('\n');
+                results.push(`${ok?'PASS':'FAIL'} ${profile.name} / ${profile.stage}${mixed?' + 9 音效同時混音':''} | peak ${peak.toFixed(4)} | RMS ${rms.toFixed(4)}`);$('audio-result').textContent=results.join('\n');
                 const card=document.createElement('div'),label=document.createElement('p'),audio=document.createElement('audio');label.textContent=results.at(-1);audio.controls=true;const url=URL.createObjectURL(wav(buffer));urls.push(url);audio.src=url;card.append(label,audio);$('audio-previews').append(card);
             }
         }catch(e){$('audio-result').textContent+=`\n無法量測：${e.message}`;}finally{button.disabled=false;}

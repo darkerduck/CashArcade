@@ -12,41 +12,52 @@
     <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
     <link rel="manifest" href="../site.webmanifest?v=1">
     <link rel="stylesheet" href="../brand.css?v=2">
-    <link rel="stylesheet" href="./app.css?v=3">
+    <link rel="stylesheet" href="./app.css?v=4">
 </head>
 <body>
 <main class="app-stage machine" id="machine" data-sector="0" data-mode="ready" data-chrome="active" data-drawer="closed" aria-label="霓虹突圍遊戲舞台">
-    <h1 class="sr-only">霓虹突圍 NEON BREACH</h1>
     <div class="stage-ambient" aria-hidden="true"></div>
-
-    <div class="progress" id="progress" role="progressbar" aria-label="本波生成進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <span id="progress-fill"></span>
-    </div>
 
     <div class="stage-core">
         <div class="battlefield">
-            <canvas id="game-canvas" width="720" height="720" tabindex="0" aria-label="720 × 720 競技場。WASD 或方向鍵移動，滑鼠瞄準，自動射擊；空白鍵或 Shift 衝刺。觸控使用下方搖桿與衝刺鍵。"></canvas>
+            <canvas id="game-canvas" width="720" height="720" tabindex="0" aria-label="720 × 720 競技場。WASD 或方向鍵移動，滑鼠瞄準，自動射擊；空白鍵或 Shift 衝刺。觸控使用下方搖桿與衝刺鍵，按住戰場指定瞄準，放開恢復自動瞄準。"></canvas>
             <div class="overlay" id="overlay">
-                <p class="eyebrow" id="overlay-kicker">ONE MECH. TWELVE WAVES.</p>
-                <div class="emblem" aria-hidden="true">ϟ</div>
-                <h2 id="overlay-title">讓包圍，變成連鎖反應。</h2>
-                <p id="overlay-message">駕駛「弧光」機甲，衝出三重封鎖。用電弧串連敵群、引爆金色能量柱，每波選擇一項新能力。</p>
+                <img class="cover-art" src="../assets/covers/arena.jpg?v=1" alt="" width="1672" height="941" fetchpriority="high">
+                <a class="cover-brand" href="../" aria-label="回到 CashArcade 大廳">
+                    <img src="../assets/brand/casharcade-logo.png?v=1" width="38" height="38" alt="">CashArcade
+                </a>
+                <h1 class="cover-title">
+                    <span class="wordmark">霓虹<span>突圍</span></span>
+                    <span class="subtitle">NEON BREACH</span>
+                </h1>
+                <p class="eyebrow" id="overlay-kicker"></p>
+                <h2 id="overlay-title"></h2>
+                <p id="overlay-message">駕駛弧光機甲，連鎖擊破 12 波敵軍。</p>
                 <div id="upgrades" class="upgrades" hidden></div>
                 <div class="overlay-actions">
-                    <button type="button" id="start" class="primary">啟動機甲 →</button>
+                    <button type="button" id="start" class="primary">啟動機甲</button>
+                    <button type="button" id="open-music" aria-controls="game-drawer">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 9v6"/></svg>
+                        原聲帶
+                    </button>
                 </div>
                 <div class="overlay-quick" id="overlay-quick">
                     <button type="button" id="overlay-retry" hidden>重試本波</button>
-                    <button type="button" id="overlay-menu">☰ 戰術選單</button>
+                    <button type="button" id="overlay-menu">☰ 選單</button>
                     <button type="button" id="overlay-fullscreen">⛶ 全螢幕</button>
                 </div>
-                <small id="overlay-hint">WASD 移動 · 滑鼠瞄準 · Space 衝刺 · F 全螢幕 · M 選單</small>
+                <div class="cover-record"><span>BEST</span> <b id="cover-best">000000</b></div>
+                <div class="control-hint" id="overlay-hint">
+                    <span class="keyboard-hint"><kbd>WASD</kbd> 移動 <kbd>滑鼠</kbd> 瞄準 <kbd>Space</kbd> 衝刺</span>
+                    <span class="touch-hint">搖桿移動　點按衝刺　按住戰場瞄準</span>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="hud-layer" aria-label="遊戲資訊與快捷控制">
         <div class="hud-top-left">
+            <div class="hud-brand" aria-hidden="true">霓虹<span>突圍</span></div>
             <div class="hud-scores">
                 <div class="stat"><small>SCORE</small><strong id="score">000000</strong></div>
                 <div class="stat best-stat"><small>BEST</small><strong id="best">000000</strong></div>
@@ -54,6 +65,9 @@
             <div class="hud-mission">
                 <div class="mission-badge"><b id="hud-wave">01 / 12</b><span id="hud-sector">能源工廠</span></div>
                 <div class="mission-obj" id="hud-status">等待機甲連線</div>
+                <div class="progress" id="progress" role="progressbar" aria-label="本波生成進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <span id="progress-fill"></span>
+                </div>
             </div>
         </div>
 
@@ -63,6 +77,7 @@
                     <small>ARMOR</small>
                     <strong id="health">5 / 5</strong>
                 </div>
+                <div class="armor-cells" id="armor-cells" aria-hidden="true"></div>
                 <div class="shield-readout" id="shield">護盾未裝備</div>
             </div>
             <div class="hud-controls" id="hud-controls" role="toolbar" aria-label="遊戲內控制列">
@@ -80,10 +95,11 @@
             <span class="dash-pill" id="dash-status">衝刺 1 / 1</span>
         </div>
 
+        <div class="battle-tip" id="battle-tip"></div>
         <div class="hud-bottom-right" aria-hidden="true">
             <span><kbd>WASD</kbd> 移動</span>
             <span><kbd>Space</kbd> 衝刺</span>
-            <span><kbd>F</kbd> 全螢幕</span>
+            <span id="keyboard-aim">滑鼠瞄準</span>
             <span><kbd>M</kbd> 選單</span>
         </div>
 
@@ -98,9 +114,9 @@
                 <span class="stick-cross" aria-hidden="true">＋</span>
                 <span id="stick-knob" aria-hidden="true"></span>
             </div>
-            <small>移動 / AUTO AIM</small>
+            <small id="aim-status">自動瞄準</small>
         </div>
-        <button type="button" id="dash" class="dash-button" aria-label="衝刺">ϟ<small>衝刺</small></button>
+        <button type="button" id="dash" class="dash-button" aria-label="衝刺">ϟ<small id="dash-label">衝刺</small></button>
     </div>
 
     <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
@@ -113,7 +129,7 @@
             <button type="button" id="drawer-close" class="icon-btn" aria-label="關閉選單" title="關閉 (Esc)">✕</button>
         </header>
 
-        <div class="drawer-body">
+        <div class="drawer-body" id="drawer-body">
             <section class="drawer-section mission-panel">
                 <p class="eyebrow">LOCKDOWN PROTOCOL</p>
                 <div class="mission-title"><h2 id="sector">能源工廠</h2><span id="wave">01 / 12</span></div>
@@ -131,14 +147,24 @@
                 </ol>
             </section>
 
-            <section class="drawer-section music-panel" aria-label="背景音樂與顯示控制">
+            <section id="music-panel" class="drawer-section music-panel" aria-label="背景音樂與顯示控制">
+                <h2 class="ost-title">霓虹突圍 <span>原聲帶</span></h2>
                 <div class="music-top">
-                    <p class="eyebrow">ORIGINAL 8-BIT</p>
+                    <p class="eyebrow">NEON BREACH · OST</p>
                     <button type="button" id="music-toggle" aria-label="關閉背景音樂" aria-pressed="true">♫ 音樂：開</button>
                 </div>
                 <p id="music-track">銅線脈動 · 待命</p>
                 <label for="music-volume">音樂音量 <output id="music-volume-value" for="music-volume">65%</output></label>
                 <input id="music-volume" type="range" min="0" max="100" step="5" value="65">
+                <div class="audition" id="audition">
+                    <label for="track-select">原聲帶試聽</label>
+                    <select id="track-select" aria-label="試聽曲目"></select>
+                    <div class="mix-choice">
+                        <select id="mix-select" aria-label="試聽編曲"></select>
+                        <button type="button" id="listen" aria-pressed="false">▶ 試聽</button>
+                    </div>
+                    <small id="preview-detail">選擇曲目與戰況，試聽各段編曲。</small>
+                </div>
                 <div class="drawer-toggles">
                     <button type="button" id="drawer-sound">♪ 音效：開</button>
                     <button type="button" id="drawer-fullscreen">⛶ 全螢幕</button>
@@ -148,7 +174,7 @@
 
             <details class="drawer-section guide">
                 <summary>機甲裝備與操作手冊</summary>
-                <div class="equipment"><b>ϟ</b><p><strong>分支電弧</strong>瞄準首個目標，自動串連鄰近敵人。跳躍傷害逐次遞減。</p></div>
+                <div class="equipment"><b>ϟ</b><p><strong>分支電弧</strong>移動滑鼠或在觸控螢幕按住戰場瞄準。按 Q 或放開手指恢復自動瞄準。命中後會串連鄰近敵人，傷害逐次遞減。</p></div>
                 <div class="equipment"><b>»</b><p><strong>相位衝刺</strong>穿越敵人與彈幕。移動中沿前進方向，靜止時沿瞄準方向。</p></div>
                 <div class="equipment gold"><b>⬡</b><p><strong>能量連鎖</strong>射擊金色能量柱，引爆周圍敵群。爆炸不會傷害機甲。</p></div>
                 <p><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> 移動 · 滑鼠瞄準 · 自動射擊<br>
@@ -173,12 +199,12 @@
 <script src="../music.js?v=2" defer></script>
 <script src="./data.js?v=2" defer></script>
 <script src="./storage.js?v=1" defer></script>
-<script src="./engine.js?v=2" defer></script>
+<script src="./engine.js?v=3" defer></script>
 <script src="../neon-glow.js?v=1" defer></script>
 <script src="../arcade-fx.js?v=1" defer></script>
-<script src="./renderer.js?v=3" defer></script>
-<script src="./input.js?v=3" defer></script>
-<script src="./music.js?v=1" defer></script>
-<script src="./game.js?v=6" defer></script>
+<script src="./renderer.js?v=4" defer></script>
+<script src="./input.js?v=4" defer></script>
+<script src="./music.js?v=2" defer></script>
+<script src="./game.js?v=7" defer></script>
 </body>
 </html>

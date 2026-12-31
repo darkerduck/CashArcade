@@ -77,13 +77,19 @@
                 if(this.stats.deathDamage)this.queueBlast(target,this.stats.radius,this.stats.deathDamage*this.stats.blastMultiplier);
             }
         }
-        fire() {
-            const p=this.player,d={x:p.aimX,y:p.aimY},targets=[...this.enemies,...this.pillars].filter(e=>!e.dead);
+        // Use this same query for the targeting reticle and the live shot.
+        firstTarget(targets = [...this.enemies, ...this.pillars]) {
+            const p=this.player,d={x:p.aimX,y:p.aimY};
             let first=null,firstT=Infinity;
             // Ray/circle entry distance selects the physically first hit, not the nearest centre.
-            for(const e of targets){const x=e.x-p.x,y=e.y-p.y,t=x*d.x+y*d.y,perp=x*x+y*y-t*t,r=e.r+5;
+            for(const e of targets){if(e.dead)continue;const x=e.x-p.x,y=e.y-p.y,t=x*d.x+y*d.y,perp=x*x+y*y-t*t,r=e.r+5;
                 if(perp>r*r)continue;const entry=Math.max(0,t-Math.sqrt(Math.max(0,r*r-perp)));
                 if(t+r>=0&&entry<firstT&&entry<=440){first=e;firstT=entry;}}
+            return first;
+        }
+        fire() {
+            const p=this.player,d={x:p.aimX,y:p.aimY},targets=[...this.enemies,...this.pillars].filter(e=>!e.dead);
+            const first=this.firstTarget(targets);
             const points=[{x:p.x,y:p.y}],hit=new Set();let e=first,damage=this.stats.damage;
             for(let hop=0;e&&hop<=this.stats.jumps;hop++){
                 hit.add(e.id);points.push({x:e.x,y:e.y});this.damage(e,damage);damage*=.72;
@@ -174,7 +180,13 @@
             dt=Math.min(dt,1/30);this.time+=dt;this.elapsed+=dt;const p=this.player;
             const mx=Number.isFinite(input.dx)?input.dx:0,my=Number.isFinite(input.dy)?input.dy:0,len=Math.max(1,Math.hypot(mx,my));
             p.moveX=mx/len;p.moveY=my/len;
-            if(input.autoAim){const near=this.enemies.filter(e=>!e.dead).sort((a,b)=>distance(a,p)-distance(b,p))[0];
+            if(input.autoAim){
+                let near=null, nearest=Infinity;
+                for(const enemy of this.enemies){
+                    if(enemy.dead)continue;
+                    const range=distance(enemy,p);
+                    if(range<nearest){nearest=range;near=enemy;}
+                }
                 if(near){const d=direction(near.x-p.x,near.y-p.y);p.aimX=d.x;p.aimY=d.y;}}
             else if(Number.isFinite(input.aimX)&&Number.isFinite(input.aimY)){const d=direction(input.aimX-p.x,input.aimY-p.y);p.aimX=d.x;p.aimY=d.y;}
             p.invulnerable=Math.max(0,p.invulnerable-dt);

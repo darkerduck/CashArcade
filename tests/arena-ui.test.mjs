@@ -49,3 +49,57 @@ test('post-boss transition freezes on blur, does not resume music, and victory c
 });
 test('storage failure displays warning and free play/retry remains available',()=>{const h=harness(new Map(),true);assert.match(h.element('storage-note').textContent,/無法/);h.click('start');h.tick(20);assert.equal(h.game.state,'running');h.key('r');h.tick();assert.ok(h.game.time<.1);});
 test('coordinate conversion accounts for letterboxing',()=>{const h=harness(),canvas={getBoundingClientRect:()=>({left:10,top:20,width:900,height:720})};const p=h.scope.NeonArenaInput.point(canvas,460,380);assert.equal(p.x,360);assert.equal(p.y,360);});
+
+test('audition respects user gesture, selected arrangement, focus loss, volume and start',()=>{
+    const h=harness(), track=h.element('track-select'), mix=h.element('mix-select');
+    h.click('open-music');
+    assert.equal(track.children.length,6);assert.equal(mix.children.length,3);
+    track.value='12';track.fire('change');mix.value='overload';mix.fire('change');
+    assert.equal(h.music.length,0);
+    h.click('listen');assert.deepEqual(h.music.at(-1),['start',12,'overload']);
+    h.event('blur');assert.deepEqual(h.music.at(-1),['pause']);
+    h.click('listen');const slider=h.element('music-volume');slider.value='0';slider.fire('input');
+    assert.equal(h.element('listen').disabled,true);assert.deepEqual(h.music.at(-1),['pause']);
+    slider.value='60';slider.fire('input');h.click('listen');h.click('drawer-resume');h.tick();
+    assert.deepEqual(h.music.slice(-2),[['pause'],['start',1,0]]);
+    h.click('menu-toggle');assert.equal(h.element('audition').hidden,true);
+    h.click('listen');assert.equal(h.music.at(-1)[0],'pause');
+    h.click('drawer-close');assert.equal(h.music.at(-1)[0],'resume');
+});
+
+test('just visiting the cover or listening never creates a checkpoint',()=>{
+    const h=harness();h.click('open-music');h.click('listen');h.event('pagehide');
+    assert.equal(h.storage.has('casharcade-arena-checkpoint-v1'),false);
+    assert.equal(h.element('listen')['aria-pressed'],'false');
+});
+
+test('each wave ramps its arrangement once per threshold, retries reset it and boss overload wins',()=>{
+    const h=harness();h.click('start');h.tick();
+    h.game.spawned=6;h.tick(10);h.game.spawned=11;h.tick(10);
+    assert.deepEqual(h.music.filter(m=>m[0]==='phase'),[['phase','pressure'],['phase','surge']]);
+    h.key('r');h.tick();assert.deepEqual(h.music.at(-1),['start',1,0]);
+    for(let n=0;n<4;n++)h.game.addEnemy('guard',50+n*100,80);
+    h.tick(5);assert.deepEqual(h.music.at(-1),['phase','pressure']);
+    for(let i=0;i<3;i++){h.game.complete();h.tick(50);h.element('upgrades').children[0].fire('click');h.tick();}
+    const boss=h.game.boss;assert.equal(h.game.wave,4);
+    boss.hp=boss.maxHp*.6;h.tick(8);assert.equal(h.element('progress')['aria-valuenow'],'60');
+    boss.hp=boss.maxHp*.26;h.tick(10);
+    assert.deepEqual(h.music.filter(m=>m[0]==='phase').slice(-2),[['phase','pressure'],['phase','overload']]);
+    assert.equal(h.element('progress')['aria-valuenow'],'26');
+    assert.match(h.element('hud-status').textContent,/過載/);
+});
+
+test('touch manual aim is independent of joystick and returns to nearest enemy on release or cancellation',()=>{
+    const h=harness();h.click('start');h.tick();h.game.fireTimer=10;
+    h.game.addEnemy('guard',230,490);
+    const stick=h.element('joystick'),canvas=h.element('game-canvas');
+    const drag={pointerId:1,pointerType:'touch',clientX:360,clientY:200,button:0,preventDefault(){}};
+    stick.fire('pointerdown',drag);h.tick(2);assert.ok(h.game.player.aimX<0);
+    for(const event of ['pointerup','pointercancel','lostpointercapture']){
+        canvas.fire('pointerdown',{...drag,pointerId:2});h.tick(2);assert.ok(h.game.player.aimX>0);
+        canvas.fire(event,{pointerId:3});h.tick();assert.ok(h.game.player.aimX>0);
+        canvas.fire(event,{pointerId:2});h.tick();assert.ok(h.game.player.aimX<0);assert.ok(h.game.player.moveX>.9);
+    }
+    canvas.fire('pointermove',{...drag,pointerType:'mouse'});h.tick();assert.ok(h.game.player.aimX>0);
+    h.key('q');h.tick();assert.ok(h.game.player.aimX<0);
+});

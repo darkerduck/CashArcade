@@ -104,9 +104,11 @@ CSS 顯示尺寸不等於遊戲座標。修改拖曳／瞄準時，先用 Canvas
 
 引擎狀態為 `running / upgrade / lost / won`；控制器另管理 `ready / paused / transition`。頭目解體轉場不更新規則，暫停時連轉場計時也凍結。開局／重試／恢復清除按鍵及觸控，滑桿保留原生鍵盤行為。
 
-電弧以射線與圓形交點選第一個目標，每次攻擊用 ID 集合排除重複跳躍。爆炸消費佇列快照，新爆炸下次更新才執行，死亡標記阻止反覆引爆／計分。能量柱與裝飾沒有玩家碰撞。敵人上限 100、敵彈 240、規則殘影 60、視覺殘影 40、粒子 240、光環 32。
+瞄準指示和電弧射擊都呼叫 `firstTarget()`，以射線與圓形交點選第一個目標，每次攻擊用 ID 集合排除重複跳躍。爆炸消費佇列快照，新爆炸下次更新才執行，死亡標記阻止反覆引爆／計分。能量柱與裝飾沒有玩家碰撞。敵人上限 100、敵彈 240、規則殘影 60、視覺殘影 40、粒子 240、光環 32。
 
-`NeonArenaScore.profile(wave, phase)` 提供六首獨立主題；`phase('overload')` 利用共用音樂排程在下一小節加強編曲。首頁強襲使用無文字封面 `assets/covers/assault.jpg`（舊 `assault.svg` 僅保留為歷史稿）、突圍使用原創 `assets/covers/arena.svg`，遊戲內以 Canvas 繪製。`node tests/serve.mjs` 啟動預覽並支援 `/CashArcade/` 子路徑。
+每首 `NeonArenaScore` 主題有 16 小節，使用共用音樂排程與自訂鼓花（`fills: false`）。普通波增援到 35% 或場上有 4 個敵人時進入 `pressure`，到 72% 或 7 個敵人時進入 `surge`。頭目生命降至 65% 進入 `pressure`，低於 30% 進入 `overload`。同波只往上切換，下一小節生效。試聽與實戰共用音量、靜音與合成器，試聽僅在開場可用。
+
+首頁強襲使用無文字封面 `assets/covers/assault.jpg`（舊 `assault.svg` 僅保留為歷史稿）、突圍大廳與開場共用 `assets/covers/arena.jpg`（回合內使用 Canvas），另有[生成提示](../assets/covers/arena-prompt.txt)。`node tests/serve.mjs` 啟動預覽並支援 `/CashArcade/` 子路徑。
 
 ## 音效與配樂介面
 
@@ -317,7 +319,7 @@ globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1 });
 
 公開網站位於 `/CashArcade/`，所以站內資源使用 `./`、`../`；不要用 `/audio.js` 或 `/snake/` 這類會跑到網域根目錄的絕對路徑。付款 Origin 是網域層級，和遊戲路徑不同，詳見[付款文件](STORAGE_AND_PAYMENTS.md)。
 
-封面保留 `assets/covers/{snake,breakout,flappy,missile,assault,drift,circuit,gravity,reactor,prism,pulse,asteroids,bubbles,aurora,cogfront,afterglow,ferry,sixfold,heist,express,tidekeeper,thunder,cuts,glyphshift,dragon,glass,witness}.jpg` 與 `assets/covers/arena.svg`（其中 `afterglow`、`sixfold` 由專案內 Three.js 場景算繪）。Logo 原始圖與生成提示見 [README 的品牌素材說明](../README.md#brand)，不要把來源不明的圖像、音樂或字型放進專案。配樂／音效即時合成，試聽頁下載的 WAV 是臨時產物，不是遊戲執行需要的素材。
+封面保留 `assets/covers/{snake,breakout,flappy,missile,assault,drift,circuit,gravity,reactor,prism,pulse,arena,asteroids,bubbles,aurora,cogfront,afterglow,ferry,sixfold,heist,express,tidekeeper,thunder,cuts,glyphshift,dragon,glass,witness}.jpg`（其中 `afterglow`、`sixfold` 由專案內 Three.js 場景算繪）。Logo 原始圖與生成提示見 [README 的品牌素材說明](../README.md#brand)，不要把來源不明的圖像、音樂或字型放進專案。配樂／音效即時合成，試聽頁下載的 WAV 是臨時產物，不是遊戲執行需要的素材。
 
 修改正式靜態資源時，同步檢查所有引用頁的 `?v=`；共用音訊或圖示可能同時被多款遊戲、首頁及驗收頁引用。只調整版本號不能取代部署內容核對。Manifest 為 `display: browser`，不可僅因存在 manifest 就聲稱支援離線遊玩。
 

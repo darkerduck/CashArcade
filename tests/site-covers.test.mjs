@@ -9,11 +9,6 @@ test('homepage resolves twenty-eight covers, including the approved text-free As
     const covers = [...html.matchAll(/<img\b[^>]*src="(\.\/assets\/covers\/[^"?]+)(?:\?[^"\s]*)?"[^>]*>/g)];
     assert.equal(covers.length, 28);
     for (const [tag, src] of covers) {
-        if (src.endsWith('/arena.svg')) {
-            const svg = readFileSync(new URL(src, root), 'utf8');
-            assert.match(svg, /<svg/); assert.doesNotMatch(svg, /<text[ >]/i);
-            continue;
-        }
         assert.match(src, /\.jpg$/);
         assert.match(tag, /width="1672" height="941"/);
         const bytes = readFileSync(new URL(src, root));
@@ -21,6 +16,9 @@ test('homepage resolves twenty-eight covers, including the approved text-free As
     }
     assert.ok(html.includes('./assets/covers/assault.jpg?v=1'));
     assert.ok(!html.includes('./assets/covers/assault.svg'));
+    assert.ok(html.includes('./assets/covers/arena.jpg?v=1'));
+    assert.ok(readFileSync(new URL('arena/index.html', root), 'utf8').includes('../assets/covers/arena.jpg?v=1'));
+    assert.ok(existsSync(new URL('assets/covers/arena-prompt.txt', root)));
 });
 
 test('both documents retain the same no-text cover rule and published asset provenance', () => {

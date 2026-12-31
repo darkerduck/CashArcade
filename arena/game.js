@@ -25,12 +25,12 @@
     } catch {}
 
     const renderer = new NeonArenaRenderer($('game-canvas'));
-    const GLOW = { strength: 1.35, spread: 1.15, threshold: .54, gain: 1 };
+    const GLOW = { strength: 1.05, spread: 1.05, threshold: .58, gain: 1 };
     const sound = CashArcadeAudio.create({ storageKey: 'casharcade-arena-sound-muted', toggleButton: $('sound-toggle'), outputLevel: .6, musicMix: true });
     const music = CashArcadeMusic.create({
         score: NeonArenaScore, storagePrefix: 'casharcade-arena-music',
         toggleButton: $('music-toggle'), volumeInput: $('music-volume'), volumeLabel: $('music-volume-value'),
-        trackLabel: $('music-track'), audioOutput: sound.musicOutput, initialLevel: game.wave
+        trackLabel: $('music-track'), audioOutput: sound.musicOutput, initialLevel: game.wave, fills: false
     });
     const input = NeonArenaInput.create({
         canvas: $('game-canvas'), joystick: $('joystick'), knob: $('stick-knob'), dash: $('dash'),
@@ -42,10 +42,75 @@
         active: () => mode === 'running'
     });
 
+    // Preview shares the battle synth and volume. Only the title screen can
+    // audition tracks, so it can never replace the cursor of a paused wave.
+    const tracks = $('track-select'), mixes = $('mix-select'), listen = $('listen');
+    let listening = false, musicStage = 0;
+    function addOption(select, value, text) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = text;
+        select.append(option);
+    }
+    for (const level of [1, 4, 5, 8, 9, 12]) {
+        const p = NeonArenaScore.profile(level);
+        addOption(tracks, level, '0' + (p.index + 1) + '  /  ' + p.name + (p.boss ? '　頭目' : ''));
+    }
+    tracks.value = String(game.boss ? game.wave : game.config.sector * 4 + 1);
+
+    function loadMixes() {
+        mixes.replaceChildren();
+        const boss = NeonArenaScore.profile(tracks.value).boss;
+        for (const key of ['base', 'pressure', boss ? 'overload' : 'surge']) {
+            addOption(mixes, key, NeonArenaScore.profile(tracks.value, key).stage);
+        }
+        mixes.value = 'base';
+    }
+    function previewInfo() {
+        const p = NeonArenaScore.profile(tracks.value, mixes.value);
+        const available = $('music-toggle').getAttribute?.('aria-pressed') !== 'false' && $('music-volume').value !== '0';
+        listen.disabled = !available;
+        listen.textContent = listening ? '■ 停止' : '▶ 試聽';
+        listen.setAttribute('aria-pressed', String(listening));
+        $('preview-detail').textContent = !available ? '請先開啟音樂並調高音量。' :
+            ['主旋律、低音與鼓組', '加入對答旋律與和弦', p.boss ? '加速、密集分解和弦與鼓花' : '密集分解和弦與鼓花'][p.intensity];
+        if (!listening && mode === 'ready') $('music-track').textContent = p.label + ' · 待命';
+    }
+    function preview(on) {
+        if (on && (!drawerOpen || mode !== 'ready' || listen.disabled)) return;
+        if (on) {
+            sound.resume();
+            music.start(Number(tracks.value), mixes.value);
+        } else if (listening) music.pause();
+        listening = on;
+        previewInfo();
+    }
+    loadMixes();
+    listen.addEventListener('click', () => preview(!listening));
+    tracks.addEventListener('change', () => { loadMixes(); preview(listening); });
+    mixes.addEventListener('change', () => preview(listening));
+    $('music-volume').addEventListener('input', syncAudioUi);
+
+    // Escalate at bar boundaries. A crowded arena can bring in the next
+    // layer early. Never toggle it off mid-phrase when a chain wipes a group.
+    function updateScore() {
+        const boss = game.boss, ratio = boss ? boss.hp / boss.maxHp : game.spawned / game.config.count;
+        const count = game.enemies.length;
+        let stage = 0;
+        if (boss) stage = boss.overload ? 2 : ratio <= .65 ? 1 : 0;
+        else if (ratio >= .72 || count >= 7) stage = 2;
+        else if (ratio >= .35 || count >= 4) stage = 1;
+        if (stage <= musicStage) return;
+        musicStage = stage;
+        music.phase(stage === 1 ? 'pressure' : boss ? 'overload' : 'surge');
+    }
+
     function syncAudioUi() {
         const sfxOn = typeof sound.isMuted === 'function' ? !sound.isMuted() : !sfxMuted;
         $('drawer-sound').textContent = sfxOn ? '♪ 音效：開' : '♪ 音效：關';
         $('drawer-sound').setAttribute('aria-pressed', String(sfxOn));
+        if (listening && ($('music-volume').value === '0' || $('music-toggle').getAttribute?.('aria-pressed') === 'false')) preview(false);
+        else previewInfo();
         const musicAttr = $('music-toggle').getAttribute?.('aria-pressed');
         const musicOn = musicAttr !== undefined && musicAttr !== null ? musicAttr !== 'false' : !musicMuted;
         $('music-quick').setAttribute('aria-pressed', String(musicOn));
@@ -71,10 +136,13 @@
         }
     }
 
-    function openDrawer() {
+    function openDrawer(view = 'tactics') {
         if (drawerOpen) return;
         lastFocusBeforeDrawer = document.activeElement;
         drawerOpen = true;
+        drawer.dataset.view = view === 'music' ? 'music' : 'tactics';
+        $('drawer-body').scrollTop = 0;
+        $('audition').hidden = mode !== 'ready';
         if (mode === 'running' || mode === 'transition') {
             pausedByDrawer = true;
             pause(true);
@@ -93,6 +161,7 @@
 
     function closeDrawer({ resume: shouldTryResume = true } = {}) {
         if (!drawerOpen) return false;
+        if (listening) preview(false);
         drawerOpen = false;
         machine.dataset.drawer = 'closed';
         setBackgroundInert(false);
@@ -193,7 +262,7 @@
 
     function overlay(title, message, button) {
         $('overlay').hidden = false;
-        $('overlay-kicker').textContent = 'ONE MECH. TWELVE WAVES.';
+        $('overlay-kicker').textContent = 'NEON BREACH  /  WAVE ' + String(game.wave).padStart(2, '0');
         $('overlay-title').textContent = title;
         $('overlay-message').textContent = message;
         $('start').textContent = button;
@@ -205,12 +274,40 @@
         $('live').textContent = title;
     }
 
+    const waveTips = [
+        '瞄準金色能量柱，引爆附近敵人。', '紅色虛線是衝撞路線，往側邊閃。', '先解決遠程射手，保留衝刺躲子彈。',
+        '側移躲過鋸輪，再衝過扇形彈幕。', '拉開與守衛的距離，從彈幕間穿過。', '分裂機會一分為二，靠連鎖電弧清場。',
+        '引敵人靠近金柱，再連鎖引爆。', '順著箭頭移動，或衝刺穿越旋轉光束。', '讓敵群靠攏，串連更多目標。',
+        '避開牆角，保留衝刺的空間。', '先清射手，留意重裝守衛的三連彈。', '離開交叉光束，從彈幕空隙反擊。'
+    ];
+    function updateMeters() {
+        const cells = $('armor-cells'), player = game.player;
+        const aiming = input.value().autoAim ? '自動瞄準' : '手動瞄準';
+        $('aim-status').textContent = aiming;
+        $('keyboard-aim').textContent = aiming === '自動瞄準' ? '滑鼠瞄準' : 'Q 自動瞄準';
+        if (cells.children.length !== game.stats.maxHp) {
+            cells.replaceChildren();
+            for (let i = 0; i < game.stats.maxHp; i++) cells.append(document.createElement('i'));
+        }
+        for (let i = 0; i < cells.children.length; i++) cells.children[i].dataset.filled = String(i < game.hp);
+        machine.dataset.low = String(game.hp <= 2);
+        machine.dataset.boss = String(Boolean(game.boss));
+        const charge = 1 - player.recharge / game.stats.cooldown;
+        $('dash').style.setProperty?.('--charge', (charge * 360) + 'deg');
+        $('dash-label').textContent = player.charges ? '衝刺' : player.recharge.toFixed(1) + 's';
+        const tip = game.beams.some(b => b.warning > 0) ? '光束蓄力中，離開警戒線！'
+            : game.boss?.windup > 0 ? '注意衝撞，往兩側閃！'
+            : game.hp <= 2 ? '裝甲不足，衝刺時可穿過彈幕。' : waveTips[game.wave - 1];
+        if ($('battle-tip').textContent !== tip) $('battle-tip').textContent = tip;
+    }
+
     function hud() {
         machine.dataset.mode = mode;
         machine.dataset.sector = String(game.config.sector);
         $('score').textContent = String(game.score).padStart(6, '0');
         $('best').textContent = String(Math.max(best, game.score)).padStart(6, '0');
         $('health').textContent = `${Math.max(0, game.hp)} / ${game.stats.maxHp}`;
+        updateMeters();
         $('health').style.color = game.hp <= 2 ? 'var(--danger)' : 'var(--cyan)';
         const waveText = `${String(game.wave).padStart(2, '0')} / 12`;
         const sectorText = NeonArenaData.sectors[game.config.sector];
@@ -234,14 +331,17 @@
         $('retry').disabled = retryDisabled;
         $('retry-quick').disabled = retryDisabled;
 
-        const progress = game.boss ? 100 * (1 - Math.max(0, game.boss.hp) / game.boss.maxHp) : 100 * game.spawned / game.config.count;
+        const progress = game.boss ? 100 * Math.max(0, game.boss.hp) / game.boss.maxHp
+            : game.config.count ? 100 * game.spawned / game.config.count : 0;
         $('progress-fill').style.width = `${progress}%`;
         $('progress').setAttribute('aria-valuenow', String(Math.round(progress)));
-        $('progress').setAttribute('aria-label', game.boss ? '頭目擊破進度' : '本波生成進度');
+        $('progress').setAttribute('aria-label', game.boss ? '頭目剩餘生命' : '本波生成進度');
 
         if (mode === 'running') {
-            const st = game.boss ? `${game.config.boss}${game.boss.overload ? ' · 過載！留意暖色預警' : ''}` : `入口 ${game.spawned} / ${game.config.count} · 場上 ${game.enemies.length} · ${Math.floor(game.time)}s`;
-            $('status').textContent = st;
+            updateScore();
+            const st = game.boss ? `${game.config.boss} ${Math.ceil(progress)}%${game.boss.overload ? ' · 過載' : ''}`
+                : `增援 ${game.spawned}/${game.config.count} · 場上 ${game.enemies.length}`;
+            $('status').textContent = st + ' · ' + Math.floor(game.time) + ' 秒';
             $('hud-status').textContent = st;
         } else {
             $('hud-status').textContent = $('status').textContent;
@@ -256,9 +356,9 @@
         renderer.consume(events);
         const effects = { arc: 'arenaArc', chain: 'arenaChain', dash: 'arenaDash', explode: 'arenaExplosion', hurt: 'arenaHurt', shield: 'arenaShield', upgrade: 'arenaUpgrade', boss: 'arenaBoss', bossAttack: 'arenaBoss', bossDown: 'arenaBossDown', overload: 'arenaBoss', lost: 'lose', won: 'win', waveClear: 'level' };
         for (const e of events) {
-            if (effects[e.type]) sound.play(effects[e.type]);
-            if (e.type === 'overload') music.phase('overload');
-            if (['hurt', 'explode', 'bossDown'].includes(e.type)) music.duck();
+            if (effects[e.type] && (e.type !== 'arc' || e.ids.length)) sound.play(effects[e.type]);
+            if (e.type === 'overload') updateScore();
+            if (['hurt', 'shield', 'explode', 'bossAttack', 'bossDown'].includes(e.type)) music.duck();
         }
     }
 
@@ -274,8 +374,10 @@
             const b = document.createElement('button');
             b.className = 'upgrade';
             b.dataset.upgrade = u.id;
+            b.dataset.route = u.route;
+            b.dataset.key = String(idx + 1);
             const rank = document.createElement('span'), name = document.createElement('strong'), effect = document.createElement('span');
-            rank.className = 'rank'; rank.textContent = `[${idx + 1}] ${u.route} / Lv.${u.level} → ${u.level + 1} · 上限 ${u.max}`;
+            rank.className = 'rank'; rank.textContent = `${u.route}　Lv.${u.level} → ${u.level + 1} / ${u.max}`;
             name.textContent = u.name;
             effect.className = 'effect'; effect.textContent = u.effect;
             b.append(rank, name, effect);
@@ -293,8 +395,9 @@
 
     function activate() {
         closeDrawer({ resume: false });
-        mode = 'running'; clear(); renderer.reset();
+        mode = 'running'; machine.dataset.mode = mode; clear(); renderer.reset(); renderer.resize();
         $('overlay').hidden = true;
+        musicStage = 0;
         sound.resume(); music.start(game.wave, 0); consume();
         hud(); showChrome(); syncAudioUi();
         $('game-canvas').focus({ preventScroll: true });
@@ -373,6 +476,10 @@
     $('overlay-retry').addEventListener('click', retry);
     $('pause').addEventListener('click', togglePause);
     $('overlay-menu').addEventListener('click', openDrawer);
+    $('open-music').addEventListener('click', () => {
+        openDrawer('music');
+        tracks.focus({ preventScroll: true });
+    });
     $('menu-toggle').addEventListener('click', toggleDrawer);
     $('edge-tab').addEventListener('click', openDrawer);
     $('drawer-close').addEventListener('click', () => closeDrawer());
@@ -411,6 +518,7 @@
     document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
     const onInterrupt = () => {
+        if (listening) preview(false);
         clear();
         if (pausedByDrawer) {
             pausedByDrawer = false;
@@ -422,7 +530,7 @@
     };
     window.addEventListener('blur', onInterrupt);
     document.addEventListener('visibilitychange', () => { if (document.hidden) onInterrupt(); });
-    window.addEventListener('pagehide', () => { persist(); music.pause(); });
+    window.addEventListener('pagehide', () => { onInterrupt(); if (mode !== 'ready') persist(); music.pause(); });
     window.addEventListener('resize', () => { clear(); renderer.resize(); });
 
     function frame(now) {
@@ -452,10 +560,11 @@
         requestAnimationFrame(frame);
     }
 
+    $('cover-best').textContent = String(best).padStart(6, '0');
     if (restored) {
         overlay(
-            '機甲記錄已恢復',
-            restored.kind === 'upgrade' ? `第 ${game.wave} 波已完成。繼續選擇已保存的三項升級。` : `從第 ${game.wave} 波起點恢復：裝甲 ${game.hp}，分數 ${game.score}。`,
+            '',
+            restored.kind === 'upgrade' ? `第 ${game.wave} 波已過關，繼續選擇升級。` : `第 ${game.wave} 波  /  ${NeonArenaData.sectors[game.config.sector]}　裝甲 ${game.hp} / ${game.stats.maxHp}`,
             '繼續戰役'
         );
     }

@@ -122,3 +122,36 @@ test('six distinct music motifs produce finite notes; overload adds arrangement 
     for(const p of profiles)for(let i=0;i<128;i++)for(const n of score.notesForStep(p,i)){assert.ok(Number.isFinite(n.note)&&Number.isFinite(n.level)&&n.length>0);}
     for(const wave of [4,8,12]){const base=score.profile(wave),rage=score.profile(wave,'overload');assert.ok(rage.intensity>base.intensity);assert.ok(rage.bpm>base.bpm);assert.ok(score.notesForStep(rage,1).length>score.notesForStep(base,1).length);}
 });
+
+test('targeting indicator uses the exact ray seen by fire and never consumes a shot',()=>{
+    const g=isolated(),p=g.player;Object.assign(p,{x:100,y:260,aimX:1,aimY:0});
+    const far=g.addEnemy('guard',565,260);assert.equal(g.firstTarget(),far);
+    far.x=570;assert.equal(g.firstTarget(),null);
+    const pillar={id:++g.serial,kind:'pillar',x:220,y:260,r:18,hp:36,maxHp:36};g.pillars=[pillar];
+    g.addEnemy('swarm',242,260);
+    const before=JSON.stringify(g);assert.equal(g.firstTarget(),pillar);assert.equal(JSON.stringify(g),before);
+    assert.equal(g.fire()[0],pillar.id);g.fire();assert.notEqual(g.firstTarget(),pillar);
+});
+
+test('all 18 arrangements retain distinct voices, finite levels, dynamic phrasing and bounded event density',()=>{
+    const score=scope.NeonArenaScore;
+    const bars=p=>Array.from({length:256},(_,i)=>score.notesForStep(p,i));
+    for (const wave of [1,4,5,8,9,12]){
+        const profiles=[0,'pressure',wave%4?'surge':'overload'].map(phase=>score.profile(wave,phase));
+        const parts=profiles.map(bars);
+        assert.deepEqual(profiles.map(p=>p.intensity),[0,1,2]);
+        assert.equal(profiles[1].bpm,profiles[0].bpm);
+        for (const part of parts) {
+            const notes=part.flat(),voices=new Set(notes.map(e=>e.voice));
+            assert.ok(['lead','bass','pad','echo','arp','kick','snare','hat','crash'].every(v=>voices.has(v)));
+            assert.ok(notes.every(e=>Number.isFinite(e.note)&&e.note>=0&&e.note<128&&e.length>0&&e.level>0&&e.level<=1.2));
+            assert.ok(part.every(events=>events.length<=10));
+            assert.notDeepEqual(part.slice(0,128),part.slice(128));
+        }
+        const count=(index,voice)=>parts[index].flat().filter(n=>n.voice===voice).length;
+        assert.ok(count(1,'echo')>count(0,'echo'));
+        assert.ok(count(1,'pad')>count(0,'pad'));
+        assert.ok(count(2,'arp')>count(1,'arp'));
+        if(wave%4)assert.notDeepEqual(parts[0].slice(0,64),bars(score.profile(wave+1)).slice(0,64));
+    }
+});

@@ -8,6 +8,7 @@
 
 | 遊戲 | 免費操作 | 需解鎖的新局 | 重載行為 |
 | --- | --- | --- | --- |
+| 星火玻璃工坊 | 委託、創作、展覽館、下載與重試 | 無 | 每種模式各一份草稿、星數和 48 個展位 |
 | 巨龍分贓大會 | 分寶、選牌、戰役、錦標賽、同機雙人與重試 | 無 | 三種模式分開保存未完成的牌局、戰役星數和戰績 |
 | 偏旁大挪移 | 換字、試走、提示、重來 | 無 | 回主畫面，可續接字盤，保留最佳星數、隱印與圖鑑 |
 | 三刀造橋局 | 施工、沙盒、回放、重試 | 無 | 回主選單，保留選關與星數 |
@@ -76,6 +77,7 @@
 | localStorage | `casharcade-heist-v1` | 八秒共犯的關卡、星星、最速紀錄、最少分身數、已確認錄影和各關最近一次通關回放 |
 | localStorage | `casharcade-heist-muted` | 八秒共犯的音效靜音 |
 | localStorage | `casharcade-heist-theme` | 八秒共犯的介面明暗，預設深色 |
+| localStorage | `casharcade-glass-v1` | 星火玻璃工坊委託星數、委託與創作草稿、展覽館的作品資料 |
 | localStorage | `casharcade-dragon-v1` | 巨龍分贓大會的三種模式、分牌草稿、最高星數與戰績 |
 | localStorage | `casharcade-glyphshift-v1` | 偏旁大挪移的關卡、星數、隱印、收字與當前字盤 |
 | localStorage | `casharcade-cuts-v1` | 三刀造橋局的續玩關卡與 30 關最高星數 |
@@ -90,9 +92,14 @@
 | localStorage | `casharcade-{game}-muted`／`-volume` | 碎星獵手、光泡連鎖、極光疾馳的配樂靜音與音量（前綴不含 `-music`） |
 | localStorage，由 SDK 管理 | `cashlink.arcade.v1.<publishableKey>` | SDK 恢復資料；蛇／打磚塊只探測此鍵存在，不解析或自行修改內容 |
 
-音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`、`express`、`tidekeeper`、`thunder`、`cuts`、`glyphshift`、`dragon`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
+音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`、`express`、`tidekeeper`、`thunder`、`cuts`、`glyphshift`、`dragon`、`glass`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
 
-上述 23 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 20 款與 `heist` 共用另一種格式。也就是說，24 款獨立保存配樂偏好的遊戲中，這三款以外的 21 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+上述 24 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 21 款與 `heist` 共用另一種格式。也就是說，25 款獨立保存配樂偏好的遊戲中，這三款以外的 22 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+
+### 星火玻璃工坊
+
+- `casharcade-glass-v1` 保存 30 件委託各自的最高星數、兩份草稿和最多 48 件展品。完成後要按「收入展覽館」才保留作品。操作復原只存在這次工作台。展品和草稿僅存在目前網站及瀏覽器。
+- `casharcade-glass-music-muted`、`casharcade-glass-music-volume`、`casharcade-glass-sound-muted` 保存音訊偏好。全程免費，存檔異常時保留原資料並改在分頁內繼續。
 
 ### 巨龍分贓大會
 

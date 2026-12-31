@@ -1,6 +1,6 @@
 # CashArcade
 
-一座使用 HTML、CSS、JavaScript、Canvas 與 Web Audio API 製作的純前端瀏覽器街機，目前有二十六款遊戲、原創合成配樂與獨立音效設定。除夜市別翻船保留亮暗主題切換、八秒共犯可切換介面明暗外，首頁與其餘遊戲固定深色。除蒸汽前線外各款遊戲在深色下都有霓虹燈光暈（23 款 2D 遊戲共用 [neon-glow.js](neon-glow.js) 後製，3D 貪吃蛇使用 Three.js bloom，八秒共犯用局部光暈標示機關）。碎星獵手、霓虹突圍、重力快遞、光路拼接與電路迷城另有共用的街機手感特效（命中停頓、震動、粒子、得分飄字、關卡字卡），並支援高解析度螢幕。配樂與音效共用合成器，具有疊層音色、立體聲聲像、房間殘響與回音、衍生 pad 與樂句過門鼓。
+一座使用 HTML、CSS、JavaScript、Canvas 與 Web Audio API 製作的純前端瀏覽器街機，目前有二十七款遊戲、原創合成配樂與獨立音效設定。除夜市別翻船保留亮暗主題切換、八秒共犯可切換介面明暗外，首頁與其餘遊戲固定深色。除蒸汽前線外各款遊戲在深色下都有霓虹燈光暈（23 款 2D 遊戲共用 [neon-glow.js](neon-glow.js) 後製，3D 貪吃蛇使用 Three.js bloom，八秒共犯用局部光暈標示機關，星火玻璃工坊以著色器呈現熔融玻璃與折射）。碎星獵手、霓虹突圍、重力快遞、光路拼接與電路迷城另有共用的街機手感特效（命中停頓、震動、粒子、得分飄字、關卡字卡），並支援高解析度螢幕。配樂與音效共用合成器，具有疊層音色、立體聲聲像、房間殘響與回音、衍生 pad 與樂句過門鼓。
 
 🎮 **[進入 CashArcade](https://darkerduck.github.io/CashArcade/)** · [GitHub 原始碼](https://github.com/darkerduck/CashArcade)
 
@@ -8,7 +8,7 @@
 
 | 想了解什麼 | 文件 |
 | --- | --- |
-| 二十六款遊戲的鍵盤／手機操作、玩法、聲音與常見問題 | [玩家指南](docs/PLAYER_GUIDE.md) |
+| 二十七款遊戲的鍵盤／手機操作、玩法、聲音與常見問題 | [玩家指南](docs/PLAYER_GUIDE.md) |
 | 本機環境、檔案分工、關卡、音訊介面與素材維護 | [開發指南](docs/DEVELOPMENT.md) |
 | 哪些操作收費、哪些進度可恢復、儲存鍵與付款錯誤 | [存檔與付款](docs/STORAGE_AND_PAYMENTS.md) |
 | 測試指令、瀏覽器驗收、GitHub Pages 發布與排錯 | [測試與發布](docs/TESTING_AND_DEPLOYMENT.md) |
@@ -55,6 +55,7 @@ Logo以內建image_gen（imagegen技能）生成，採青藍／薄荷綠CA字母
 
 ## 遊戲
 
+- [星火玻璃工坊](https://darkerduck.github.io/CashArcade/glass/)　吹製玻璃、熔入礦色、控制退火。完成 30 件委託，或把自己的作品收藏在展覽館。
 - [巨龍分贓大會](https://darkerduck.github.io/CashArcade/dragon/)　你分成兩堆，對手先選。挑戰六位對手、隨機錦標賽或同機雙人。
 - [偏旁大挪移](https://darkerduck.github.io/CashArcade/glyphshift/)　交換偏旁改寫山水，帶紙鶴走過六章 30 關。六枚隱印、61 字圖鑑。
 - [三刀造橋局](https://darkerduck.github.io/CashArcade/cuts/)　三刀放倒大樓，讓救援車隊通過。六區 30 關、90 星、自由拆除與慢動作回放。
@@ -419,6 +420,12 @@ CashArcade 使用 HTML、CSS、JavaScript、Canvas 與 WebGL 製作，不包含�
 從第 20 號機台進入。第一輪向上踩住青色踏板，按 E 留守。下一輪等分身開門，往右走到懷錶旁，按空白鍵取錶，再往上離場。分身會按原時刻重演按鍵，重錄一人就能改變整隊的配合。每關可分次補滿三星，通關後可跟拍本體或指定的分身，回看哪一刻完成了交接。
 
 六首原創配樂由站內 Web Audio 合成器播放。音符鍵可試聽、調整音量和切換介面明暗，喇叭鍵單獨控制音效。首版全程免費。[無字封面](assets/covers/heist.jpg)以 ImageGen 生成後轉存 JPEG，保留[完整提示](assets/covers/heist-prompt.txt)。
+
+## 星火玻璃工坊 / Glassbreath
+
+[走進工坊](https://darkerduck.github.io/CashArcade/glass/) · [玩家指南](docs/PLAYER_GUIDE.md#星火玻璃工坊) · [五階段與驗收](docs/GLASS.md)
+
+第 27 號機台。按住吹氣、局部回火、拖動夾具，為六款玻璃胚加入礦石色帶和星光。挑戰六章 30 件客製委託，或在自由創作中嘗試不同的造型。作品可旋轉、收藏、換展位與下載圖片。需要 WebGL 2，使用專案內的 Three.js r186，全程免費。
 
 ## 巨龍分贓大會 / Dragon’s Share
 

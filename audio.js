@@ -11,6 +11,15 @@
     const PANS = [0, -.22, .22, -.12, .12];
     const ROOM_SEND = .2;
     const EFFECTS = Object.freeze({
+        // Glassbreath. Air, flame, shears, minerals and annealing.
+        glassBlow: { tones:[[144,203,.4,0,.011,'sine']], noise:[.46,.062,910], minGap:250 },
+        glassFire: { tones:[[93,134,.22,0,.015,'triangle']], noise:[.34,.079,610], minGap:210 },
+        glassJaw: { tones:[[861,632,.078,0,.046,'sine'],[1286,990,.078,.041,.018,'sine']], noise:[.05,.031,1470], minGap:80 },
+        glassOre: { tones:[[1360,1360,.19,0,.042,'sine'],[1770,1770,.18,.058,.023,'sine']], minGap:90 },
+        glassChime: { tones:[[697,697,.22,0,.051,'sine'],[1038,1038,.29,.09,.037,'sine']] },
+        glassCool: { tones:[[682,273,.54,0,.022,'sine']], noise:[.48,.051,1385] },
+        glassBreak: { tones:[[2053,1089,.11,0,.041,'triangle'],[1318,648,.16,.05,.038,'triangle'],[2260,1433,.24,.18,.032,'sine']], noise:[.23,.079,3800] },
+        glassDone: { tones:[[587,587,.45,0,.053,'sine'],[740,740,.48,.12,.042,'sine'],[1109,1109,.6,.26,.035,'sine'],[1479,1479,.59,.45,.025,'sine']] },
         // Dragon's Share. Cards, split piles and treasure combinations.
         dragonPick: { tones: [[510,630,.048,0,.038,'sine']], noise: [.044,.025,3100], minGap: 50 },
         dragonLeft: { tones: [[540,665,.11,0,.052,'triangle']], noise: [.1,.028,1460] },

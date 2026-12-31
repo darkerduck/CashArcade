@@ -10,7 +10,7 @@ const read = path => readFileSync(new URL(path, root), 'utf8');
 const stripComments = source => source.replace(/\/\*[\s\S]*?\*\/|(^|[^:\\])\/\/.*/g, '$1');
 const lightToggleGames = ['ferry','heist'];
 const darkOnlyGames = ['afterglow', 'arena', 'assault', 'asteroids', 'aurora', 'breakout', 'bubbles', 'circuit', 'cogfront',
-    'drift', 'express', 'flappy', 'gravity', 'missile', 'prism', 'pulse', 'reactor', 'sixfold', 'snake', 'tidekeeper', 'thunder', 'cuts', 'glyphshift', 'dragon'];
+    'drift', 'express', 'flappy', 'gravity', 'missile', 'prism', 'pulse', 'reactor', 'sixfold', 'snake', 'tidekeeper', 'thunder', 'cuts', 'glyphshift', 'dragon', 'glass'];
 const pages = [{ name: 'homepage', html: 'index.html', script: 'app.js' },
     ...darkOnlyGames.map(name => ({ name, html: `${name}/index.html`, script: `${name}/${name === 'circuit' ? 'game.mjs' : 'game.js'}` }))];
 
@@ -24,13 +24,13 @@ for (const { name, html, script } of pages) {
         const page = read(html), code = stripComments(read(script));
         assert.doesNotMatch(page, /id="(?:theme|theme-toggle|motion)"|切換亮暗|減少動態/);
         assert.doesNotMatch(code, /casharcade-theme|theme-toggle|\$\('(?:theme|motion)'\)/, 'a saved light preference must not be read');
-        if (name === 'express' || name === 'tidekeeper' || name === 'thunder' || name === 'cuts' || name === 'glyphshift' || name === 'dragon') assert.match(page, /<html[^>]+data-theme="dark"/);
+        if (name === 'express' || name === 'tidekeeper' || name === 'thunder' || name === 'cuts' || name === 'glyphshift' || name === 'dragon' || name === 'glass') assert.match(page, /<html[^>]+data-theme="dark"/);
         else assert.match(code, /documentElement\.dataset\.theme\s*=\s*(?:'dark'|theme)/);
         assert.doesNotMatch(code, /theme\s*=\s*'light'|\?\s*'light'/, 'nothing may switch the page to light');
     });
 
     // Express and Tidekeeper shipped dark-only. Check the static theme and system motion policy.
-    if (name === 'express' || name === 'tidekeeper' || name === 'thunder' || name === 'cuts' || name === 'glyphshift' || name === 'dragon') {
+    if (name === 'express' || name === 'tidekeeper' || name === 'thunder' || name === 'cuts' || name === 'glyphshift' || name === 'dragon' || name === 'glass') {
         test(`${name} keeps a dark playfield and honours reduced motion`, () => {
             assert.match(read(`${name}/style.css`), /color-scheme:dark/);
             assert.match(read(script), /prefers-reduced-motion: reduce/);

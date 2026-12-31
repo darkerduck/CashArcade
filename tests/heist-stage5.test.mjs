@@ -17,11 +17,11 @@ const heistCard=lobby.match(/<article class="game-card heist-card"[\s\S]*?<\/art
 test('lobby retains machine 20 without renumbering or removing any previous game',()=>{
     const cards=[...lobby.matchAll(/<article class="game-card (\w+)-card">[\s\S]*?<\/article>/g)];
     assert.deepEqual(cards.map(m=>m[1]),[
-        'dragon','glyphshift','cuts','thunder','tidekeeper','express','heist','sixfold','ferry','afterglow','cogfront','aurora','bubbles','asteroids','arena','pulse',
+        'glass','dragon','glyphshift','cuts','thunder','tidekeeper','express','heist','sixfold','ferry','afterglow','cogfront','aurora','bubbles','asteroids','arena','pulse',
         'reactor','prism','circuit','gravity','drift','assault','missile','snake','breakout','flappy',
     ]);
     // The original cabinet numbers are stable, even where display order differs.
-    const numbers=[26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,9,10,7,8,6,5,4,1,2,3];
+    const numbers=[27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,9,10,7,8,6,5,4,1,2,3];
     for (const [i,[markup,slug]] of cards.entries()) {
         assert.ok(markup.includes('href="./'+slug+'/"'),slug);
         assert.equal(Number(markup.match(/class="card-number">(\d+)/)[1]),numbers[i],slug);
@@ -29,7 +29,7 @@ test('lobby retains machine 20 without renumbering or removing any previous game
     assert.match(heistCard,/20 \/ EIGHT SECOND HEIST/);
     assert.match(heistCard,/<h2>八秒共犯<\/h2>/);
     assert.match(heistCard,/時間迴圈.*六區三十關.*全程免費/);
-    assert.match(lobby,/26 MACHINES ONLINE/);
+    assert.match(lobby,/27 MACHINES ONLINE/);
 });
 
 test('heist, its dependencies and both lobby links resolve at either deployment depth',()=>{

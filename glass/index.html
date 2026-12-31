@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c1020">
+  <meta name="description" content="靠一口氣吹出自己的銀河。加熱、塑形、融入礦石，在星空下建造專屬玻璃展覽館。">
+  <title>星火玻璃工坊 ｜ CashArcade</title>
+  <link rel="icon" href="../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
+  <link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16">
+  <link rel="icon" href="../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
+  <link rel="manifest" href="../site.webmanifest?v=1">
+  <link rel="stylesheet" href="../brand.css?v=1">
+  <link rel="stylesheet" href="./style.css?v=1">
+  <script defer src="../audio.js?v=glass1"></script>
+  <script defer src="../music.js?v=tide1"></script>
+  <script type="module" src="./game.js?v=1"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 10v4M8 6v12m4-15v18m4-14v10m4-8v6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2.2m0 3v.15"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 1 6"/></symbol>
+    <symbol id="i-brief" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 9h8m-8 4h4m-4 3h6"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m10 3 2 6 6 2-6 2-2 7-2-7-6-2 6-2zM19 2v5m-2-2h4m-2 11v5m-2-2h4"/></symbol>
+    <symbol id="i-shelf" viewBox="0 0 24 24"><path d="M3 20h18m-15-3V9a6 6 0 0 1 12 0v8zM12 3V1m-2 12 2-4 2 4-2 2z"/></symbol>
+    <symbol id="i-blow" viewBox="0 0 24 24"><path d="M2 8h11a3 3 0 1 0-3-3M4 12h15a3 3 0 1 0-3-3M2 16h10a3 3 0 1 1-3 3"/></symbol>
+    <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 2C12 7 6 8 6 14a7 7 0 1 0 13 0q-.5-3-3-5l-1 3q1-6-3-10ZM12 21q-5-3 1-7 4 6-1 7Z"/></symbol>
+    <symbol id="i-jaw" viewBox="0 0 24 24"><path d="M9 3H5v5l7 5 5 8M15 3h4v5l-7 5-5 8"/><circle cx="12" cy="13" r="1"/></symbol>
+    <symbol id="i-ore" viewBox="0 0 24 24"><path d="m3 10 4-6h10l4 6-9 11zM3 10h18M9 10l3 11 3-11-3-6z"/></symbol>
+    <symbol id="i-turn" viewBox="0 0 24 24"><path d="M9 6c-9 1-9 10 3 10s13-9 3-10M9 12l4 4-4 4M12 3v6"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l3-1-1-4m14 5-3-1 1-4M4 14l3 1-1 4m14-5-3 1 1 4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12m-4-4 4 4 4-4"/></symbol>
+  </svg>
+  <main id="home">
+    <header><a class="brand" href="../" aria-label="返回 CashArcade 大廳"><img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt="">CashArcade</a>
+      <div class="icons"><button class="sound round" aria-label="聲音設定"></button><button class="help round" aria-label="工坊手冊"></button></div>
+    </header>
+    <section class="hero">
+      <div class="eyebrow"><i></i> GLASSBREATH <i></i></div>
+      <h1>星火玻璃工坊</h1>
+      <p>吹出一顆星，把整片銀河封進玻璃。</p>
+      <nav id="modes">
+        <button id="story" class="primary"><b>客製委託</b><small></small></button>
+        <button id="free"><b>自由創作</b><small></small></button>
+        <button id="gallery"><b>我的展覽館</b><small></small></button>
+      </nav>
+      <button class="text help">第一次吹玻璃？看工坊手冊</button>
+    </section>
+  </main>
+  <main id="work" hidden>
+    <header>
+      <button id="back" class="round" aria-label="回工坊"></button>
+      <div class="heading"><small id="type"></small><strong id="title"></strong></div>
+      <div class="icons">
+        <button id="undo" class="round" aria-label="復原"></button>
+        <button class="sound round" aria-label="聲音設定"></button>
+        <button class="help round" aria-label="工坊手冊"></button>
+        <button id="pause" class="round" aria-label="暫停"></button>
+      </div>
+    </header>
+    <div class="layout">
+      <div class="left">
+        <div id="stage">
+          <canvas id="glass" tabindex="0" aria-label="玻璃工作台，可拖曳操作，方向鍵移動，空白鍵使用工具"></canvas>
+          <canvas id="overlay" aria-hidden="true"></canvas>
+          <div id="vitals"><span id="temp"></span><span id="wall"></span></div>
+          <div id="sizes"></div>
+          <div id="tip"></div>
+        </div>
+        <div id="tools"></div>
+        <div id="cooling" hidden>
+          <div class="gauge"><span>熱應力</span><meter id="stress" min="0" max="1" low=".35" high=".7" optimum="0"></meter><output id="risk"></output></div>
+          <div id="speeds"></div>
+        </div>
+      </div>
+      <aside id="inspector">
+        <section id="ticket"><h2 id="goal"></h2><div id="needs"></div><p id="advice"></p></section>
+        <section id="palette">
+          <h2>礦石 <span id="mineral"></span></h2><div id="ores"></div>
+          <h2>紋路 <span id="pattern"></span></h2><div id="patterns"></div>
+        </section>
+        <div id="finish"><button id="cool" class="primary">開始退火</button></div>
+        <div id="exhibit" hidden>
+          <h2 id="result"></h2><p id="review"></p>
+          <label for="name">作品名稱</label>
+          <input id="name" maxlength="24" autocomplete="off">
+          <div id="actions"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <dialog id="modal" aria-labelledby="heading">
+    <button id="close" class="round" aria-label="關閉"></button>
+    <div id="kicker"></div><h2 id="heading"></h2>
+    <div id="content"></div>
+    <div id="mix" hidden>
+      <div><button id="sfx">音效開</button><button id="bgm">音樂開</button></div>
+      <label>音量<input id="gain" type="range" min="0" max="100"><output id="percent"></output></label>
+      <span id="track"></span><button id="listen">試聽</button>
+    </div>
+    <div id="buttons"></div>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+  <div id="warning" role="alert" hidden></div>
+  <noscript>請開啟 JavaScript 以遊玩《星火玻璃工坊》。</noscript>
+</body>
+</html>

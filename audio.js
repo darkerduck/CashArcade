@@ -11,6 +11,15 @@
     const PANS = [0, -.22, .22, -.12, .12];
     const ROOM_SEND = .2;
     const EFFECTS = Object.freeze({
+        // Glyphshift. Paper, water and short brush gestures.
+        glyphPick: { tones: [[540,680,.065,0,.026,'sine']], noise: [.064,.014,2450], minGap: 58 },
+        glyphSwap: { tones: [[692,880,.15,0,.029,'triangle'],[1047,1320,.185,.075,.022,'sine']], noise: [.22,.019,3500] },
+        glyphWave: { tones: [[245,104,.3,0,.022,'sine']], noise: [.55,.038,1150] },
+        glyphUndo: { tones: [[664,349,.14,0,.027,'triangle']] },
+        glyphMiss: { tones: [[201,175,.14,0,.033,'sine'],[174,145,.13,.078,.024,'triangle']], minGap: 100 },
+        glyphFly: { tones: [[580,720,.24,.03,.017,'sine']], noise: [.32,.023,1700], minGap: 130 },
+        glyphSeal: { tones: [[1174,1174,.4,0,.031,'sine'],[1760,1760,.46,.145,.018,'sine']], noise: [.125,.026,580] },
+        glyphWin: { tones: [[523,523,.28,0,.04,'sine'],[659,659,.3,.11,.036,'sine'],[988,988,.46,.22,.026,'triangle']] },
         // Three Cuts. Short metal transients leave space for the city groove.
         cutSlice: { tones: [[1310,380,.08,0,.046,'triangle']], noise: [.134,.036,3800], minGap: 75 },
         cutUndo: { tones: [[536,303,.082,0,.036,'sine']] },

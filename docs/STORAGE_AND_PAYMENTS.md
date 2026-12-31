@@ -8,6 +8,7 @@
 
 | 遊戲 | 免費操作 | 需解鎖的新局 | 重載行為 |
 | --- | --- | --- | --- |
+| 偏旁大挪移 | 換字、試走、提示、重來 | 無 | 回主畫面，可續接字盤，保留最佳星數、隱印與圖鑑 |
 | 三刀造橋局 | 施工、沙盒、回放、重試 | 無 | 回主選單，保留選關與星數 |
 | 雷雨照相館 | 拍攝、換底片、收藏、評分與下載 | 無 | 回主畫面，保留上次選關、圖鑑及相簿 |
 | 潮汐牧場 | 選關、無盡潮汐、試聽、重試 | 無 | 回主選單，保留選關、最高星數及無盡模式的波次與紀錄 |
@@ -74,6 +75,7 @@
 | localStorage | `casharcade-heist-v1` | 八秒共犯的關卡、星星、最速紀錄、最少分身數、已確認錄影和各關最近一次通關回放 |
 | localStorage | `casharcade-heist-muted` | 八秒共犯的音效靜音 |
 | localStorage | `casharcade-heist-theme` | 八秒共犯的介面明暗，預設深色 |
+| localStorage | `casharcade-glyphshift-v1` | 偏旁大挪移的關卡、星數、隱印、收字與當前字盤 |
 | localStorage | `casharcade-cuts-v1` | 三刀造橋局的續玩關卡與 30 關最高星數 |
 | localStorage | `casharcade-thunder-v1` | 雷雨照相館上次選關、最佳曝光、收藏與個人評分 |
 | localStorage | `casharcade-tidekeeper-v1` | 潮汐牧場的上次選關與各關最高星數 |
@@ -86,9 +88,14 @@
 | localStorage | `casharcade-{game}-muted`／`-volume` | 碎星獵手、光泡連鎖、極光疾馳的配樂靜音與音量（前綴不含 `-music`） |
 | localStorage，由 SDK 管理 | `cashlink.arcade.v1.<publishableKey>` | SDK 恢復資料；蛇／打磚塊只探測此鍵存在，不解析或自行修改內容 |
 
-音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`、`express`、`tidekeeper`、`thunder`、`cuts`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
+音效靜音鍵 `casharcade-{game}-sound-muted` 適用於 `snake`、`breakout`、`flappy`、`missile`、`assault`、`circuit`、`gravity`、`reactor`、`prism`、`arena`、`asteroids`、`bubbles`、`aurora`、`cogfront`、`afterglow`、`ferry`、`sixfold`、`express`、`tidekeeper`、`thunder`、`cuts`、`glyphshift`（霓虹甩尾與雙軌節奏改將音訊偏好保存在各自的主存檔鍵內）。
 
-上述 21 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 18 款與 `heist` 共用另一種格式。也就是說，22 款獨立保存配樂偏好的遊戲中，這三款以外的 19 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+上述 22 款中除 `asteroids`、`bubbles`、`aurora` 使用 `casharcade-{game}-{muted,volume}` 外，其餘 19 款與 `heist` 共用另一種格式。也就是說，23 款獨立保存配樂偏好的遊戲中，這三款以外的 20 款採用 `casharcade-{game}-music-{muted,volume}`。SDK 格式由外部版本管理，不能把上表當作可自行重建訂單的規格。
+
+### 偏旁大挪移
+
+- `casharcade-glyphshift-v1` 保存目前關卡、各關最高星數、隱印、圖鑑與一份未完成的字盤。重載後從「續寫畫卷」接回。選其他關、重來或過關會取代目前草稿。存檔無法讀取或寫入時以分頁暫存，保留原檔。
+- 配樂開關、音量與音效分別為 `casharcade-glyphshift-music-muted`、`casharcade-glyphshift-music-volume`、`casharcade-glyphshift-sound-muted`。所有操作免費。
 
 ### 三刀造橋局
 

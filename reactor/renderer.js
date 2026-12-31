@@ -28,14 +28,18 @@
         reset() { this.particles.length = 0; this.pulses.length = 0; this.labels.length = 0; this.trails.clear(); this.shake = 0; this.punch.clear(); this.corePunch = 0; if (this.fx) this.fx.clear(); }
         timeScale() { return this.fx ? this.fx.timeScale() : 1; }
         get busy() { return Boolean(this.fx && this.fx.busy); }
+        project(x, y, height = 10) {
+            return this.table ? this.table.project(x, y, height) : { x, y };
+        }
         // Big-hit feedback: bumper squash, core punch, hit-stop, shake and table-wide cards.
         impact(e) {
             const fx = this.fx;
+            const pos = this.project(e.x ?? 291, e.y ?? 460);
             if (e.type === 'bumper') { this.punch.set(e.index, 1); if (fx) fx.shake(.1); }
             if (e.type === 'core') { this.corePunch = 1; if (fx) { fx.shake(.28); fx.hitStop(.035); } }
             if (!fx) return;
-            if (e.type === 'launch') { fx.shake(.18); fx.burst(e.x, e.y, { color: '#ffd08b', count: 10, speed: 260, angle: -Math.PI / 2, spread: 1, life: .4 }); }
-            if (e.type === 'rail') fx.burst(e.x, e.y, { kind: 'ring', color: '#61efff', size: 70, life: .4 });
+            if (e.type === 'launch') { fx.shake(.18); fx.burst(pos.x, pos.y, { color: '#ffd08b', count: 10, speed: 260, angle: -Math.PI / 2, spread: 1, life: .4 }); }
+            if (e.type === 'rail') fx.burst(pos.x, pos.y, { kind: 'ring', color: '#61efff', size: 70, life: .4 });
             if (e.type === 'overload') {
                 fx.hitStop(.12); fx.slowMotion(.7, .35); fx.shake(.85); fx.flash('#ffc875', .3, .4);
                 fx.banner('OVERLOAD', 'MULTIBALL ×' + (e.balls || 3), { color: '#ffc875', duration: 1.4 });
@@ -50,20 +54,21 @@
         consume(events) {
             for (const e of events) {
                 this.impact(e);
+                const pos = this.project(e.x ?? 291, e.y ?? 460);
                 if (e.type === 'nudge') {
                     if (!this.reduced) this.shake = .22;
-                    this.pulses.push({ x: 291, y: 720, life: .5, color: '#ffd08b', big: false });
+                    this.pulses.push({ ...this.project(291, 720), sourceX: 291, sourceY: 720, life: .5, color: '#ffd08b', big: false });
                 }
                 if (e.type === 'score') {
-                    if (this.fx && e.points >= 600) this.fx.popup(e.x || 290, (e.y || 460) - 10, '+' + e.points, { color: e.points >= 1800 ? '#ffc875' : '#c2f8ff', size: e.points >= 1800 ? 24 : 18 });
-                    else this.labels.push({ x: e.x || 290, y: e.y || 460, text: '+' + e.points, life: .9, color: e.points >= 1800 ? '#ffc875' : '#c2f8ff' });
+                    if (this.fx && e.points >= 600) this.fx.popup(pos.x, pos.y - 10, '+' + e.points, { color: e.points >= 1800 ? '#ffc875' : '#c2f8ff', size: e.points >= 1800 ? 24 : 18 });
+                    else this.labels.push({ ...pos, text: '+' + e.points, life: .9, color: e.points >= 1800 ? '#ffc875' : '#c2f8ff' });
                 }
                 if (['bumper', 'core', 'rail', 'flipper', 'sling', 'overload'].includes(e.type)) {
                     const color = e.type === 'overload' ? '#ffc875' : e.color || '#61efff';
-                    this.pulses.push({ x: e.x, y: e.y, life: .5, color, big: e.type === 'overload' });
+                    this.pulses.push({ ...pos, type: e.type, index: e.index, sourceX: e.x, sourceY: e.y, life: .5, color, big: e.type === 'overload' });
                     if (!this.reduced) for (let i = 0; i < (e.type === 'overload' ? 30 : 9); i++) {
                         const a = i * 2.39996 + this.elapsed, speed = 65 + i % 5 * 28;
-                        this.particles.push({ x: e.x, y: e.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: .4 + i % 3 * .12, color });
+                        this.particles.push({ ...pos, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: .4 + i % 3 * .12, color });
                     }
                 }
             }
@@ -183,17 +188,49 @@
             text(ctx, hot ? Math.ceil(game.overload) + ' SEC' : 'CHARGE ' + Math.floor(game.energy) + '%', x, y + 98, 8, '#708ca9', 700);
         }
         draw(game, delta = 0, theme = 'dark') {
-            const dt = Math.max(0, Math.min(.04, delta)); if (game.state === 'running') this.elapsed += dt;
+            if (game.state === 'paused') delta = 0;
+            const dt = Math.max(0, Math.min(.1, delta)); if (game.state === 'running') this.elapsed += dt;
             if (this.fx) { this.fx.setReduced(this.reduced); this.fx.update(Math.max(0, Math.min(.1, delta))); }
             for (const [k, v] of this.punch) { const next = v - dt * 5; if (next <= 0) this.punch.delete(k); else this.punch.set(k, next); }
             this.corePunch = Math.max(0, this.corePunch - dt * 4);
             this.ratio = root.CashArcadeFX ? root.CashArcadeFX.fitCanvas(this.canvas, W, H) : 1;
             const ctx = this.ctx; if (ctx.setTransform) ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0); ctx.clearRect(0, 0, W, H); ctx.save();
             if (this.fx) this.fx.apply(ctx);
-            else if (game.state === 'running' && this.shake > 0) {
+            if (game.state === 'running' && this.shake > 0) {
                 this.shake = Math.max(0, this.shake - dt);
                 ctx.translate(Math.sin(this.elapsed * 75) * this.shake * 14, -Math.sin(this.shake / .22 * Math.PI) * 3);
             }
+            if (this.table) {
+                const transform = ctx.getTransform();
+                this.table.draw(game, this, transform.e / this.ratio, transform.f / this.ratio);
+            } else this.flatTable(ctx, game, theme);
+            this.balls(ctx, game, dt);
+            const animate = game.state === 'running' ? dt : 0;
+            if (this.table) this.table.indicators(ctx, game);
+            for (const p of this.pulses) {
+                p.life -= animate; ctx.save(); ctx.globalAlpha = Math.max(0, p.life * 1.4);
+                circle(ctx, p.x, p.y, (1 - p.life / .5) * (p.big ? 180 : 60) + 20, null, p.color, p.big ? 3 : 1.5); ctx.restore();
+            }
+            this.pulses = this.pulses.filter(p => p.life > 0);
+            for (const p of this.particles) {
+                p.life -= animate; p.x += p.vx * animate; p.y += p.vy * animate; p.vy += 70 * animate;
+                ctx.save(); ctx.globalAlpha = Math.max(0, p.life * 1.5); line(ctx, [[p.x, p.y], [p.x - p.vx * .035, p.y - p.vy * .035]], p.color, 1.8); ctx.restore();
+            }
+            this.particles = this.particles.filter(p => p.life > 0);
+            for (const label of this.labels) { label.life -= animate; label.y -= animate * 29; ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, label.life * 2)); text(ctx, label.text, label.x, label.y, 14, label.color, 800); ctx.restore(); }
+            this.labels = this.labels.filter(label => label.life > 0);
+            if (game.tilted) {
+                text(ctx, 'TILT', 291, 680, 28, '#ff789b', 800);
+                text(ctx, 'FLIPPERS OFF · WAIT FOR DRAIN', 291, 704, 9, '#ffc0d0', 700);
+            }
+            if (game.ballSave > 0 && !game.staged) text(ctx, 'BALL SAVE  ·  ' + Math.ceil(game.ballSave), 291, 865, 14, '#7de8ba', 700);
+            else if (game.balls.length > 1) text(ctx, 'MULTIBALL  ·  ' + game.balls.length, 291, 865, 14, '#ffcc83', 700);
+            if (this.fx) this.fx.draw(ctx, W, H);
+            if (this.table) this.table.ballRims(ctx, game);
+            ctx.restore();
+            if (!this.table && theme !== 'light' && root.CashArcadeFX) root.CashArcadeFX.crt(ctx, W, H, .045);
+        }
+        flatTable(ctx, game, theme) {
             ctx.drawImage(this.background(theme), 0, 0, W, H);
             BUMPERS.forEach((b, i) => this.bumper(ctx, b, i, game));
             const cp = this.reduced ? 0 : this.corePunch;
@@ -228,15 +265,31 @@
                 for (let i = 0; i < 4; i++) line(ctx, [[547, 782 - i * 18], [552, 776 - i * 18], [557, 782 - i * 18]], '#ffd08d', 2);
                 ctx.restore();
             }
+        }
+        balls(ctx, game, dt) {
             const ids = new Set(game.balls.map(b => b.id));
             for (const id of this.trails.keys()) if (!ids.has(id)) this.trails.delete(id);
             for (const ball of game.balls) {
                 let trail = this.trails.get(ball.id); if (!trail) { trail = []; this.trails.set(ball.id, trail); }
-                if (game.state === 'running' && dt > 0) { trail.push({ x: ball.x, y: ball.y }); if (trail.length > 9) trail.shift(); }
-                if (!this.reduced && !ball.staged) for (let i = 0; i < trail.length - 1; i++) {
-                    ctx.save(); ctx.globalAlpha = i / trail.length * .25;
-                    line(ctx, [[trail[i].x, trail[i].y], [trail[i + 1].x, trail[i + 1].y]], game.overload ? '#ffc77a' : '#83e9ff', i / trail.length * 13); ctx.restore();
+                if (game.state === 'running' && dt > 0 && !this.reduced) {
+                    trail.push({ x: ball.x, y: ball.y, time: this.elapsed });
+                    while (trail.length > 1 && this.elapsed - trail[0].time > .095) trail.shift();
                 }
+                if (!ball.staged && trail.length > 1) {
+                    ctx.save(); ctx.lineCap = 'round';
+                    const color = game.overload ? '#ffc167' : '#76e6ff';
+                    let a = this.project(trail[0].x, trail[0].y, BALL_R);
+                    for (let i = 1; i < trail.length; i++) {
+                        const b = this.project(trail[i].x, trail[i].y, BALL_R);
+                        const strength = i / trail.length;
+                        const points = [[a.x, a.y], [b.x, b.y]];
+                        ctx.globalAlpha = strength * .39; line(ctx, points, color, strength * 14);
+                        ctx.globalAlpha = strength * .69; line(ctx, points, '#ffffff', strength * 4);
+                        a = b;
+                    }
+                    ctx.restore();
+                }
+                if (this.table) continue;
                 circle(ctx, ball.x + 4, ball.y + 6, BALL_R + 1, '#000813b0');
                 const shine = ctx.createRadialGradient(ball.x - 3.5, ball.y - 4, 1, ball.x + 1, ball.y + 2, BALL_R + 1);
                 shine.addColorStop(0, '#ffffff'); shine.addColorStop(.28, '#d8f7ff'); shine.addColorStop(.53, '#91afc3'); shine.addColorStop(.8, '#385271'); shine.addColorStop(1, '#e6f8ff');
@@ -244,28 +297,6 @@
                 circle(ctx, ball.x, ball.y, BALL_R, shine, '#c4f5ff', .6); ctx.restore();
                 circle(ctx, ball.x - 3, ball.y - 3.5, 2, '#fff');
             }
-            const animate = game.state === 'running' ? dt : 0;
-            for (const p of this.pulses) {
-                p.life -= animate; ctx.save(); ctx.globalAlpha = Math.max(0, p.life * 1.4);
-                circle(ctx, p.x, p.y, (1 - p.life / .5) * (p.big ? 180 : 60) + 20, null, p.color, p.big ? 3 : 1.5); ctx.restore();
-            }
-            this.pulses = this.pulses.filter(p => p.life > 0);
-            for (const p of this.particles) {
-                p.life -= animate; p.x += p.vx * animate; p.y += p.vy * animate; p.vy += 70 * animate;
-                ctx.save(); ctx.globalAlpha = Math.max(0, p.life * 1.5); line(ctx, [[p.x, p.y], [p.x - p.vx * .035, p.y - p.vy * .035]], p.color, 1.8); ctx.restore();
-            }
-            this.particles = this.particles.filter(p => p.life > 0);
-            for (const label of this.labels) { label.life -= animate; label.y -= animate * 29; ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, label.life * 2)); text(ctx, label.text, label.x, label.y, 14, label.color, 800); ctx.restore(); }
-            this.labels = this.labels.filter(label => label.life > 0);
-            if (game.tilted) {
-                text(ctx, 'TILT', 291, 680, 28, '#ff789b', 800);
-                text(ctx, 'FLIPPERS OFF · WAIT FOR DRAIN', 291, 704, 9, '#ffc0d0', 700);
-            }
-            if (game.ballSave > 0 && !game.staged) text(ctx, 'BALL SAVE  ·  ' + Math.ceil(game.ballSave), 291, 865, 10, '#7de8ba', 700);
-            else if (game.balls.length > 1) text(ctx, 'MULTIBALL  ·  ' + game.balls.length, 291, 865, 10, '#ffcc83', 700);
-            if (this.fx) this.fx.draw(ctx, W, H);
-            ctx.restore();
-            if (theme !== 'light' && root.CashArcadeFX) root.CashArcadeFX.crt(ctx, W, H, .045);
         }
     }
     root.ReactorPinballRenderer = { Renderer };

@@ -163,9 +163,9 @@ test('nudge has a separate mobile row, visible penalty, keyboard shortcut and fr
     assert.match(html, /class="touch-controls"[\s\S]*id="right"[\s\S]*class="nudge-controls"/);
     assert.match(html, /id="nudge"[^>]*type="button"[^>]*aria-keyshortcuts="Z"[^>]*aria-describedby="nudge-status nudge-help"/);
     assert.match(html, /id="nudge-help">Z 或點按搖晃。[^<]*TILT[^<]*擋板、得分與救球/);
-    for (const [asset, version] of [['style.css', 2], ['engine.js', 3], ['renderer.js', 3], ['game.js', 5]]) assert.ok(html.includes(`./${asset}?v=${version}`));
+    for (const [asset, version] of [['style.css', 3], ['engine.js', 4], ['renderer.js', 4], ['game.js', 6]]) assert.ok(html.includes(`./${asset}?v=${version}`));
     const css = source('reactor/style.css');
-    assert.match(css, /\.nudge-controls\{display:grid;grid-template-columns:minmax\(135px,\.9fr\) minmax\(0,1fr\)/);
+    assert.match(css, /\.nudge-controls\{display:grid;grid-template-columns:auto minmax\(0,1fr\)/);
     assert.match(css, /\.nudge-controls button\{min-height:48px/);
 });
 test('KeyZ nudges once per press and held or repeated keys cannot fire after cooldown', () => {
@@ -288,4 +288,70 @@ test('last-ball tilt ends normally and restart removes the lock and stale messag
     assert.equal(h.els['nudge-status'].textContent, '本局結束'); assert.equal(h.els.overlay.hidden, false);
     h.els.start.emit('click'); assert.equal(h.game.tilted, false); assert.equal(h.els.toast.hidden, true);
     assert.equal(h.els['nudge-controls'].classes.has('tilted'), false); assert.equal(h.els['nudge-meter'].attrs['aria-valuenow'], '0');
+});
+
+test('Space opens a game, charges and launches once on release, even on auto-repeat', () => {
+    const h = harness(); h.event('keydown', { code: 'Space' }); h.frame(11);
+    h.event('keydown', { code: 'Space', repeat: true }); h.frame(12);
+    assert.equal(h.game.state, 'running');
+    assert.equal(h.calls.filter(c => c[0] === 'music' && c[1] === 'start').length, 1);
+    assert.equal(h.els['launch-label'].textContent, '放開 ' + Math.round(h.game.plungerCharge * 100) + '%');
+    h.event('keyup', { code: 'Space' }); h.frame();
+    assert.ok(!h.game.staged); assert.equal(h.game.balls.length, 1);
+    assert.equal(h.els['launch-label'].textContent, '球已發射');
+});
+
+test('flipper taps between frames work for keys, focused controls, canvas and multi-touch', () => {
+    const h = harness(); h.start();
+    const [left, right] = h.game.flippers;
+    h.event('keydown', { code: 'ArrowLeft' }); h.event('keyup', { code: 'ArrowLeft' });
+    h.els['game-canvas'].emit('pointerdown', { clientX: 400, clientY: 600 });
+    h.els['game-canvas'].emit('pointerup');
+    h.frame(4);
+    assert.ok(Math.abs(left.angle - left.active) < .08); assert.ok(Math.abs(right.angle - right.active) < .08);
+    h.frame(5);
+    assert.equal(left.angle, left.rest); assert.equal(right.angle, right.rest);
+    h.els.left.emit('pointerdown'); h.els.left.emit('pointerup');
+    h.els.right.emit('keydown', { code: 'Enter' }); h.els.right.emit('keyup', { code: 'Enter' });
+    h.frame(3); assert.ok(left.rising && right.rising);
+    h.frame(9); assert.equal(left.angle, left.rest); assert.equal(right.angle, right.rest);
+});
+
+test('cancel, pause and tilt release latched strokes without dropping another held input', () => {
+    const h = harness(); h.start(); const [left, right] = h.game.flippers;
+    h.els.left.emit('pointerdown', { pointerId: 1 }); h.els.right.emit('pointerdown', { pointerId: 2 });
+    h.event('keydown', { code: 'KeyD' });
+    h.els.left.emit('pointercancel', { pointerId: 1 }); h.els.right.emit('lostpointercapture', { pointerId: 2 });
+    h.frame(5); assert.equal(left.angle, left.rest); assert.equal(right.angle, right.active);
+    h.els.left.emit('pointerdown'); h.els.pause.emit('click'); h.els.start.emit('click'); h.frame(10);
+    assert.equal(left.angle, left.rest); assert.equal(right.angle, right.rest);
+    fieldBall(h); h.game.nudgeHeat = 2; h.els.left.emit('pointerdown'); h.els.nudge.emit('click'); h.frame();
+    assert.equal(h.game.tilted, true); assert.equal(left.angle, left.rest); assert.equal(left.stroke, false);
+});
+
+test('drag distance controls power independently of duration and other fingers', () => {
+    const h = harness(); h.start(); const c = h.els['game-canvas'];
+    c.emit('pointerdown', { clientX: 551, clientY: 675, pointerId: 8 });
+    c.emit('pointermove', { clientY: 750, pointerId: 8 }); h.frame(2);
+    const power = h.game.plungerCharge; assert.ok(power > .75 && power < .8);
+    c.emit('pointerdown', { clientX: 100, clientY: 625, pointerId: 9 });
+    c.emit('pointermove', { clientY: 770, pointerId: 9 }); h.frame(30);
+    assert.equal(power, h.game.plungerCharge); assert.equal(h.game.flippers[0].angle, h.game.flippers[0].active);
+    c.emit('pointermove', { clientY: 699, pointerId: 8 }); h.frame(2);
+    assert.ok(h.game.plungerCharge < .26);
+    c.emit('pointerup', { clientY: 825, pointerId: 8 });
+    assert.equal(h.game.balls[0].vy, -1630); assert.equal(h.game.staged, undefined);
+    c.emit('pointerup', { pointerId: 9 }); h.frame(5);
+    assert.equal(h.game.flippers[0].angle, h.game.flippers[0].rest);
+});
+
+test('drag cancellation never launches and the right flipper reclaims the lane after launch', () => {
+    const h = harness(); h.start(); const c = h.els['game-canvas'];
+    const down = () => c.emit('pointerdown', { clientX: 552, clientY: 685 });
+    down(); c.emit('pointermove', { clientY: 781 }); h.frame(3);
+    c.emit('lostpointercapture'); c.emit('pointerup'); h.frame(2);
+    assert.ok(h.game.staged); assert.equal(h.game.plungerCharge, 0);
+    down(); h.frame(11); assert.ok(h.game.plungerCharge > .1);
+    c.emit('pointerup'); h.frame(); down(); h.frame(6);
+    assert.equal(h.game.flippers[1].angle, h.game.flippers[1].active);
 });

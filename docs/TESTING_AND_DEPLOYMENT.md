@@ -85,13 +85,13 @@ node --test tests/*.test.mjs
 | 霓虹甩尾 | [drift-engine.test.mjs](../tests/drift-engine.test.mjs)、[drift-race.test.mjs](../tests/drift-race.test.mjs)、[drift-renderer.test.mjs](../tests/drift-renderer.test.mjs)、[drift-storage.test.mjs](../tests/drift-storage.test.mjs)、[drift-audio.test.mjs](../tests/drift-audio.test.mjs)、[drift-page.test.mjs](../tests/drift-page.test.mjs) | 護欄掃掠碰撞、雙 AI 競速與合法圈數、逐道解鎖、三曲配樂、頁面與雙拇指操作 |
 | 電路迷城 | [circuit-engine.test.mjs](../tests/circuit-engine.test.mjs)、[circuit-controller.test.mjs](../tests/circuit-controller.test.mjs)、[circuit-renderer.test.mjs](../tests/circuit-renderer.test.mjs)、[circuit-storage.test.mjs](../tests/circuit-storage.test.mjs)、[circuit-page.test.mjs](../tests/circuit-page.test.mjs) | 10 關三星回放、巡邏與雷射、相位開關、隱形、存檔與滑動／鍵盤控制 |
 | 重力快遞 | [gravity-engine.test.mjs](../tests/gravity-engine.test.mjs)、[gravity-renderer.test.mjs](../tests/gravity-renderer.test.mjs)、[gravity-storage.test.mjs](../tests/gravity-storage.test.mjs)、[gravity-page.test.mjs](../tests/gravity-page.test.mjs) | 10 條路線翻轉座標回放、移動月台、雷射與碎片、存檔解鎖推導與頁面控制 |
-| 反應爐彈珠台 | [reactor-engine.test.mjs](../tests/reactor-engine.test.mjs)、[reactor-lanes.test.mjs](../tests/reactor-lanes.test.mjs)、[reactor-nudge.test.mjs](../tests/reactor-nudge.test.mjs)、[reactor-renderer.test.mjs](../tests/reactor-renderer.test.mjs)、[reactor-ui.test.mjs](../tests/reactor-ui.test.mjs) | 高速子步進碰撞、球道單向保護、搖晃與 TILT、三球過載、雙指觸控與畫面 |
+| 反應爐彈珠台 | [reactor-engine.test.mjs](../tests/reactor-engine.test.mjs)、[reactor-lanes.test.mjs](../tests/reactor-lanes.test.mjs)、[reactor-nudge.test.mjs](../tests/reactor-nudge.test.mjs)、[reactor-renderer.test.mjs](../tests/reactor-renderer.test.mjs)、[reactor-table.test.mjs](../tests/reactor-table.test.mjs)、[reactor-ui.test.mjs](../tests/reactor-ui.test.mjs) | 高速子步進碰撞、球道單向保護、搖晃與 TILT、三球過載、雙指觸控、拉桿與立體投影對位 |
 | 光路拼接 | [prism-engine.test.mjs](../tests/prism-engine.test.mjs)、[prism-controller.test.mjs](../tests/prism-controller.test.mjs)、[prism-renderer.test.mjs](../tests/prism-renderer.test.mjs)、[prism-storage.test.mjs](../tests/prism-storage.test.mjs)、[prism-page.test.mjs](../tests/prism-page.test.mjs) | 封閉迴路與重力二段連鎖回放、洗牌袋、旋轉踢牆、暫存、存檔與頁面控制 |
 | 雙軌節奏 | [pulse-engine.test.mjs](../tests/pulse-engine.test.mjs)、[pulse-audio-controller.test.mjs](../tests/pulse-audio-controller.test.mjs)、[pulse-renderer.test.mjs](../tests/pulse-renderer.test.mjs)、[pulse-storage.test.mjs](../tests/pulse-storage.test.mjs)、[pulse-page.test.mjs](../tests/pulse-page.test.mjs) | 六份譜面解析與判定、長音與雙軌閘門、音訊時鐘與校正偏移、存檔與頁面 |
 | 突圍 | [arena.test.mjs](../tests/arena.test.mjs)、[arena-ui.test.mjs](../tests/arena-ui.test.mjs)、[arena-renderer.test.mjs](../tests/arena-renderer.test.mjs)、[arena-site.test.mjs](../tests/arena-site.test.mjs) | 電弧／爆破去重、衝刺、12 波勝敗、升級、重試／重載、雙指操作、全站子路徑資源 |
 | 碎星獵手 | [asteroids.test.mjs](../tests/asteroids.test.mjs) | 9 關慣性物理、環繞碰撞、武器／護航／黑洞、頭目分段、練習與存檔 |
 | 光泡連鎖 | [bubbles.test.mjs](../tests/bubbles.test.mjs)、[bubbles-renderer.test.mjs](../tests/bubbles-renderer.test.mjs) | 18 關正常操作回放、六鄰格反彈／消除／掉落、結晶與三種道具、畫面 |
-| 極光疾馳 | [aurora.test.mjs](../tests/aurora.test.mjs)、[aurora-renderer.test.mjs](../tests/aurora-renderer.test.mjs) | 9 條路線回放、超車與氮氣、施工欄與隧道、存檔與畫面投影 |
+| 極光疾馳 | [aurora.test.mjs](../tests/aurora.test.mjs)、[aurora-renderer.test.mjs](../tests/aurora-renderer.test.mjs) | 九關回放、拖曳轉向、碰撞與存檔、3D 里程與車道、視線遮擋、場景釋放與 2D 備援 |
 | 蒸汽前線 | [cogfront-engine.test.mjs](../tests/cogfront-engine.test.mjs)、[cogfront-renderer.test.mjs](../tests/cogfront-renderer.test.mjs)、[cogfront-page.test.mjs](../tests/cogfront-page.test.mjs)、[cogfront-art-spec.test.mjs](../tests/cogfront-art-spec.test.mjs) | 8 關推線與兩名頭目、派兵／陣形／工坊升級、視差畫面與 74 張 CG 槽位檢查 |
 | 共用音效 | [audio.test.mjs](../tests/audio.test.mjs)、[rich-audio.test.mjs](../tests/rich-audio.test.mjs)、[existing-games-audio-audit.test.mjs](../tests/existing-games-audio-audit.test.mjs) | 延遲初始化、靜音儲存、音量、節流、聲部限制、疊層混音／殘響與既有遊戲音訊稽核 |
 | 四款配樂 | [missile-music.test.mjs](../tests/missile-music.test.mjs) | 名稱沿用天盾，但也涵蓋另三款樂譜、排程、暫停與音量 |
@@ -117,7 +117,7 @@ node --test tests/*.test.mjs
 | [突圍驗收](http://127.0.0.1:4173/tests/arena-gallery.html) | 三場景／頭目、亮暗版、減少動態、六首配樂＋三首過載＋密集混音 |
 | [碎星獵手驗收](http://127.0.0.1:4173/tests/asteroids-gallery.html) | 星域與頭目、直橫向、亮暗版、六首配樂、過載與密集混音 |
 | [光泡連鎖驗收](http://127.0.0.1:4173/tests/bubbles-gallery.html) | 三場景、落點及掉落、390 px 直向與橫向、三首配樂及密集混音 |
-| [極光疾馳驗收](http://127.0.0.1:4173/tests/aurora-gallery.html) | 三段公路、不同車速光流、直橫向、終段配樂及引擎混音 |
+| [極光疾馳驗收](http://127.0.0.1:4173/tests/aurora-gallery.html) | 三區 3D 公路與 2D 對照、不同車速光流、直橫向、終段配樂及引擎混音 |
 | [突圍試玩台](http://127.0.0.1:4173/tests/arena-playtest.html) | 選波次實際操作，正常受傷，獨立於正式存檔 |
 
 這些驗收頁不載入付款 SDK，也不保存正式遊戲進度。量測使用瀏覽器 `OfflineAudioContext`；貪吃蛇頁直接顯示時長、RMS、peak、clipped，其餘試聽頁可產生播放器與臨時 WAV。打磚塊對照由程式直接啟動機關建立樣本，不是 30 關真實手動通關紀錄；蛇的回放模式則經實際移動和碰撞規則完成本關。
@@ -234,7 +234,9 @@ node --test --test-concurrency=1 tests/circuit-*.test.mjs tests/gravity-*.test.m
 node --test --test-concurrency=1 tests/reactor-*.test.mjs tests/prism-*.test.mjs
 ```
 
-彈珠台檢查高速球體不穿牆、擋板移動碰撞、蓄力發射、救球、三球過載與完整任務循環。觸控必須能同時操作兩個擋板，取消手勢會放開；全任務完成保證充滿反應爐並增加備用球。
+彈珠台檢查高速球體不穿牆、擋板短按和左右對稱的擊球角度、蓄力發射、救球、三球過載與完整任務循環。觸控必須能同時操作兩個擋板，下拉右側發球道能增減力道，取消手勢不會發射。完成整輪任務會充滿反應爐並增加備用球。
+
+用 `node tests/serve.mjs` 啟動預覽後開啟 `/CashArcade/reactor/`。確認 3D 球台的鋼珠、擋板和燈光與球路一致。暫停後切換 2D／3D，確認回到原局。停用 WebGL 2 後重新載入，應能用 2D 發球與重試。手機橫直切換後，應能同時看到球台與兩側擋板按鈕。
 
 光路拼接檢查互通管線必須完全閉合才消除、重力連鎖、暫存、落點、旋轉踢牆與最多八次鎖定延展。`tests/prism-replays.mjs` 以固定種子的 24 次真實放置完成五個迴路、兩段連鎖與第二級速度，不直接修改盤面。
 

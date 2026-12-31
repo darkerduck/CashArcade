@@ -27,7 +27,7 @@
     class Renderer {
         constructor(canvas) {
             this.canvas = canvas;
-            this.ctx = canvas.getContext('2d', { alpha: false });
+            this.ctx = canvas.getContext('2d');
             this.sky = document.createElement('canvas');
             this.sky.width = W; this.sky.height = H;
             this.ratio = 1; this.last = 0; this.kick = 0; this.wasBoosting = false;
@@ -330,15 +330,43 @@
                 ctx.lineWidth = 1.45; ctx.strokeStyle = '#9bdeff8a'; ctx.stroke();
             }
         }
-        draw(game, { theme = 'dark', reduced = false } = {}) {
+        attach(surface, ready) {
+            if (!globalThis.WebGL2RenderingContext || globalThis.location?.protocol === 'file:') return;
+            import('./race.js?v=1').then(({ createRace }) => {
+                this.race = createRace(surface, AuroraRoutes);
+                if (!this.race) return;
+                this.surface = surface;
+                this.notify = ready;
+                surface.addEventListener('webglcontextlost', () => this.fallback(), { once: true });
+                surface.hidden = false; ready(true);
+            }).catch(error => this.fallback(error));
+        }
+        fallback(error) {
+            if (error) console.warn('Aurora 3D unavailable', error);
+            if (this.surface) this.surface.hidden = true;
+            this.race?.dispose(); this.race = null;
+            this.notify?.(false);
+        }
+        reset() {
+            this.fx?.clear(); this.last = 0; this.kick = 0; this.wasBoosting = false;
+        }
+        draw(game, { theme = 'dark', reduced = false, upper = false, preview = false, paused = false } = {}) {
             const ctx = this.ctx, light = theme === 'light', sector = sectors[game.level.sector];
-            const now = globalThis.performance?.now?.() ?? 0, dt = this.last ? Math.min(.1, Math.max(0, (now - this.last) / 1000)) : 0; this.last = now;
+            const now = globalThis.performance?.now?.() ?? 0, dt = !paused && this.last ? Math.min(.1, Math.max(0, (now - this.last) / 1000)) : 0; this.last = now;
             this.fx?.setReduced(reduced); this.fx?.update(dt);
             if (game.boosting && !this.wasBoosting && !this.fx) this.kick = 1;
             this.wasBoosting = game.boosting;
             this.kick = Math.max(0, this.kick - dt * 1.6);
             this.ratio = globalThis.CashArcadeFX?.fitCanvas(this.canvas, W, H) ?? 1;
             ctx.setTransform?.(this.ratio, 0, 0, this.ratio, 0, 0);
+            if (this.race && !light) {
+                try {
+                    this.race.draw(game, { reduced, upper, preview, dt, shake: this.fx?.offset() ?? {x:0,y:0} });
+                    ctx.clearRect(0,0,W,H);
+                    this.fx?.draw(ctx, W, H);
+                    return;
+                } catch (error) { this.fallback(error); }
+            }
             this.background(game.level.sector, light);
             ctx.drawImage(this.sky, 0, 0, W, H);
             ctx.save(); this.fx?.apply(ctx);

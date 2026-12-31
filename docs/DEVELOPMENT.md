@@ -4,7 +4,7 @@
 
 ## 執行環境
 
-這是獨立的靜態網站，遊玩使用現代瀏覽器的 Canvas 2D、WebGL2、Pointer Events、Web Audio、Web Storage 與 `requestAnimationFrame`。貪吃蛇、八秒共犯和星火玻璃工坊共用 vendored Three.js r186，午夜物證社使用插畫與原生 DOM，其餘使用原生 Canvas；沒有前端框架、套件安裝、編譯、後端或環境變數。CashLink 只透過外部 SDK 接入部分重開流程，不需要把 CashLink 原始碼複製進來。
+這是獨立的靜態網站，遊玩使用現代瀏覽器的 Canvas 2D、WebGL2、Pointer Events、Web Audio、Web Storage 與 `requestAnimationFrame`。貪吃蛇、八秒共犯、星火玻璃工坊、反應爐彈珠台與極光疾馳共用專案內的 Three.js r186，午夜物證社使用插畫與原生 DOM，其餘使用原生 Canvas；沒有前端框架、套件安裝、編譯、後端或環境變數。CashLink 只透過外部 SDK 接入部分重開流程，不需要把 CashLink 原始碼複製進來。
 
 本機預覽方法見 [README](../README.md)。伺服器的網站根目錄必須是 CashArcade repository 根目錄，才能解析 `../audio.js`、封面與共用素材。遊玩不需 Node.js；開發測試請準備 Node.js 22 或更新版本，使用內建 `node:test`，不用 `npm install`。Python 3 只是 README 範例使用的靜態伺服器，也可替換為既有 HTTP 預覽工具。
 
@@ -67,7 +67,7 @@
 | 霓虹突圍 | 720 × 720 | 120 Hz 固定步進 |
 | 碎星獵手 | 720 × 720 | 120 Hz 固定步進與掃掠碰撞 |
 | 光泡連鎖 | 404 × 565 | 120 Hz 固定步進與六鄰格射線／圓形碰撞 |
-| 極光疾馳 | 720 × 450 | 120 Hz 固定步進與道路里程投影 |
+| 極光疾馳 | 自適應 WebGL 2 與 720 × 450 特效層 | 120 Hz 固定步進，按里程建立道路與車流 |
 | 蒸汽前線 | 960 × 540 | 120 Hz 固定步長與種子隨機 |
 | 餘光登樓 | 420 × 680 | 120 Hz 固定步長 |
 | 夜市別翻船 | 960 × 540 | 引擎固定 120 Hz，背景以 8 Hz 更新，畫面由 requestAnimationFrame 驅動 |
@@ -112,7 +112,9 @@ CSS 顯示尺寸不等於遊戲座標。修改拖曳／瞄準時，先用 Canvas
 
 ## 音效與配樂介面
 
-極光疾馳位於 `aurora/`。引擎以 120 Hz 更新里程、連續轉向、氮氣、車流與掃掠碰撞，車速使用公尺每秒。渲染器以道路樣本的相對里程投影路面和物件，隧道燈沿道路每 15 公尺配置。濕地反光隨實際車尾燈、路障與照明位置繪製，減少動態偏好會省略雨絲和氮氣速度線。
+極光疾馳位於 `aurora/`。引擎以 120 Hz 更新里程、連續轉向、氮氣、車流與掃掠碰撞，車速使用公尺每秒。`course.js` 沿道路樣本積分出三維中心線，以公尺對齊車道、彎道與隧道。只保留附近五段各 100 公尺的實例化景物，換關時釋放舊資源。`vehicles.js` 建立車體、輪組、方向燈、路障與補給。`race.js` 管理場景、車流重用與追車鏡頭。`optics.js` 使用鏡像攝影機、濕地著色器、光暈與色調映射，支援浮點色彩緩衝時啟用 HDR。減少動態會關閉鏡頭晃動、速度模糊和雨絲。
+
+透過本機伺服器或 GitHub Pages 開啟 3D 版。直接開啟檔案、無法載入 WebGL 2 或失去繪圖環境時，`renderer.js` 使用 Canvas 2D，沿用同一套進度、物理與輸入。
 
 `AuroraScore` 使用共用八小節配樂介面，終段變奏於下一小節銜接。引擎與雨聲使用同一組循環節點，隨車速與隧道狀態調整，和九種短音效共用混音匯流排。封面以 imagegen 生成原創無字 JPEG，提示見 [aurora-prompt.txt](../assets/covers/aurora-prompt.txt)。
 
@@ -358,7 +360,9 @@ globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1 });
 
 ## 反應爐彈珠台與光路拼接
 
-`reactor/engine.js` 是 120 Hz 固定物理步進，依最高球速自適應子步進；線段碰撞包含移動擋板表面速度、接觸位置與升起狀態。碰撞冷卻避免單次接觸重複得分。`renderer.js` 繪製原創桌面，`game.js` 協調多指／鍵盤來源、存檔與音訊；活躍畫面限制為 30 Hz，待命／暫停僅變更時重繪。對應 `tests/reactor-*.test.mjs`。
+彈珠台的 `reactor/engine.js` 以 120 Hz 固定步進，依球速調整碰撞子步數。擋板升起時依接觸點與相對速度調整反彈，避免整段外緣都撞上球速上限。短按會保留到擋板揮至頂點，取消手勢、暫停及 TILT 清除輸入。`game.js` 管理多指與鍵盤、右側拉桿、存檔與音訊。
+
+透過 HTTP 載入時，`table.js` 使用專案內的 Three.js r186 建立立體機台，直接讀取引擎的球位、擋板角度和碰撞線。`playfield.js` 只在初始化時繪製桌面貼圖。`renderer.js` 負責依照相機投影繪製光效、球跡與分數，並保留完整的 2D 球台。切換視角或 WebGL 2 中斷時共用同一個遊戲實例與輸入畫布。直接開啟檔案時使用 2D。待命與暫停只在狀態或視窗變化時重繪。相關測試見 `tests/reactor-*.test.mjs`。
 
 `prism/engine.js` 處理兩格管線組、旋轉踢牆、洗牌袋、鎖定延長上限、連通圖與閉合迴路、重力連鎖及暫存。`storage.js` 隔離紀錄驗證與保存；`renderer.js` 支援亮暗／減少動態，`game.js` 避免延後清除事件在失焦後重新開啟聲音。`tests/prism-replays.mjs` 的 seed=1 回放僅使用正常輸入，24 次放置完成五個迴路、二段連鎖與第二級。
 

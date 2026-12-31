@@ -6,12 +6,22 @@
     for (const [level, entry] of [[1, false], [5, false], [9, true]]) {
         const game = new AuroraSprint.Game(level), group = document.createElement('section');
         const title = document.createElement('h2'), canvas = document.createElement('canvas');
-        const begin = entry ? game.level.tunnels[1][0] + 10 : level === 5 ? 779 : 840;
+        const begin = entry ? game.level.tunnels[1][0] + 10 : level === 5 ? 779 : 1043;
         title.textContent = game.level.name + ' · ' + AuroraRoutes.sectors[game.level.sector].name;
         canvas.width = AuroraRenderer.W; canvas.height = AuroraRenderer.H; canvas.setAttribute('aria-label', title.textContent);
-        group.append(title, canvas);
+        const view = document.createElement('div'), world = document.createElement('canvas');
+        world.hidden = true;
+        world.setAttribute('aria-hidden', 'true');
+        view.className = 'view';
+        view.append(world, canvas);
+        group.append(title, view);
         $('shots').append(group);
-        fixtures.push({ game, begin, renderer: new AuroraRenderer.Renderer(canvas) });
+        const renderer = new AuroraRenderer.Renderer(canvas);
+        fixtures.push({ game, begin, renderer });
+        renderer.attach(world, active => {
+            title.textContent = canvas.getAttribute('aria-label') + (active ? ' · 3D' : ' · 2D');
+            if (!setting) draw();
+        });
     }
     function draw(now = 0) {
         for (const { game, begin, renderer } of fixtures) {
@@ -20,10 +30,10 @@
             Object.assign(game, { distance: z, speed: setting, time: now + 4, x: -.53,
                 inTunnel: AuroraRoutes.tunnelAt(game.level, z), boosting: game.level.id === 9 && setting !== 25 });
             game.objects = [
-                { type: 'car', x: 4.2, z: begin + 37 + offset * .64, color: 1 },
-                { type: game.level.id === 1 ? 'car' : 'truck', x: -4.2, z: begin + 58 + offset * .65, color: 3 },
-                { type: 'barrier', x: -4.2, z: begin + 114 + offset * .58 },
-                { type: 'cell', x: 0, z: begin + 52 + offset * .52 },
+                { type: 'car', x: 4.2, z: begin + 19 + offset * .64, color: 1 },
+                { type: game.level.id === 1 ? 'car' : 'truck', x: -4.2, z: begin + 38 + offset * .65, color: 3 },
+                { type: 'barrier', x: -4.2, z: begin + 70 + offset * .58 },
+                { type: 'cell', x: 0, z: begin + 29 + offset * .52 },
                 { type: 'car', x: 0, z: begin + 108 + offset * .71, color: 2, signal: 1 }
             ];
             renderer.draw(game, { theme, reduced });
@@ -44,7 +54,9 @@
     });
     $('theme').addEventListener('click', () => {
         theme = theme === 'dark' ? 'light' : 'dark';
-        document.documentElement.dataset.theme = theme; if (!setting) draw();
+        $('theme').textContent = theme === 'dark' ? '比較亮色 2D' : '切回夜景';
+        document.documentElement.dataset.theme = theme;
+        if (!setting) draw();
     });
     $('motion').addEventListener('click', () => {
         reduced = !reduced; $('motion').setAttribute('aria-pressed', String(reduced)); if (!setting) draw();

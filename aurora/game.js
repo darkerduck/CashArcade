@@ -13,12 +13,18 @@
         volumeLabel: $('music-volume-value'), trackLabel: $('music-track'), score: AuroraScore,
         storagePrefix: prefix, audioOutput: sound.musicOutput, initialLevel: store.state.selected });
     const reduced = matchMedia('(prefers-reduced-motion: reduce)'), coarse = matchMedia('(pointer: coarse)');
+    let upper = false, noticeUntil = 0;
+    renderer.attach($('world'), active => {
+        $('camera').hidden = !active;
+        machine.dataset.render = active ? 'three' : 'canvas';
+        dirty = true;
+    });
     let game = new Game(store.state.selected), view = 'ready', theme = 'dark', dirty = true;
     let last, accumulator = 0, hudTime = 0, lastPaint = 0, finalMix = false, braking = false;
     const controls = [...document.querySelectorAll('[data-drive]')];
     const awake = () => { sound.resume(); music.wake(); };
     const live = () => view === 'running' && !dialog.open;
-    const input = AuroraInput.create({ buttons: controls, enabled: live, pause, retry, wake: awake });
+    const input = AuroraInput.create({ buttons: controls, pad: canvas, enabled: live, pause, retry, wake: awake });
     function text(id, value) {
         const el = $(id);
         if (el.textContent !== String(value)) el.textContent = value;
@@ -29,6 +35,11 @@
         dirty = true;
     }
     function hud() {
+        if (view === 'running' && game.time >= noticeUntil) {
+            text('status', game.offroad ? '路肩減速 · 回到白線內' : game.braking ? '煞車減速' :
+                game.boosting ? '氮氣加速' : game.inTunnel ? '隧道內 · 留意車距' :
+                game.level.length - game.distance < 250 ? '終點就在前方' : '注意車流與路障');
+        }
         const level = game.level;
         text('stage', String(level.id).padStart(2, '0') + ' / 09');
         text('sector', sectors[level.sector].name);
@@ -38,6 +49,9 @@
         $('time').classList.toggle('urgent', game.timeLeft < 14);
         text('distance', ((level.length - game.distance) / 1000).toFixed(2));
         text('speed', Math.round(game.speed * 3.6));
+        $('progress').style.transform = 'scaleX(' + game.distance / level.length + ')';
+        machine.dataset.driveState = game.recovery > .4 ? 'hit' : game.braking ? 'brake' : game.boosting ? 'boost' : 'cruise';
+        text('overtakes', '超車 ' + game.passes + '　' + game.score.toLocaleString('zh-TW') + ' 分');
         const nitro = Math.round(game.nitro * 100), meter = $('nitro-meter');
         meter.setAttribute('aria-valuenow', String(nitro));
         $('nitro-fill').style.width = nitro + '%';
@@ -53,13 +67,15 @@
     }
     function show() {
         hud();
+        machine.dataset.view = view;
+        text('scene-title', String(game.level.id).padStart(2,'0') + ' / 09　' + sectors[game.level.sector].name);
         dirty = true;
         for (const control of controls) control.disabled = view !== 'running';
         $('pause').disabled = !['running', 'paused'].includes(view);
         $('retry').disabled = view === 'ready';
         text('pause', view === 'paused' ? '繼續' : '暫停');
         const level = game.level;
-        if (view === 'ready') screen(level.name, (level.length / 1000).toFixed(2) + ' km · ' + level.limit + ' 秒。' + level.description, '開始第 ' + level.id + ' 關');
+        if (view === 'ready') screen(level.name, (level.length / 1000).toFixed(2) + ' km · ' + level.limit + ' 秒', '開始第 ' + level.id + ' 關');
         else if (view === 'paused') screen('賽事暫停', '倒數已停止。繼續時需要重新按住方向或踏板。', '繼續');
         else if (view === 'won') screen(level.id === 9 ? '九條公路全部完賽' : '抵達終點',
             '用時 ' + game.time.toFixed(2) + ' 秒 · 超車 ' + game.passes + ' 台 · 剩餘 ' + game.timeLeft.toFixed(1) + ' 秒',
@@ -75,6 +91,7 @@
         if (!store.select(level)) return;
         stop();
         game = new Game(level);
+        renderer.reset(); last = undefined; noticeUntil = 0;
         view = 'ready';
         finalMix = braking = false;
         text('status', '等待出發');
@@ -87,10 +104,28 @@
         }
         show();
         if (start) {
-            canvas.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            fit();
             canvas.focus({ preventScroll: true });
         }
     }
+    function fit() {
+        if (expanded()) return;
+        const rect = machine.getBoundingClientRect();
+        if (rect.bottom > window.innerHeight || rect.top < 0) machine.scrollIntoView({ block: 'start' });
+    }
+    function changeCamera() {
+        if (!renderer.race || dialog.open) return;
+        upper = !upper; dirty = true;
+        $('camera').setAttribute('aria-pressed', String(upper)); text('camera', upper ? '高位追車' : '低位追車');
+        canvas.focus({ preventScroll: true });
+    }
+    $('camera').addEventListener('click', changeCamera);
+    document.addEventListener('keydown', event => {
+        if (dialog.open || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+            event.target.closest?.('button,input,select,textarea,a,summary,[contenteditable]')) return;
+        if (event.code === 'KeyC' && renderer.race) { event.preventDefault(); changeCamera(); }
+        if (event.code === 'Enter' && !live()) { event.preventDefault(); $('launch').click(); }
+    });
     function pause() {
         if (dialog.open) return;
         if (view === 'running') {
@@ -165,16 +200,16 @@
     window.addEventListener('blur', autoPause);
     document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
     reduced.addEventListener('change', () => { dirty = true; });
-    window.addEventListener('resize', () => { input.clear(); dirty = true; });
+    window.addEventListener('resize', () => { input.clear(); dirty = true; if (live()) requestAnimationFrame(fit); });
 
     function consume() {
         for (const event of game.drain()) {
             renderer.event?.(event, game);
             const effect = AuroraSound.effects[event.type];
             if (effect) sound.play(effect);
+            if (['pass', 'cell', 'hit', 'tunnel'].includes(event.type)) noticeUntil = game.time + 1.1;
             if (event.type === 'pass') text('status', event.close ? '近距超車 · 氮氣補充' : '乾淨超車 · 氮氣補充');
             if (event.type === 'cell') text('status', '拾取氮氣補給');
-            if (event.type === 'boost') text('status', '氮氣加速');
             if (event.type === 'hit') { text('status', '碰撞減速 · 倒數持續'); music.duck(); }
             if (event.type === 'tunnel') text('status', '進入隧道');
             if (event.type === 'won') {
@@ -207,8 +242,9 @@
             }
             if (game.mode !== 'running') { view = game.mode; stop(); show(); }
         }
-        if (dirty || ((view === 'running' || renderer.busy) && now - lastPaint >= (coarse.matches ? 30 : 15))) {
-            renderer.draw(game, { theme, reduced: reduced.matches }); globalThis.CashArcadeNeon?.apply(canvas,{theme,strength:1});
+        if (dirty || ((live() || (view !== 'paused' && renderer.busy)) && now - lastPaint >= (renderer.race ? 8 : coarse.matches ? 30 : 15))) {
+            renderer.draw(game, { theme, reduced: reduced.matches, preview: view === 'ready', paused: view === 'paused', upper });
+            if (!renderer.race) globalThis.CashArcadeNeon?.apply(canvas,{theme,strength:1});
             dirty = false; lastPaint = now;
         }
         requestAnimationFrame(frame);

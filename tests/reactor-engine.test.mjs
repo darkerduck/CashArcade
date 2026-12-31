@@ -236,3 +236,44 @@ test('a completed mission sequence guarantees overload even without incidental c
     for (let i=0;i<3;i++) g._mission('core',0);
     assert.equal(g.missionCycle,1); assert.equal(g.overload,22); assert.equal(g.balls.length,3); assert.equal(g.multiplier,3);
 });
+
+test('one latched stroke gives a single, symmetric, tunable shot from the outer rubber', () => {
+    function shot(side, u, speed) {
+        const g = bare(), f = g.flippers.find(f => f.side === side), end = flipperEnd(f);
+        const b = g._ball(f.x + (end.x - f.x) * u, f.y + (end.y - f.y) * u - 22, 0, speed);
+        g.pressFlipper(side);
+        for (let i = 0; i < 8 && !g.events.some(e => e.type === 'flipper'); i++) g.update(STEP);
+        const result = { lateral: b.vx, up: -b.vy, speed: Math.hypot(b.vx, b.vy) };
+        advance(g, .15);
+        assert.equal(f.angle, f.rest); assert.equal(f.stroke, false);
+        assert.equal(g.events.filter(e => e.type === 'flipper').length, 1);
+        return result;
+    }
+    for (const vy of [0, 440, 1050]) {
+        let last = null;
+        for (const u of [.7, .8, .9, 1]) {
+            const left = shot('left', u, vy), right = shot('right', u, vy);
+            assert.ok(Math.abs(left.lateral + right.lateral) < 1e-6);
+            assert.ok(Math.abs(left.up - right.up) < 1e-6);
+            assert.ok(left.up > 900 && left.speed < MAX_SPEED);
+            if (last) {
+                assert.ok(left.speed > last.speed + 50);
+                assert.ok(left.lateral / left.up < last.lateral / last.up);
+            }
+            last = left;
+        }
+    }
+});
+
+test('short strokes have the same effect at 30, 60 and 120 Hz, including a paused input', () => {
+    function play(fps) {
+        const g = bare(); g._ball(255, 810, 0, 150);
+        g.pressFlipper('right'); g.pause(); g.pressFlipper('left'); g.resume();
+        assert.ok(g.flippers.every(f => !f.stroke));
+        g.pressFlipper('left');
+        for (let i = 0; i < fps; i++) g.update(1 / fps);
+        assert.ok(g.events.some(e => e.type === 'flipper'));
+        return summary(g);
+    }
+    assert.equal(play(30), play(60)); assert.equal(play(60), play(120));
+});

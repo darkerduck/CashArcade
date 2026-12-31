@@ -13,7 +13,9 @@
     <style>
         .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 17px 0; }
         .shots,.samples { display: grid; gap: 13px; grid-template-columns: repeat(3,minmax(0,1fr)); }
-        .shots canvas { height: auto; border: 1px solid var(--line); border-radius: 9px; }
+        .shots .view { position: relative; aspect-ratio: 8 / 5; overflow: hidden; border: 1px solid var(--line); border-radius: 9px; }
+        .shots canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .shots canvas[hidden] { display: none; }
         .shots h2 { font-size: 15px; margin-bottom: 8px; }
         .samples audio { width: 100%; }
         pre { white-space: pre-wrap; font-size: 13px; line-height: 1.7; }
@@ -26,7 +28,7 @@
     <h1>極光疾馳 · 視覺與音訊驗收</h1>
     <div class="toolbar">
         <button type="button" id="speed">光流：靜止</button>
-        <button type="button" id="theme">切換亮暗</button>
+        <button type="button" id="theme">比較亮色 2D</button>
         <button type="button" id="motion" aria-pressed="false">減少動態</button>
         <button type="button" id="audio">量測三首配樂、終段與混音</button>
         <button type="button" id="portrait">390 × 844</button>
@@ -42,9 +44,9 @@
 <script src="../music.js?v=2" defer></script>
 <script src="../aurora/levels.js?v=1" defer></script>
 <script src="../aurora/engine.js?v=1" defer></script>
-<script src="../aurora/renderer.js?v=1" defer></script>
+<script src="../aurora/renderer.js?v=3" defer></script>
 <script src="../aurora/music.js?v=1" defer></script>
 <script src="../aurora/sound.js?v=1" defer></script>
-<script src="./aurora-gallery.js?v=1" defer></script>
+<script src="./aurora-gallery.js?v=2" defer></script>
 </body>
 </html>

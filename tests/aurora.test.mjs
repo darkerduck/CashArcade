@@ -191,3 +191,37 @@ test('three distinct eight-bar tunes and the final arrangement use the shared sc
     }
     assert.ok(AuroraScore.profile(9, 'final').intensity > music[2].intensity);
 });
+
+test('drag steering has a dead zone, proportional response and independent throttle, and clears on interruption', () => {
+    const root = new EventTarget(), pad = new EventTarget(), boost = new EventTarget();
+    pad.clientWidth = 400;
+    boost.dataset = { drive: 'nitro' };
+    const held = new Set();
+    pad.setPointerCapture = id => held.add(id);
+    pad.hasPointerCapture = id => held.has(id);
+    pad.releasePointerCapture = id => held.delete(id);
+    const input = AuroraInput.create({ root, pad, buttons: [boost], enabled: () => true, wake() {} });
+    function send(target, type, props) {
+        target.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), props));
+    }
+    const drag = (x, id = 1) => send(pad, 'pointermove', { pointerId: id, clientX: x });
+    send(pad, 'pointerdown', { pointerId: 1, clientX: 200, button: 0 });
+    drag(204);
+    assert.equal(input.value().steer, 0);
+    drag(240);
+    drag(60, 2);
+    send(boost, 'pointerdown', { pointerId: 3, button: 0 });
+    assert.deepEqual(input.value(), { steer: .5, brake: false, nitro: true });
+    drag(80);
+    assert.equal(input.value().steer, -1);
+    send(pad, 'pointercancel', { pointerId: 1 });
+    assert.deepEqual(input.value(), { steer: 0, brake: false, nitro: true });
+    send(pad, 'pointerdown', { pointerId: 1, clientX: 211, button: 0 });
+    drag(274);
+    send(root, 'keydown', { key: 'd', code: 'KeyD' });
+    input.clear();
+    assert.ok(!held.has(1));
+    drag(94);
+    send(root, 'keydown', { key: 'd', code: 'KeyD', repeat: true });
+    assert.deepEqual(input.value(), { steer: 0, brake: false, nitro: false });
+});

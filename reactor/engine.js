@@ -47,7 +47,7 @@
         const left = side === 'left';
         return { side, x: left ? 177 : 401, y: 805, length: 99, r: 10,
             rest: left ? .37 : Math.PI - .37, active: left ? -.57 : Math.PI + .57,
-            angle: left ? .37 : Math.PI - .37, omega: 0, rising: false };
+            angle: left ? .37 : Math.PI - .37, omega: 0, rising: false, stroke: false };
     }
     function flipperEnd(f) { return { x: f.x + Math.cos(f.angle) * f.length, y: f.y + Math.sin(f.angle) * f.length }; }
 
@@ -69,7 +69,26 @@
         restart() { return this.reset().start(); }
         pause() { if (this.state === 'running') { this.state = 'paused'; this.clearInput(); } }
         resume() { if (this.state === 'paused') { this.state = 'running'; this._accumulator = 0; } }
-        clearInput() { this._plungerHeld = false; this.plungerCharge = 0; this._accumulator = 0; }
+        clearInput() {
+            this.cancelPull(); this._accumulator = 0;
+            for (const f of this.flippers) f.stroke = false;
+        }
+        // Latch the leading edge until the bat reaches its stop, including a
+        // complete down/up between two animation frames. Never queue repeats.
+        pressFlipper(side) {
+            if (this.state !== 'running' || this.tilted) return;
+            const f = this.flippers.find(f => f.side === side);
+            if (f && f.angle !== f.active) f.stroke = true;
+        }
+        cancelStroke(side) {
+            const f = this.flippers.find(f => f.side === side);
+            if (f) f.stroke = false;
+        }
+        pull(strength) {
+            if (this.state !== 'running' || !this.staged || this.tilted || !Number.isFinite(strength)) return;
+            this._plungerHeld = true; this.plungerCharge = clamp(strength, 0, 1);
+        }
+        cancelPull() { this._plungerHeld = false; this.plungerCharge = 0; }
         get mission() { return MISSIONS[this.missionIndex]; }
         get multiplier() { return this.overload > 0 ? 3 : 1; }
         get ballSave() { return Math.max(0, this._saveUntil - this.time); }
@@ -189,12 +208,17 @@
             const sy = surface ? surface.omega * (p.x - surface.x) : 0;
             const vn = (ball.vx - sx) * nx + (ball.vy - sy) * ny;
             if (vn >= 0) return;
-            const bounce = surface ? .63 : .78;
+            // Compress the rubber response at high closing speed. A constant
+            // rebound saturates the speed cap across the outer third of a stroke.
+            const bounce = !surface ? .78 : surface.rising ? .63 / (1 + (vn / 1060) ** 2) : .63;
             ball.vx -= (1 + bounce) * vn * nx; ball.vy -= (1 + bounce) * vn * ny;
             if (surface && surface.rising && ny < .35 && this._hit(ball, surface.side, .09)) {
                 const tip = .35 + p.u * .65;
-                // Tip speed and contact position matter. Holding a raised bat never repeats this impulse.
-                ball.vy -= 220 * tip; ball.vx += (surface.side === 'left' ? 1 : -1) * 125 * tip;
+                // The outer rubber feeds a straighter shot as the ball rolls
+                // away from the pivot. The midpoint still aims across the table.
+                const outer = Math.max(0, 2 * p.u - 1);
+                ball.vy -= 185 * tip;
+                ball.vx += (surface.side === 'left' ? 1 : -1) * (125 - 640 * outer * outer) * tip;
                 this._event('flipper', { x: p.x, y: p.y, side: surface.side });
             } else if (!surface && !this.tilted && s.kind === 'sling' && ny < .65 && this._hit(ball, 'sling' + s.ax, .3)) {
                 ball.vx += nx * 170; ball.vy += ny * 210 - 100;
@@ -233,7 +257,7 @@
             if (this.overload > 0) { this.overload = Math.max(0, this.overload - STEP); if (!this.overload) this._event('overloadEnd'); }
             if (this.comboUntil < this.time) this.combo = 0;
             if (this.staged && !this.tilted) {
-                if (input.plunger) { this.plungerCharge = Math.min(1, this.plungerCharge + STEP * .95); this._plungerHeld = true; }
+                if (input.plunger) this.pull(input.pull ?? this.plungerCharge + STEP * .95);
                 else if (this._plungerHeld) this.launch();
             }
             // Bounded adaptive substeps: neither the ball nor a moving flipper tip travels
@@ -244,9 +268,10 @@
             const dt = STEP / substeps;
             for (let n = 0; n < substeps; n++) {
                 for (const f of this.flippers) {
-                    const pressed = !this.tilted && input[f.side], target = pressed ? f.active : f.rest, before = f.angle;
+                    const pressed = !this.tilted && (input[f.side] || f.stroke), target = pressed ? f.active : f.rest, before = f.angle;
                     const delta = clamp(target - f.angle, -15 * dt, 15 * dt); f.angle += delta; f.omega = delta / dt;
                     f.rising = !!pressed && Math.abs(before - target) > .00001;
+                    if (this.tilted || f.angle === f.active) f.stroke = false;
                 }
                 for (const ball of this.balls) {
                     if (ball.staged) continue;

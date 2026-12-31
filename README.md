@@ -1,6 +1,6 @@
 # CashArcade
 
-一座使用 HTML、CSS、JavaScript、Canvas 與 Web Audio API 製作的純前端瀏覽器街機，目前有二十八款遊戲、原創合成配樂與獨立音效設定。除夜市別翻船保留亮暗主題切換、八秒共犯可切換介面明暗外，首頁與其餘遊戲固定深色。除蒸汽前線外各款遊戲在深色下都有霓虹燈光暈（23 款 2D 遊戲共用 [neon-glow.js](neon-glow.js) 後製，3D 貪吃蛇使用 Three.js bloom，八秒共犯用局部光暈標示機關，星火玻璃工坊以著色器呈現熔融玻璃與折射，午夜物證社用光點標記能喚醒的物品）。碎星獵手、霓虹突圍、重力快遞、光路拼接與電路迷城另有共用的街機手感特效（命中停頓、震動、粒子、得分飄字、關卡字卡），並支援高解析度螢幕。配樂與音效共用合成器，具有疊層音色、立體聲聲像、房間殘響與回音、衍生 pad 與樂句過門鼓。
+一座使用 HTML、CSS、JavaScript、Canvas 與 Web Audio API 製作的純前端瀏覽器街機，目前有二十八款遊戲、原創合成配樂與獨立音效設定。除夜市別翻船保留亮暗主題切換、八秒共犯可切換介面明暗外，首頁與其餘遊戲固定深色。除蒸汽前線外各款遊戲在深色下都有霓虹燈光暈（23 款 2D 遊戲共用 [neon-glow.js](neon-glow.js) 後製，這個數字包含反應爐彈珠台與極光疾馳的 2D 備援模式。這兩款的預設 3D 模式和 3D 貪吃蛇都使用 Three.js 呈現霓虹光暈，八秒共犯用局部光暈標示機關，星火玻璃工坊以著色器呈現熔融玻璃與折射，午夜物證社用光點標記能喚醒的物品）。碎星獵手、霓虹突圍、重力快遞、光路拼接與電路迷城另有共用的街機手感特效（命中停頓、震動、粒子、得分飄字、關卡字卡），並支援高解析度螢幕。配樂與音效共用合成器，具有疊層音色、立體聲聲像、房間殘響與回音、衍生 pad 與樂句過門鼓。
 
 🎮 **[進入 CashArcade](https://darkerduck.github.io/CashArcade/)** · [GitHub 原始碼](https://github.com/darkerduck/CashArcade)
 
@@ -82,7 +82,7 @@ Logo以內建image_gen（imagegen技能）生成，採青藍／薄荷綠CA字母
 - [霓虹突圍](arena/)：12 波競技場射擊，電弧、衝刺與三選一升級，六首原創 8-bit 配樂，全程免費。
 - [碎星獵手](asteroids/)：九關慣性太空射擊，四邊環繞、隕石分裂、致命黑洞與三艘可分段擊破的頭目。全程免費。
 - [光泡連鎖](bubbles/)：十八關泡泡射擊。反彈瞄準、同色消除、掉落連鎖與三種道具。各關不計時，累積失手才降板。全程免費。
-- [極光疾馳](aurora/)：車尾視角的九關限時公路賽。自動油門、自由轉向，超越慢車、躲開施工路障，按住獨立氮氣加速。雨夜市區、貨運港灣與極光山隧皆可免費重玩。
+- [極光疾馳](aurora/)：Three.js 立體限時公路賽。駛過雨夜市區、貨運港灣與極光山隧的九條路線，在濕路反光中辨認前車方向燈與施工路障。用方向鍵或觸控拖曳轉向，按住氮氣超車，按 `C` 切換高低追車視角。可免費重試。
 
 執行 `node tests/serve.mjs` 後可開啟[極光疾馳本機版](http://127.0.0.1:4173/CashArcade/aurora/)或[視覺與音訊驗收頁](http://127.0.0.1:4173/CashArcade/tests/aurora-gallery.html)。
 
@@ -349,7 +349,7 @@ SDK 管理訂單秘密與冪等鍵；遊戲保留本局的本機 checkpoint 與�
 
 ## 技術
 
-CashArcade 使用 HTML、CSS、JavaScript、Canvas 與 WebGL 製作，不包含前端框架或追蹤程式。貪吃蛇與八秒共犯共用固定版 [Three.js r186](https://github.com/mrdoob/three.js/releases/tag/r186)。必要模組與 MIT 授權放在 `vendor/three-r186/`，不依賴執行期 CDN。其餘遊戲維持原生 Canvas。打磚塊、貪吃蛇、霓虹天盾及霓虹強襲載入 CashLink Arcade SDK；霓虹飛行不使用付款服務。SDK 與 API 文件：<https://linkincash.cc/docs/arcade-api>。
+CashArcade 使用 HTML、CSS、JavaScript、Canvas 與 WebGL 製作，不包含前端框架或追蹤程式。貪吃蛇、八秒共犯、星火玻璃工坊、反應爐彈珠台與極光疾馳共用固定版 [Three.js r186](https://github.com/mrdoob/three.js/releases/tag/r186)。必要模組與 MIT 授權放在 `vendor/three-r186/`，不依賴執行期 CDN。打磚塊、貪吃蛇、霓虹天盾及霓虹強襲載入 CashLink Arcade SDK；霓虹飛行不使用付款服務。SDK 與 API 文件：<https://linkincash.cc/docs/arcade-api>。
 
 打磚塊分為 `levels.js` 固定關卡資料、`engine.js` 純物理／規則、`renderer.js` Canvas 視覺、`storage.js` 驗證與遷移、`game.js` 輸入／頁面控制，付款 gate 獨立不變。執行 `node --test tests/*.test.mjs` 驗證遊戲與假 SDK；`tests/breakout-gallery.html` 提供 30 關初始／啟動後共 60 畫面、亮暗檢查、PNG 對照圖與實際 OfflineAudioContext 音訊量測，不載入付款服務。幾何通路測試逐層清除可抵達的碰撞面，另測移動門完整周期、三幕與三場首領；不是宣稱以任意自動操作即可通關。自動測試不進行真實付款。
 
@@ -375,7 +375,7 @@ CashArcade 使用 HTML、CSS、JavaScript、Canvas 與 WebGL 製作，不包含�
 
 [立即遊玩](https://darkerduck.github.io/CashArcade/reactor/) · 全程免費
 
-一張原創霓虹彈珠台，雙擋板、蓄力發球、彈力環、外側能量軌道與中央核心。依序完成電容／軌道／核心任務，充滿能量觸發三球過載與三倍得分。移動擋板的接觸位置和速度會影響回彈；引擎以 120 Hz 固定步進與自適應子步進避免高速穿透。A／D 或左右鍵控制，Space 按住蓄力放開發球；手機可同時按兩個擋板。保存本機最高分，音效與配樂獨立控制。
+Three.js 立體霓虹彈珠台，沿著青紫軌道追蹤反光鋼珠。命中電容會亮燈，中央金色核心的環形燈顯示充能與過載倒數。依序完成電容／軌道／核心任務，充滿能量觸發三球過載與三倍得分。移動擋板的接觸位置和速度會影響回彈；引擎以 120 Hz 固定步進與自適應子步進避免高速穿透。A／D 或左右鍵輕點揮拍、長按架球。按住空白鍵蓄力，放開發球。手機可下拉右側發球道，也可雙指同按擋板。頁首可切換 3D／2D，缺少 WebGL 2 時自動使用平面球台。保存本機最高分，音效與配樂獨立控制。
 
 ## 光路拼接 / Prism Stack
 

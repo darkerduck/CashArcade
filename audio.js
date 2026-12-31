@@ -11,6 +11,16 @@
     const PANS = [0, -.22, .22, -.12, .12];
     const ROOM_SEND = .2;
     const EFFECTS = Object.freeze({
+        // Dragon's Share. Cards, split piles and treasure combinations.
+        dragonPick: { tones: [[510,630,.048,0,.038,'sine']], noise: [.044,.025,3100], minGap: 50 },
+        dragonLeft: { tones: [[540,665,.11,0,.052,'triangle']], noise: [.1,.028,1460] },
+        dragonRight: { tones: [[800,950,.115,0,.044,'triangle']], noise: [.1,.027,1590] },
+        dragonUndo: { tones: [[510,266,.13,0,.038,'sine']], noise: [.06,.021,2300] },
+        dragonDeal: { tones: [[290,204,.064,0,.05,'triangle'],[300,222,.065,.115,.05,'triangle']], noise: [.215,.046,1780] },
+        dragonClaim: { tones: [[880,1060,.15,0,.045,'triangle'],[1310,1590,.19,.071,.026,'sine']] },
+        dragonCombo: { tones: [[740,740,.22,0,.04,'sine'],[1110,1110,.29,.07,.034,'sine'],[1480,1480,.45,.14,.035,'triangle']] },
+        dragonWin: { tones: [[490,490,.24,0,.045,'triangle'],[735,735,.26,.1,.043,'triangle'],[1235,1235,.28,.18,.039,'sine'],[1470,1470,.49,.3,.036,'triangle']] },
+        dragonLoss: { tones: [[385,365,.23,0,.048,'triangle'],[287,243,.38,.16,.04,'triangle']] },
         // Glyphshift. Paper, water and short brush gestures.
         glyphPick: { tones: [[540,680,.065,0,.026,'sine']], noise: [.064,.014,2450], minGap: 58 },
         glyphSwap: { tones: [[692,880,.15,0,.029,'triangle'],[1047,1320,.185,.075,.022,'sine']], noise: [.22,.019,3500] },

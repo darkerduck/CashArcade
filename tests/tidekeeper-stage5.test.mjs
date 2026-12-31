@@ -12,7 +12,7 @@ const home=read('index.html'),page=read('tidekeeper/index.html');
 const card=home.match(/<article class="game-card tidekeeper-card">([\s\S]+?)<\/article>/)[1];
 
 test('machine 22 opens the title screen with local art, two modes, help and sound controls at either hosting depth',()=>{
-    assert.match(home,/<section class="game-grid"[^>]*>\s*<article class="game-card glyphshift-card">[\s\S]*?<\/article>\s*<article class="game-card cuts-card">[\s\S]*?<\/article>\s*<article class="game-card thunder-card">[\s\S]*?<\/article>\s*<article class="game-card tidekeeper-card">/);
+    assert.match(home,/<section class="game-grid"[^>]*>\s*<article class="game-card dragon-card">[\s\S]*?<\/article>\s*<article class="game-card glyphshift-card">[\s\S]*?<\/article>\s*<article class="game-card cuts-card">[\s\S]*?<\/article>\s*<article class="game-card thunder-card">[\s\S]*?<\/article>\s*<article class="game-card tidekeeper-card">/);
     assert.match(card,/22 \/ TIDEKEEPER/);
     assert.match(card,/<h2>潮汐牧場<\/h2>/);
     assert.match(card,/水流解謎.*三十關＋無盡.*全程免費/);

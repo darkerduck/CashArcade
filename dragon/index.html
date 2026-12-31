@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c1020">
+  <meta name="description" content="分寶的人讓對方先選。在奇幻酒館裡瓜分龍穴寶藏，挑戰六位對手，或與朋友同機較量。">
+  <title>巨龍分贓大會 ｜ CashArcade</title>
+  <link rel="icon" href="../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
+  <link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16">
+  <link rel="icon" href="../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
+  <link rel="manifest" href="../site.webmanifest?v=1">
+  <link rel="stylesheet" href="../brand.css?v=1">
+  <link rel="stylesheet" href="./style.css?v=1">
+  <script defer src="../audio.js?v=dragon1"></script>
+  <script defer src="../music.js?v=tide1"></script>
+  <script defer src="../neon-glow.js?v=1"></script>
+  <script type="module" src="./game.js?v=1"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 10v4M8 6v12m4-15v18m4-14v10m4-8v6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 18 0 9 9 0 0 1-18 0M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2.2m0 3v.15"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17m6-14v17"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 6v15"/></symbol>
+    <symbol id="i-chest" viewBox="0 0 24 24"><path d="M2 12V9q0-5 5-5h10q5 0 5 5v10H2zM2 11h8m4 0h8M6 4v15m12-15v15m-8-9h4v4h-4z"/></symbol>
+    <symbol id="i-cup" viewBox="0 0 24 24"><path d="M6 3h12v5q0 8-6 8T6 8zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 4v5m-5 0h10"/></symbol>
+    <symbol id="i-duo" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.3"/><path d="M2 20v-1a6 6 0 0 1 12 0v1m1-15a3.4 3.4 0 0 1 0 6.5m2 2q5 1 5 6.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+    <symbol id="i-paused" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 0 12h-2"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="M4 16 2 5l5.5 5L12 3l4.5 7L22 5l-2 11zM5 20h14"/></symbol>
+    <symbol id="i-swords" viewBox="0 0 24 24"><path d="m3 3 4 1 12 12-3 3L4 7zM13 20l7-7m-3 4 5 5M3 21l5-5m4 3-7-7M14 8l4-4 4-1-1 4-4 4M8 14l-2 2"/></symbol>
+  </svg>
+  <canvas id="sparks" aria-hidden="true"></canvas>
+  <main id="title">
+    <header>
+      <a class="brand" href="../" aria-label="返回 CashArcade 大廳"><svg aria-hidden="true"><use href="#i-back"/></svg><img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt="">CashArcade</a>
+      <button data-icon="book" class="book" title="寶物圖鑑"></button>
+      <button data-icon="audio" class="audio" title="聲音設定"></button>
+      <button data-icon="help" class="help" title="玩法說明"></button>
+    </header>
+    <section class="intro">
+      <div class="tag">DRAGON’S SHARE</div>
+      <h1>巨龍<span>分贓大會</span></h1>
+      <p>你來分，對手先選。敢把王冠讓出去嗎？</p>
+      <div class="menu">
+        <button id="story" class="gold"><svg><use href="#i-swords"/></svg><span><b>冒險戰役</b><small></small></span><svg><use href="#i-right"/></svg></button>
+        <button id="map"><svg><use href="#i-map"/></svg>戰役地圖<small></small></button>
+        <button id="cup"><svg><use href="#i-cup"/></svg><span>隨機錦標賽<small></small></span></button>
+        <button id="duo"><svg><use href="#i-duo"/></svg><span>同機雙人<small></small></span></button>
+      </div>
+      <div id="warning" role="status"></div>
+    </section>
+  </main>
+  <main id="game" hidden>
+    <header id="bar">
+      <button id="home" data-icon="back" title="回主畫面並保存"></button>
+      <button id="location"></button>
+      <button data-icon="chest" id="ledger" title="雙方收藏與分寶紀錄"></button>
+      <button data-icon="book" class="book" title="寶物圖鑑"></button>
+      <button data-icon="audio" class="audio" title="聲音設定"></button>
+      <button data-icon="help" class="help" title="玩法說明"></button>
+      <button data-icon="paused" id="pause" title="暫停"></button>
+    </header>
+    <div id="felt">
+      <section id="board">
+        <div id="seats">
+          <button id="p0" class="player"></button>
+          <div id="round"><small></small><b></b><div></div></div>
+          <button id="p1" class="player"></button>
+        </div>
+        <div id="tell"></div>
+        <section id="rack" aria-label="本輪寶物"></section>
+        <section id="piles" aria-label="兩堆寶物">
+          <button id="pile1" data-side="1"></button>
+          <button id="pile2" data-side="2"></button>
+        </section>
+        <div id="hint" role="status"></div>
+        <div id="actions">
+          <button id="undo"><svg><use href="#i-undo"/></svg>復原</button>
+          <button id="clear">重分</button>
+          <button id="primary" class="gold"></button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div id="ghost" hidden></div>
+  <dialog id="modal" aria-labelledby="heading">
+    <button id="close" data-icon="close" title="關閉"></button>
+    <small id="kicker"></small>
+    <h2 id="heading"></h2>
+    <div id="content"></div>
+    <div id="mix" hidden>
+      <div><button id="sfx">音效開</button><button id="bgm">音樂開</button></div>
+      <label>音量<input id="gain" type="range" min="0" max="100"><output id="percent"></output></label>
+      <div id="track"></div><button id="listen">試聽</button>
+    </div>
+    <div id="buttons"></div>
+  </dialog>
+  <noscript>請開啟 JavaScript 以遊玩《巨龍分贓大會》。</noscript>
+</body>
+</html>

@@ -81,7 +81,7 @@ node --test tests/*.test.mjs
 | 天盾規則 | [missile.test.mjs](../tests/missile.test.mjs) | 20 關、最近可用砲台、裝甲命中去重、城市、升級／頭目 |
 | 天盾輸入／付款／存檔 | [missile-ui.test.mjs](../tests/missile-ui.test.mjs) | 單次發射、失敗 gate、checkpoint、重載、升級與配樂 |
 | 天盾畫面 | [missile-renderer.test.mjs](../tests/missile-renderer.test.mjs) | 城市損壞、道具、頭目、震動與粒子生命週期 |
-| 強襲規則／付款／畫面 | [assault.test.mjs](../tests/assault.test.mjs)、[assault-ui.test.mjs](../tests/assault-ui.test.mjs)、[assault-renderer.test.mjs](../tests/assault-renderer.test.mjs) | 三關頭目、完整局中快照、死亡後單一付款 gate、取消與重載恢復、畫面特效 |
+| 強襲規則／付款／畫面 | [assault.test.mjs](../tests/assault.test.mjs)、[assault-ui.test.mjs](../tests/assault-ui.test.mjs)、[assault-renderer.test.mjs](../tests/assault-renderer.test.mjs) | 三關頭目、鍵盤急停與觸控、3D 投影對位、WebGL 中斷備援、完整局中快照、死亡後單一付款 gate、取消與重載恢復、畫面特效 |
 | 霓虹甩尾 | [drift-engine.test.mjs](../tests/drift-engine.test.mjs)、[drift-race.test.mjs](../tests/drift-race.test.mjs)、[drift-renderer.test.mjs](../tests/drift-renderer.test.mjs)、[drift-storage.test.mjs](../tests/drift-storage.test.mjs)、[drift-audio.test.mjs](../tests/drift-audio.test.mjs)、[drift-page.test.mjs](../tests/drift-page.test.mjs) | 護欄掃掠碰撞、雙 AI 競速與合法圈數、逐道解鎖、甩尾與反打、3D 路面接縫、車輛姿態和雙輪軌跡、配樂與操作 |
 | 電路迷城 | [circuit-engine.test.mjs](../tests/circuit-engine.test.mjs)、[circuit-controller.test.mjs](../tests/circuit-controller.test.mjs)、[circuit-renderer.test.mjs](../tests/circuit-renderer.test.mjs)、[circuit-storage.test.mjs](../tests/circuit-storage.test.mjs)、[circuit-page.test.mjs](../tests/circuit-page.test.mjs) | 10 關三星回放、巡邏與雷射、相位開關、隱形、存檔與滑動／鍵盤控制 |
 | 重力快遞 | [gravity-engine.test.mjs](../tests/gravity-engine.test.mjs)、[gravity-renderer.test.mjs](../tests/gravity-renderer.test.mjs)、[gravity-storage.test.mjs](../tests/gravity-storage.test.mjs)、[gravity-page.test.mjs](../tests/gravity-page.test.mjs) | 10 條路線翻轉座標回放、移動月台、雷射與碎片、存檔解鎖推導與頁面控制 |
@@ -113,7 +113,7 @@ node --test tests/*.test.mjs
 | [打磚塊關卡對照](http://127.0.0.1:4173/tests/breakout-gallery.html) | 30 關初始／機關啟動後共 60 畫面、亮暗切換、PNG 對照圖、音效時長／RMS／峰值 |
 | [三款配樂試聽](http://127.0.0.1:4173/tests/arcade-music.html) | 打磚塊 30 關／首領／三幕，蛇與飛行的加速編曲及密集混音 |
 | [天盾配樂試聽](http://127.0.0.1:4173/tests/missile-music.html) | 20 關、兩個頭目階段、原生合成輸出與大音效疊加 |
-| [強襲驗收](http://127.0.0.1:4173/tests/assault-gallery.html) | 三關場景、頭目階段、12 組配樂 |
+| [強襲驗收](http://127.0.0.1:4173/tests/assault-gallery.html) | 三關 3D 場景、頭目階段、2D 備援、12 組配樂 |
 | [突圍驗收](http://127.0.0.1:4173/tests/arena-gallery.html) | 三場景／頭目、亮暗版、減少動態、六首配樂＋三首過載＋密集混音 |
 | [碎星獵手驗收](http://127.0.0.1:4173/tests/asteroids-gallery.html) | 星域與頭目、直橫向、亮暗版、六首配樂、過載與密集混音 |
 | [光泡連鎖驗收](http://127.0.0.1:4173/tests/bubbles-gallery.html) | 三場景、落點及掉落、390 px 直向與橫向、三首配樂及密集混音 |

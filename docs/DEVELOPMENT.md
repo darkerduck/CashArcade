@@ -4,7 +4,7 @@
 
 ## 執行環境
 
-這是獨立的靜態網站，遊玩使用現代瀏覽器的 Canvas 2D、WebGL2、Pointer Events、Web Audio、Web Storage 與 `requestAnimationFrame`。貪吃蛇、八秒共犯、星火玻璃工坊、霓虹甩尾、反應爐彈珠台與極光疾馳共用專案內的 Three.js r186，午夜物證社使用插畫與原生 DOM，其餘使用原生 Canvas；沒有前端框架、套件安裝、編譯、後端或環境變數。CashLink 只透過外部 SDK 接入部分重開流程，不需要把 CashLink 原始碼複製進來。
+這是獨立的靜態網站，遊玩使用現代瀏覽器的 Canvas 2D、WebGL2、Pointer Events、Web Audio、Web Storage 與 `requestAnimationFrame`。貪吃蛇、八秒共犯、星火玻璃工坊、霓虹強襲、霓虹甩尾、反應爐彈珠台與極光疾馳共用專案內的 Three.js r186，午夜物證社使用插畫與原生 DOM，其餘使用原生 Canvas；沒有前端框架、套件安裝、編譯、後端或環境變數。CashLink 只透過外部 SDK 接入部分重開流程，不需要把 CashLink 原始碼複製進來。
 
 本機預覽方法見 [README](../README.md)。伺服器的網站根目錄必須是 CashArcade repository 根目錄，才能解析 `../audio.js`、封面與共用素材。遊玩不需 Node.js；開發測試請準備 Node.js 22 或更新版本，使用內建 `node:test`，不用 `npm install`。Python 3 只是 README 範例使用的靜態伺服器，也可替換為既有 HTTP 預覽工具。
 
@@ -98,7 +98,9 @@ CSS 顯示尺寸不等於遊戲座標。修改拖曳／瞄準時，先用 Canvas
 
 ## 強襲與突圍模組
 
-`assault/` 分離三關規則、繪圖、控制器及樂譜，邏輯畫布 540 × 780、120 Hz。`arena/` 為 720 × 720、120 Hz，載入順序為 `data → storage → engine → renderer → input → music → game`，共用音效／配樂先於控制器；所有 script 保持 `defer` 順序。
+`assault/engine.js` 以 540 × 780、120 Hz 計算飛行與碰撞。`game.js` 管理鍵盤、相對拖曳、第二指慢飛和狀態切換。`renderer.js` 動態載入 `flight.js`，以 Three.js 透視鏡頭將 z = 0 的戰鬥平面映射到同尺寸的 Canvas 提示層。`fleet.js` 建立機隊及機械頭目，`sectors.js` 用兩組共用模型循環捲動，光暈與環境貼圖共用 `aurora/optics.js`。請用 HTTP 預覽 3D。直接開啟本機檔案、模組載入失敗或喪失 WebGL2 時，沿用同一引擎切回 2D。
+
+`arena/` 為 720 × 720、120 Hz，載入順序為 `data → storage → engine → renderer → input → music → game`，共用音效／配樂先於控制器；所有 script 保持 `defer` 順序。
 
 `NeonArena.Game` 提供 `start(checkpoint)`、`update(dt, input)`、`dash(input)`、`getUpgrades()`、`chooseUpgrade(id)`、`checkpoint()`、`retry()`、`drain()`。引擎不碰 DOM、音訊與儲存；renderer 與控制器消費 `arc`、`chain`、`dash`、`explode`、`bossDown`、`overload` 等事件。
 
@@ -149,7 +151,7 @@ CSS 顯示尺寸不等於遊戲座標。修改拖曳／瞄準時，先用 Canvas
 
 ## 霓虹光暈
 
-除 3D 貪吃蛇（Three.js `UnrealBloomPass`）與蒸汽前線（不套霓虹光暈）外，八秒共犯在 3D 場景以局部光暈標示機關，星火玻璃工坊以 Three.js 著色器模擬玻璃反光與熔融光，午夜物證社以 CSS 標記可操作物品。23 款遊戲的 2D Canvas 畫面在 renderer 畫完一幀後呼叫共用的 `neon-glow.js`，其中霓虹甩尾、極光疾馳與反應爐彈珠台只在 2D 備援時呼叫。
+除 3D 貪吃蛇（Three.js `UnrealBloomPass`）與蒸汽前線（不套霓虹光暈）外，八秒共犯在 3D 場景以局部光暈標示機關，星火玻璃工坊以 Three.js 著色器模擬玻璃反光與熔融光，午夜物證社以 CSS 標記可操作物品。23 款遊戲的 2D Canvas 畫面在 renderer 畫完一幀後呼叫共用的 `neon-glow.js`，其中霓虹強襲、霓虹甩尾、極光疾馳與反應爐彈珠台只在 2D 備援時呼叫。
 
 ```js
 renderer.draw(game, theme);

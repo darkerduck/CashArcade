@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { Vector3 } from '../vendor/three-r186/build/three.module.js';
+import { battleCamera, makeFleet } from '../assault/flight.js';
+import { disposeScene } from '../assault/sectors.js';
 
 function fixture(reduced = false, withFx = false) {
     const ops = [], state = {}, ctx = new Proxy(state, { get: (obj, name) => name in obj ? obj[name] : (...args) => {
@@ -67,4 +70,68 @@ test('arcade FX: kills pop their score, enemies warp in and bank, and the boss k
     for (let i = 0; i < 3; i++) r.update(.1); assert.ok(r.timeScale() > 0 && r.timeScale() < 1, 'slow motion after the freeze');
     for (let i = 0; i < 60; i++) r.update(.1); assert.equal(r.timeScale(), 1); assert.equal(r.fx.busy, false);
     r.draw(g); assert.equal(ops.filter(o => o[0] === 'save').length, ops.filter(o => o[0] === 'restore').length);
+});
+
+test('perspective keeps HUD, projectile and hit circles registered across the entire vertical playfield', () => {
+    for (const [dx, dy] of [[0, 0], [5, -2], [-4.75, 8.25]]) {
+        const camera = battleCamera(dx, dy);
+        for (const [x, y] of [[0, 0], [270, 390], [540, 780], [22, 245], [518, 752], [310, 145]]) {
+            const point = new Vector3(x - 270, 390 - y, 0).project(camera);
+            assert.ok(Math.abs((point.x + 1) * 270 - (x + dx)) < 1e-6);
+            assert.ok(Math.abs((1 - point.y) * 390 - (y + dy)) < 1e-6);
+            assert.ok(Math.abs(point.z) < 1);
+        }
+    }
+});
+
+test('the 3D fleet handles all stages, live formation waves and wrecks without mutating game state', () => {
+    const { renderer: r, scope } = fixture(false, true);
+    const { Game, fresh } = scope.NeonAssault;
+    const fleet = makeFleet(null), counts = new Set();
+    for (const level of [1, 2, 3]) {
+        const game = new Game({ ...fresh(), level, wings: 2 });
+        game.spawnBoss(); game.boss.y = 145;
+        for (const type of ['fighter','gunship','scout']) game.spawn(type, 220, 300);
+        r.consume([{type: 'part', x: 134, y: 160}, {type: 'bossDown', x: 270, y: 145}]);
+        r.update(.2);
+        const saved = JSON.stringify(game.snapshot());
+        let triangles = 0, instances = 0;
+        fleet.update(game, r, false, false);
+        fleet.root.updateMatrixWorld();
+        fleet.root.traverseVisible(obj => {
+            assert.ok(obj.matrixWorld.elements.every(Number.isFinite));
+            if (obj.isInstancedMesh) {
+                instances += obj.count;
+                assert.ok(obj.count <= obj.instanceMatrix.count);
+                assert.ok(obj.instanceMatrix.array.every(Number.isFinite));
+            } else if (obj.isMesh) {
+                assert.ok(obj.geometry.attributes.position.array.every(Number.isFinite));
+                triangles += obj.geometry.attributes.position.count / 3;
+            }
+        });
+        assert.ok(instances >= 6 && triangles > 400);
+        counts.add(triangles);
+        fleet.update(game, r, true, false);
+        assert.equal(JSON.stringify(game.snapshot()), saved);
+        r.reset();
+    }
+    assert.equal(counts.size, 3, 'each carrier has its own hull');
+    disposeScene(fleet.root);
+});
+
+test('a WebGL draw failure repaints the same live game immediately on Canvas', () => {
+    const { renderer: r, ops, scope } = fixture();
+    const game = new scope.NeonAssault.Game();
+    game.bullet(175, 515, 0);
+    const before = JSON.stringify(game.snapshot());
+    let disposed = 0, active = true;
+    r.surface = { hidden: false };
+    r.notify = v => { active = v; };
+    r.scene = { draw() { throw Error('lost'); }, dispose() { disposed++; } };
+    r.draw(game, 'dark', true);
+    assert.ok(!active && !r.scene && r.surface.hidden);
+    assert.equal(disposed, 1);
+    assert.ok(ops.some(([name, x, y]) => name === 'arc' && x === 175 && y === 515));
+    assert.ok(ops.some(([name, x, y]) => name === 'arc' && x === game.player.x && y === game.player.y));
+    assert.equal(JSON.stringify(game.snapshot()), before);
 });

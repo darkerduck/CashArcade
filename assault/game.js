@@ -26,22 +26,48 @@
         trackLabel: $('music-track'), audioOutput: sound.musicOutput, initialLevel: checkpoint.level });
     const keys = new Set(); let pointer = null, target = null, previous = 0, accumulator = 0, hudTime = 0, lastSave = 0;
     let paymentBusy = false, consumedRecord = null;
-    function clearInput() { keys.clear(); pointer = null; target = null; accumulator = 0; }
+    const precisionTouches = new Set();
+    const focused = () => keys.has('shift') || precisionTouches.size > 0;
+    function clearInput() {
+        keys.clear(); precisionTouches.clear(); pointer = null; target = null; accumulator = 0;
+        $('precision').setAttribute('aria-pressed', 'false');
+        game.stopFlight();
+        renderer.dirty = true;
+    }
+    function resetAim() {
+        if (pointer) target = { x: game.player.x, y: game.player.y };
+    }
     function persistBest() { best = Math.max(best, game.score); savePreference(BEST, String(best)); }
+    // On short screens the campaign actions live below the entire battlefield.
+    function revealMachine() {
+        if (document.fullscreenElement) return;
+        const machine = $('machine'), bounds = machine.getBoundingClientRect();
+        if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+            machine.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+    }
+    function focusBattle() {
+        revealMachine();
+        $('game-canvas').focus({ preventScroll: true });
+    }
     function overlay(kicker, title, message, button, hint = '局中進度自動保存 · 死亡後再開局需解鎖') {
         $('overlay').hidden = false; $('overlay').dataset.payment = mode === 'payment' ? 'true' : 'false';
         $('overlay-kicker').textContent = kicker; $('overlay-title').textContent = title;
         $('overlay-message').textContent = message; $('start').textContent = button; $('overlay-hint').textContent = hint;
         $('live').textContent = title;
+        if (mode !== 'paused' && mode !== 'ready') revealMachine();
     }
     function sync() {
+        $('machine').dataset.mode = loadBlocked ? 'blocked' : mode;
         $('start').disabled = paymentBusy || loadBlocked;
         $('pause').disabled = paymentBusy || !['running', 'paused'].includes(mode);
         $('pause').textContent = mode === 'paused' ? '繼續' : '暫停';
         $('retry').disabled = paymentBusy || loadBlocked || !['running', 'paused', 'lost'].includes(mode);
         $('new').disabled = paymentBusy || loadBlocked || mode === 'payment';
         $('bomb').disabled = mode !== 'running' || game.state !== 'running' || game.bombs === 0;
-        $('full-bomb').disabled = $('bomb').disabled;
+        $('bomb').classList.toggle('cooling', game.bombCooldown > 0);
+        $('precision').disabled = mode !== 'running' || game.state !== 'running';
+        $('precision').setAttribute('aria-pressed', String(focused()));
         $('payment-cancel').hidden = !paymentBusy;
         $('payment-cancel').disabled = !paymentBusy;
     }
@@ -99,7 +125,7 @@
         if (!writeRecord(next)) return false;
         checkpoint = cp; game = nextGame; mode = 'running'; restoredSession = false;
         clearInput(); renderer.reset(); $('overlay').hidden = true; previous = performance.now();
-        sound.resume(); sound.play('assaultStart'); music.start(game.level, 'shield'); hud(); $('game-canvas').focus({ preventScroll: true });
+        sound.resume(); sound.play('assaultStart'); music.start(game.level, 'shield'); hud(); focusBattle();
         return true;
     }
     function activatePaid(next) {
@@ -107,7 +133,7 @@
         if (record !== next && !writeRecord(next)) return false;
         checkpoint = next.checkpoint; game = Game.restore(next.game); mode = 'running'; restoredSession = false;
         clearInput(); renderer.reset(); $('overlay').hidden = true; previous = performance.now();
-        sound.resume(); sound.play('assaultStart'); music.start(game.level, 'shield'); hud(); $('game-canvas').focus({ preventScroll: true });
+        sound.resume(); sound.play('assaultStart'); music.start(game.level, 'shield'); hud(); focusBattle();
         if (writeRecord(nextRecord('active'))) { store.clearBackup(); consumedRecord = null; }
         else freezeForStorage();
         return true;
@@ -127,7 +153,7 @@
         if (game.state === 'running') {
             if (restoredSession) music.start(game.level, game.boss?.phase || 'shield'); else music.resume();
         }
-        restoredSession = false; $('overlay').hidden = true; sync(); $('game-canvas').focus({ preventScroll: true });
+        restoredSession = false; $('overlay').hidden = true; sync(); focusBattle();
     }
     function togglePause() { if (mode === 'paused') resume(); else pause(); }
     function deployBomb() { sound.resume(); if (mode === 'running') { game.bomb(); consume(); saveCurrent(); hud(); } }
@@ -214,17 +240,26 @@
         hud(); $('start').focus({ preventScroll: true });
     }
     $('start').addEventListener('click', () => requestStart());
-    $('pause').addEventListener('click', togglePause); $('full-pause').addEventListener('click', togglePause);
+    $('pause').addEventListener('click', togglePause);
     $('retry').addEventListener('click', () => requestStart('retry')); $('new').addEventListener('click', () => requestStart('new'));
     $('payment-cancel').addEventListener('click', () => paymentGate.cancel());
-    $('bomb').addEventListener('click', deployBomb); $('full-bomb').addEventListener('click', deployBomb);
+    // Fire on contact even while a different finger is steering. Keep keyboard clicks accessible.
+    $('bomb').addEventListener('pointerdown', e => {
+        if (e.button !== 0 || $('bomb').disabled) return;
+        e.preventDefault(); deployBomb();
+    });
+    $('bomb').addEventListener('click', e => { if (!e.detail) deployBomb(); });
     $('preview-sound').addEventListener('click', () => { sound.resume(); sound.play('assaultShot'); sound.play('assaultPickup', .18); sound.play('assaultExplosion', .55); });
     async function fullscreen() {
-        try { if (document.fullscreenElement) await document.exitFullscreen(); else if ($('arena').requestFullscreen) await $('arena').requestFullscreen(); else $('storage-note').textContent = '此瀏覽器不支援全螢幕；可以直接在頁面遊玩。'; }
+        try { if (document.fullscreenElement) await document.exitFullscreen(); else if ($('machine').requestFullscreen) await $('machine').requestFullscreen(); else $('storage-note').textContent = '此瀏覽器不支援全螢幕；可以直接在頁面遊玩。'; }
         catch { $('storage-note').textContent = '無法切換全螢幕；可以直接在頁面遊玩。'; }
     }
-    $('fullscreen').addEventListener('click', fullscreen); $('full-exit').addEventListener('click', fullscreen);
-    document.addEventListener('fullscreenchange', () => { clearInput(); renderer.resize(); });
+    $('fullscreen').addEventListener('click', fullscreen);
+    document.addEventListener('fullscreenchange', () => {
+        clearInput(); renderer.resize();
+        $('fullscreen').setAttribute('aria-label', document.fullscreenElement ? '離開全螢幕' : '全螢幕');
+        if (mode === 'running') $('game-canvas').focus({ preventScroll:true });
+    });
     const movement = ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'shift'];
     document.addEventListener('keydown', e => {
         const key = e.key.toLowerCase();
@@ -232,7 +267,14 @@
         if ([' ', 'enter'].includes(key) && e.target.closest?.('button, summary, a')) return;
         if (![...movement, ' ', 'x', 'p', 'escape', 'r', 'enter'].includes(key)) return;
         e.preventDefault();
-        if (movement.includes(key)) { if (mode === 'running') { keys.add(key); target = null; } return; }
+        if (movement.includes(key)) {
+            if (mode === 'running') {
+                if (key !== 'shift') target = null;
+                else if (!focused()) resetAim();
+                keys.add(key);
+            }
+            return;
+        }
         if (e.repeat || paymentBusy) return;
         if (key === 'p' || key === 'escape') togglePause();
         else if (key === 'r' && ['running', 'paused', 'lost', 'payment'].includes(mode)) requestStart('retry');
@@ -240,38 +282,92 @@
         else if (key === 'enter' && ['ready', 'lost', 'payment', 'stageClear', 'won'].includes(mode)) requestStart();
     });
     document.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
-    const canvas = $('game-canvas');
+    const canvas = $('game-canvas'), precision = $('precision');
+    function pressPrecision(e) {
+        if (mode !== 'running' || game.state !== 'running' || e.button !== 0) return;
+        e.preventDefault();
+        if (!focused()) resetAim();
+        precisionTouches.add(e.pointerId);
+        e.currentTarget.setPointerCapture(e.pointerId);
+        sync();
+    }
+    precision.addEventListener('pointerdown', pressPrecision);
+    precision.addEventListener('keydown', e => {
+        if (mode === 'running' && (e.key === ' ' || e.key === 'Enter')) {
+            e.preventDefault(); precisionTouches.add('key');
+        }
+    });
+    const liftKey = () => precisionTouches.delete('key');
+    precision.addEventListener('keyup', liftKey);
+    precision.addEventListener('blur', liftKey);
     canvas.addEventListener('pointerdown', e => {
-        if (mode !== 'running' || game.state !== 'running' || pointer || e.button !== 0) return;
+        if (mode !== 'running' || game.state !== 'running' || e.button !== 0) return;
+        if (pointer) {
+            if (e.pointerType === 'touch') pressPrecision(e);
+            return;
+        }
         e.preventDefault(); canvas.focus({ preventScroll: true }); canvas.setPointerCapture(e.pointerId);
-        pointer = { id: e.pointerId, x: e.clientX, y: e.clientY }; target = { x: game.player.x, y: game.player.y };
+        pointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        resetAim();
     });
     canvas.addEventListener('pointermove', e => {
         if (!pointer || pointer.id !== e.pointerId || mode !== 'running') return;
         const rect = canvas.getBoundingClientRect();
-        const scale = Math.min(rect.width / W, rect.height / H);
-        target = { x: Math.max(22, Math.min(W - 22, (target?.x ?? game.player.x) + (e.clientX - pointer.x) / scale)),
-            y: Math.max(245, Math.min(H - 28, (target?.y ?? game.player.y) + (e.clientY - pointer.y) / scale)) };
+        const gain = focused() ? .44 : e.pointerType === 'touch' ? 1.22 : 1;
+        const player = game.player;
+        const dx = (e.clientX - pointer.x) * W / rect.width * gain;
+        const dy = (e.clientY - pointer.y) * H / rect.height * gain;
+        // On reversal discard any travel still queued in the opposite direction.
+        const ax = target ? target.x - player.x : 0, ay = target ? target.y - player.y : 0;
+        const x = player.x + (ax * dx < 0 ? 0 : ax) + dx;
+        const y = player.y + (ay * dy < 0 ? 0 : ay) + dy;
+        // A fast flick must not leave a long queue of travel when the player reverses.
+        const limit = focused() ? 22 : 78;
+        target = {
+            x: Math.max(22, player.x - limit, Math.min(W - 22, player.x + limit, x)),
+            y: Math.max(245, player.y - limit, Math.min(H - 28, player.y + limit, y)),
+        };
         pointer.x = e.clientX; pointer.y = e.clientY;
     });
-    function release(e) { if (pointer?.id === e.pointerId) { pointer = null; target = null; } }
-    canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release); canvas.addEventListener('lostpointercapture', release);
+    function release(e) {
+        if (precisionTouches.delete(e.pointerId)) sync();
+        if (pointer?.id !== e.pointerId) return;
+        pointer = null; target = null;
+        game.stopFlight();
+    }
+    for (const surface of [canvas, precision]) {
+        surface.addEventListener('contextmenu', e => e.preventDefault());
+        for (const event of ['pointerup','pointercancel','lostpointercapture']) surface.addEventListener(event, release);
+    }
     window.addEventListener('blur', () => { clearInput(); pause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { clearInput(); pause(); } });
     window.addEventListener('pagehide', () => { persistBest(); music.pause(); saveCurrent(); });
     window.addEventListener('resize', () => { clearInput(); renderer.resize(); });
+    let lastStandby = 0;
     function frame(now) {
         const elapsed = Math.min(.1, Math.max(0, (now - (previous || now)) / 1000)); previous = now;
         if (mode === 'running') {
             accumulator += elapsed * (renderer.timeScale?.() ?? 1);
-            const input = target || { dx: (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0),
-                dy: (keys.has('arrowdown') || keys.has('s') ? 1 : 0) - (keys.has('arrowup') || keys.has('w') ? 1 : 0), focus: keys.has('shift') };
+            const input = target ? { ...target, focus: focused() } : { dx: (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0),
+                dy: (keys.has('arrowdown') || keys.has('s') ? 1 : 0) - (keys.has('arrowup') || keys.has('w') ? 1 : 0), focus: focused() };
             while (accumulator >= 1 / 120) { game.update(1 / 120, input); accumulator -= 1 / 120; }
             consume(); renderer.update(elapsed); settle();
             if (mode === 'running' && now - lastSave >= 250) { saveCurrent(); lastSave = now; }
         }
-        hudTime += elapsed; if (hudTime >= .1) { hud(); hudTime = 0; }
-        renderer.draw(game, document.documentElement.dataset.theme); globalThis.CashArcadeNeon?.apply(renderer.canvas,{theme:document.documentElement.dataset.theme,strength:1}); requestAnimationFrame(frame);
+        if (mode === 'running') {
+            hudTime += elapsed;
+            if (hudTime >= .1) { hud(); hudTime = 0; }
+        }
+        const standby = mode === 'ready' && renderer.scene && !renderer.reduced && now - lastStandby >= 1000 / 24;
+        if (standby) {
+            renderer.time += Math.min(.08, (now - lastStandby) / 1000);
+            lastStandby = now;
+        }
+        if (mode === 'running' || renderer.dirty || standby) {
+            renderer.draw(game, document.documentElement.dataset.theme, focused());
+            if (!renderer.scene) globalThis.CashArcadeNeon?.apply(renderer.canvas,{theme:document.documentElement.dataset.theme,strength:1});
+        }
+        requestAnimationFrame(frame);
     }
     if (loadBlocked) {
         $('storage-note').textContent = '無法讀取有效的戰役存檔。為避免重載略過付款，請保留網站資料並修復瀏覽器儲存；目前不能開始新局。';
@@ -285,6 +381,14 @@
     } else if (mode === 'payment') paymentOverlay();
     else if (mode === 'stageClear') { $('status').textContent = '航路突破'; overlay('SECTOR CLEAR', '第 ' + game.level + ' 關突破', '下一站：' + LEVELS[checkpoint.level - 1].name + '。', '前往下一關'); }
     else if (mode === 'won') { $('status').textContent = '三關戰役完成'; overlay('MISSION COMPLETE', '你點亮了整片星空', '三大機械頭目已擊破！總分 ' + game.score.toLocaleString() + '。', '再次出擊'); }
-    else if (loaded.migrated) overlay('FLIGHT RECORD RECOVERED', '第 ' + checkpoint.level + ' 關待命', '已載入舊版「' + LEVELS[checkpoint.level - 1].name + '」關卡起點。', '繼續戰役');
+    else if (record?.phase === 'ready') {
+        overlay('FLIGHT RECORD RECOVERED', '第 ' + checkpoint.level + ' 關待命',
+            (loaded.migrated ? '已載入舊版' : '已載入') + '「' + LEVELS[checkpoint.level - 1].name + '」關卡起點。', '繼續戰役');
+    }
+    renderer.attach?.($('world'), active => {
+        $('arena').dataset.render = active ? 'three' : 'canvas';
+        renderer.dirty = true;
+    });
+    renderer.dirty = true;
     hud(); requestAnimationFrame(frame); void paymentGate.initialize();
 })();

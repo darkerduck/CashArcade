@@ -110,3 +110,45 @@ test('three complete timelines, supplies and actual autofire reach all endings w
         if (level < 3) cp = g.nextCheckpoint();
     }
 });
+
+test('flight banks into turns, reverses on the next step and coasts less than three pixels after release', () => {
+    const g = new Game(), p = g.player, tick = 1 / 120;
+    g.update(tick, { dx: 1 });
+    assert.ok(p.vx > 200 && p.vx < 370);
+    advance(g, .14, { dx: 1 });
+    assert.ok(p.lean > .8 && p.vx > 365);
+    const turn = p.x;
+    g.update(tick, { dx: -1 });
+    assert.ok(p.x < turn && p.vx < -200);
+    advance(g, .2, { dx: -1 });
+    const release = p.x;
+    advance(g, .3);
+    assert.ok(release - p.x < 3 && release >= p.x);
+    assert.equal(p.vx, 0);
+    assert.ok(Math.abs(p.lean) < .01);
+    advance(g, .2, { dx: 1, dy: -1, focus: true });
+    assert.ok(Math.abs(Math.hypot(p.vx, p.vy) - 142) < .01);
+});
+
+test('precision drag limits velocity, arrives without oscillation and restores older velocity-free saves', () => {
+    const g = new Game(), p = g.player, start = p.x;
+    advance(g, .1, { x: 350, y: p.y, focus: true });
+    assert.ok(p.x - start > 19 && p.x - start < 20);
+    const save = g.snapshot();
+    assert.deepEqual(Game.restore(save).player, p);
+    save.player.vx = Infinity;
+    assert.throws(() => Game.restore(save));
+    delete save.player.vx;
+    delete save.player.vy;
+    const old = Game.restore(save);
+    assert.equal(old.player.vx, 0); assert.equal(old.player.vy, 0);
+    advance(old, .6, { x: 350, y: p.y, focus: true });
+    assert.equal(old.player.x, 350);
+    assert.equal(old.player.vx, 0);
+    advance(old, .3, { x: -150, y: 700 });
+    old.stopFlight();
+    const restoredX = old.player.x;
+    advance(old, .1);
+    assert.equal(old.player.x, restoredX);
+    assert.equal(old.player.lean, 0);
+});

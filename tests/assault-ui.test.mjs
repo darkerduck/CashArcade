@@ -198,3 +198,70 @@ test('invalid save or blocked storage fails closed; handshake purpose mismatch c
     mismatch.click('start'); await flush(); assert.equal(mismatch.attempts.length, 0);
     assert.equal(mismatch.record.phase, 'pending');
 });
+
+test('two independent fingers steer, slow down and bomb without a second activation on click', () => {
+    const h = harness(); h.click('start'); h.tick();
+    const canvas = h.element('game-canvas'), focus = h.element('precision'), bomb = h.element('bomb');
+    const finger = (surface, type, id, x = 95, y = 300) => surface.fire(type, {
+        button: 0, pointerId: id, clientX: x, clientY: y, pointerType: 'touch', currentTarget: surface, preventDefault() {},
+    });
+    const p = h.game.player;
+    finger(canvas, 'pointerdown', 10);
+    finger(canvas, 'pointermove', 10, 115);
+    h.tick(5);
+    const normal = p.x - 270;
+    assert.ok(normal > 40 && normal < 50);
+    finger(focus, 'pointerdown', 11);
+    assert.equal(focus['aria-pressed'], 'true');
+    finger(canvas, 'pointermove', 10, 135);
+    h.tick(5);
+    const precise = p.x - 270 - normal;
+    assert.ok(precise > 0 && precise < normal / 2);
+    finger(focus, 'pointerup', 11);
+    assert.equal(focus['aria-pressed'], 'false');
+    finger(bomb, 'pointerdown', 12);
+    assert.equal(h.game.bombs, 1);
+    finger(canvas, 'pointermove', 10, 115);
+    h.tick(30);
+    bomb.fire('click', { detail: 1 });
+    assert.equal(h.game.bombs, 1);
+    assert.ok(Math.abs(p.x - 270 - precise) < .01);
+    finger(canvas, 'pointerdown', 13);
+    assert.equal(focus['aria-pressed'], 'true');
+    finger(canvas, 'pointercancel', 13);
+    assert.equal(focus['aria-pressed'], 'false');
+    finger(canvas, 'pointermove', 10, 260);
+    h.tick();
+    const beforeReverse = p.x;
+    finger(canvas, 'pointermove', 10, 249);
+    h.tick();
+    assert.ok(p.x < beforeReverse, 'reversing a flick discards pending travel');
+    finger(canvas, 'lostpointercapture', 10);
+    const stopped = p.x;
+    h.tick(6);
+    assert.equal(p.x, stopped);
+    assert.equal(p.vx, 0);
+});
+
+test('pause and blur drop held precision input and restore a stationary fighter', () => {
+    const h = harness(); h.click('start'); h.tick();
+    h.key('Shift'); h.key('d'); h.tick(6);
+    assert.equal(h.element('precision')['aria-pressed'], 'true');
+    h.blur();
+    const x = h.game.player.x;
+    assert.equal(h.element('precision')['aria-pressed'], 'false');
+    assert.equal(h.record.game.player.vx, 0);
+    h.click('start'); h.tick(10);
+    assert.equal(h.game.player.x, x);
+    assert.equal(h.attempts.length, 0);
+});
+
+test('restarting from a scrolled campaign menu brings the cockpit back on screen', () => {
+    const h = harness(), machine = h.element('machine');
+    let reveals = 0;
+    machine.getBoundingClientRect = () => ({ top: -610, bottom: 50 });
+    machine.scrollIntoView = ({ block }) => { assert.equal(block, 'center'); reveals++; };
+    h.click('start'); h.tick(); h.click('retry'); h.tick();
+    assert.equal(reveals, 2);
+    assert.equal(h.game.state, 'running');
+});

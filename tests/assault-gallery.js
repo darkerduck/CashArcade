@@ -5,16 +5,20 @@
     const scenes = LEVELS.map((config, i) => {
         const section = document.createElement('section'), title = document.createElement('h2'), canvas = document.createElement('canvas'), text = document.createElement('p');
         title.textContent = `${String(i + 1).padStart(2, '0')} / ${config.name}`; text.textContent = config.boss;
-        section.append(title, canvas, text); document.getElementById('scenes').append(section);
-        return { canvas, renderer: new NeonAssaultRenderer(canvas), level: i + 1 };
+        const arena = document.createElement('div'), world = document.createElement('canvas');
+        arena.className = 'arena'; world.hidden = true; arena.append(world, canvas);
+        section.append(title, arena, text); document.getElementById('scenes').append(section);
+        return { world, renderer: new NeonAssaultRenderer(canvas), level: i + 1 };
     });
     function draw() {
         const phase = document.getElementById('scene').value;
-        for (const { renderer: r, level } of scenes) {
+        for (const { renderer: r, level, world } of scenes) {
+            world.hidden = !r.scene || theme === 'light';
             r.reset(); r.time = 6;
             const g = new Game({ ...fresh(), level, power: 3, wings: 2, weapon: level === 2 ? 'laser' : 'spread' });
             g.time = 32; g.player.x = 260; g.player.y = 640; g.player.invulnerable = 0;
             for (let i = 0; i < 5; i++) g.spawn(i === 3 ? 'gunship' : i % 2 ? 'fighter' : 'scout', 70 + i * 100, 320 + i % 3 * 65);
+            g.enemies.forEach(e => e.age = 1.5);
             g.drop('wing', 150, 570); g.drop('repair', 385, 500); g.fire();
             for (let i = 0; i < 12; i++) g.bullets.push({ x: 70 + i * 36, y: 470 + Math.sin(i * .6) * 90, r: 5 });
             if (phase !== 'flight') {
@@ -24,6 +28,10 @@
                 if (phase === 'rage' && level >= 2) g.boss.sweep = { x: 410, age: 1.4, width: 48 };
                 for (let i = 0; i < 19; i++) g.bullets.push({ x: 60 + i * 23, y: 260 + Math.sin(i * Math.PI / 18) * 180, r: 5 });
                 if (phase === 'debris') { g.boss.dead = true; r.consume([{ type: 'bossDown', x: 270, y: 160 }]); r.update(.45); }
+            }
+            for (const shot of g.shots) {
+                shot.x += shot.vx * .22;
+                shot.y += shot.vy * .22;
             }
             r.draw(g, theme);
         }
@@ -48,5 +56,6 @@
         } catch (error) { output.textContent += '\n量測失敗：' + error.message; }
         button.disabled = false;
     });
+    for (const { renderer, world } of scenes) renderer.attach(world, draw);
     draw();
 })();

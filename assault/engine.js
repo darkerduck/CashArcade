@@ -30,6 +30,8 @@
                 'clearTime', 'bombCooldown']) || s.score < 0 || s.hp < 0 || s.hp > 5 || s.bombs < 0 || s.bombs > 3
             || s.power < 1 || s.power > 3 || s.wings < 0 || s.wings > 2 || s.time < 0 || s.time > 3600
             || !numbers(s.player, ['x', 'y', 'r', 'invulnerable', 'fire', 'wingFire', 'lean'])) return false;
+        // v1 saves made with the original flight model have no velocity.
+        if (['vx','vy'].some(k => s.player[k] !== undefined && !finite(s.player[k]))) return false;
         const enemy = e => numbers(e, ['id', 'x', 'y', 'origin', 'age', 'hp', 'maxHp', 'r', 'speed', 'fire'])
             && ['scout', 'fighter', 'gunship'].includes(e.type)
             && (e.sway === undefined || finite(e.sway)) && (e.flash === undefined || finite(e.flash))
@@ -61,7 +63,7 @@
             if (!valid(checkpoint)) throw new Error('Invalid assault checkpoint');
             this.checkpoint = clone(checkpoint); Object.assign(this, clone(checkpoint));
             this.config = LEVELS[this.level - 1]; this.state = 'running'; this.time = 0;
-            this.player = { x: W / 2, y: H - 108, r: 7, invulnerable: 2, fire: 0, wingFire: 0, lean: 0 };
+            this.player = { x: W / 2, y: H - 108, r: 7, vx: 0, vy: 0, invulnerable: 2, fire: 0, wingFire: 0, lean: 0 };
             this.enemies = []; this.shots = []; this.bullets = []; this.items = []; this.beams = [];
             this.events = []; this.boss = null; this.wave = 0; this.nextWave = 1.5; this.nextSupply = 6;
             this.supplies = 0; this.kills = 0; this.combo = 0; this.comboTime = 0; this.maxCombo = 0;
@@ -79,6 +81,8 @@
             for (const field of Object.keys(game.snapshot())) {
                 if (field !== 'version' && field !== 'checkpoint') game[field] = clone(snapshot[field]);
             }
+            game.player.vx ??= 0;
+            game.player.vy ??= 0;
             return game;
         }
         emit(type, x, y, data = {}) { if (this.events.length < 200) this.events.push({ type, x, y, ...data }); }
@@ -262,6 +266,49 @@
             return { version: 1, level: this.level + 1, score: this.score, hp: Math.min(5, this.hp + 1),
                 bombs: Math.min(3, this.bombs + 1), weapon: this.weapon, power: this.power, wings: this.wings };
         }
+        // Velocity is in battle coordinates. Take off promptly, then open the
+        // throttle. Braking and reversing take less time than acceleration.
+        fly(dt, input) {
+            const p = this.player, focus = !!input.focus;
+            const drag = finite(input.x) && finite(input.y);
+            const speed = focus ? 142 : 370;
+            let vx = 0, vy = 0;
+            if (drag) {
+                const dx = clamp(input.x,22,W-22)-p.x;
+                const dy = clamp(input.y,245,H-28)-p.y;
+                const d = Math.hypot(dx,dy);
+                // Handle short swipes without overshoot, even at the frame cap.
+                const travel = Math.min(d, (focus ? 194 : 680) * dt);
+                if (d) {
+                    vx = dx / d * travel / dt;
+                    vy = dy / d * travel / dt;
+                }
+            } else {
+                const dx = finite(input.dx) ? clamp(input.dx,-1,1) : 0;
+                const dy = finite(input.dy) ? clamp(input.dy,-1,1) : 0;
+                const d = Math.max(1,Math.hypot(dx,dy));
+                const tx = dx / d * speed, ty = dy / d * speed;
+                const reverse = tx*p.vx + ty*p.vy < 0;
+                const neutral = !tx && !ty;
+                const rate = neutral ? 114 : reverse ? 130 : focus ? 76 : 39;
+                const blend = 1 - Math.exp(-rate * dt);
+                const first = (!p.vx && !p.vy) || reverse;
+                const launch = first ? (focus ? .77 : .55) : 0;
+                vx = (first ? launch*tx : p.vx) * (1-blend) + tx*blend;
+                vy = (first ? launch*ty : p.vy) * (1-blend) + ty*blend;
+                const limit = Math.max(1,Math.hypot(vx,vy)/speed);
+                vx /= limit; vy /= limit;
+            }
+            const x = clamp(p.x + vx*dt,22,W-22), y = clamp(p.y + vy*dt,245,H-28);
+            p.vx = Math.abs(x-p.x) < .001 ? 0 : (x-p.x)/dt;
+            p.vy = Math.abs(y-p.y) < .001 ? 0 : (y-p.y)/dt;
+            p.x = x; p.y = y;
+            const bank = clamp(p.vx/370,-1,1);
+            p.lean += (bank-p.lean) * (1 - Math.exp(-dt*(p.lean*bank < 0 ? 25 : 17)));
+        }
+        stopFlight() {
+            this.player.vx = this.player.vy = this.player.lean = 0;
+        }
         update(dt, input = {}) {
             if (!['running', 'clearing'].includes(this.state) || !Number.isFinite(dt) || dt <= 0) return;
             dt = Math.min(dt, 1 / 30); this.time += dt;
@@ -272,15 +319,7 @@
                 return;
             }
             const p = this.player, oldX = p.x, oldY = p.y;
-            if (Number.isFinite(input.x) && Number.isFinite(input.y)) {
-                const dx = input.x - p.x, dy = input.y - p.y, d = Math.hypot(dx, dy), travel = Math.min(d, 680 * dt);
-                if (d) { p.x += dx / d * travel; p.y += dy / d * travel; }
-            } else {
-                const dx = Number(input.dx) || 0, dy = Number(input.dy) || 0, d = Math.max(1, Math.hypot(dx, dy));
-                p.x += dx / d * (input.focus ? 150 : 320) * dt; p.y += dy / d * (input.focus ? 150 : 320) * dt;
-            }
-            p.x = clamp(p.x, 22, W - 22); p.y = clamp(p.y, 245, H - 28);
-            p.lean += (clamp((p.x - oldX) / dt / 320, -1, 1) - p.lean) * Math.min(1, dt * 12);
+            this.fly(dt,input);
             p.invulnerable = Math.max(0, p.invulnerable - dt); this.bombCooldown = Math.max(0, this.bombCooldown - dt);
             this.comboTime = Math.max(0, this.comboTime - dt); if (!this.comboTime) this.combo = 0;
             if (input.bomb) this.bomb();

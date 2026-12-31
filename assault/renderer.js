@@ -11,20 +11,46 @@
             this.particles = []; this.rings = []; this.labels = []; this.wrecks = []; this.shake = 0; this.pulse = 0;
             this.reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
             this.motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-            this.motionQuery?.addEventListener?.('change', e => { this.reduced = e.matches; this.reset(); });
+            this.motionQuery?.addEventListener?.('change', e => { this.reduced = e.matches; this.reset(); this.fx?.setReduced(e.matches); this.dirty = true; });
             this.fx = globalThis.CashArcadeFX?.createFx({ reduced: this.reduced, maxParticles: 300, maxShake: 10 }) ?? null;
             this.muzzle = 0;
             this.resize();
         }
+        attach(surface, notify) {
+            if (!globalThis.WebGL2RenderingContext || globalThis.location?.protocol === 'file:') return;
+            this.surface = surface;
+            this.notify = notify;
+            import('./flight.js?v=1').then(({createBattle}) => {
+                this.scene = createBattle(surface);
+                if (!this.scene) return;
+                surface.addEventListener('webglcontextlost', () => this.fallback(), {once:true});
+                surface.hidden = false;
+                notify(true);
+            }).catch(error => this.fallback(error));
+        }
+        fallback(error) {
+            if (error) console.warn('Neon Onslaught 3D',error);
+            const scene = this.scene;
+            this.surface.hidden = true;
+            this.scene = null;
+            this.notify?.(false);
+            scene?.dispose();
+        }
+        offset() {
+            const o = this.fx?.offset() || {x:0,y:0};
+            const power = this.reduced ? 0 : this.shake;
+            return {x:o.x + Math.sin(this.time*131)*power*5, y:o.y + Math.cos(this.time*117)*power*4};
+        }
         timeScale() { return this.fx?.timeScale() ?? 1; }
         resize() {
-            const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+            this.dirty = true;
+            const dpr = Math.round(Math.min(2, globalThis.devicePixelRatio || 1)*20)/20;
             if (this.canvas.width !== W * dpr || this.canvas.height !== H * dpr) {
                 this.canvas.width = W * dpr; this.canvas.height = H * dpr;
             }
             this.dpr = dpr;
         }
-        reset() { this.particles = []; this.rings = []; this.labels = []; this.wrecks = []; this.shake = 0; this.pulse = 0; this.time = 0; this.muzzle = 0; this.fx?.clear(); }
+        reset() { this.dirty = true; this.particles = []; this.rings = []; this.labels = []; this.wrecks = []; this.shake = 0; this.pulse = 0; this.time = 0; this.muzzle = 0; this.fx?.clear(); }
         // Score popups, sparks, hit-stop and stage cards on top of the original rings and debris.
         punch(e) {
             const fx = this.fx, p = palettes.dark; if (!fx) return;
@@ -254,13 +280,96 @@
             }
             c.restore();
         }
-        draw(game, theme = 'dark') {
-            const c = this.ctx; this.light = theme === 'light'; this.palette = palettes[this.light ? 'light' : 'dark']; const p = this.palette;
-            c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.globalAlpha = 1; c.shadowBlur = 0;
-            this.background(game.level);
+        guidance(g,live3D) {
+            const c=this.ctx, p=g.player, b=g.boss;
+            if (live3D) for (const e of g.enemies) {
+                if (e.type !== 'gunship' || e.dead || e.hp >= e.maxHp) continue;
+                c.fillStyle='#0a071d'; c.fillRect(e.x-25,e.y-39,50,5);
+                c.fillStyle='#ffcb69'; c.fillRect(e.x-24,e.y-38,48*e.hp/e.maxHp,3);
+            }
+            if (live3D && b && !b.dead) {
+                for (const n of b.nodes) {
+                    if (n.hp<=0) continue;
+                    const x=b.x+n.offset, y=b.y+n.dy-42;
+                    c.fillStyle='#0a071d'; c.fillRect(x-25,y-1,50,6);
+                    c.fillStyle='#ffc04f'; c.fillRect(x-24,y,48*n.hp/n.maxHp,4);
+                }
+                if (b.sweep) {
+                    const {x,width,age}=b.sweep, y=b.y+35, active=age>=1.3;
+                    c.save();
+                    c.fillStyle=active?'#ff2e60ad':'#ff174a31';
+                    c.fillRect(x-width/2,y,width,H-y);
+                    if (!active) {
+                        c.setLineDash([9,7]);
+                        this.line([[x,y],[x,H]],'#ff6b82',1.5);
+                        c.setLineDash([]);
+                        const r=(1-age/1.3)*width/2;
+                        for (const s of [-1,1]) this.line([[x+s*r,y],[x+s*r,H]],'#ff486ac9',1);
+                        c.fillStyle='#310a24';
+                        c.fillRect(x-39,H-67,78,24);
+                        this.text('避開光束',x,H-50,15,'#ff9d9f');
+                    } else {
+                        this.glow('#ff183b',16);
+                        this.line([[x,y],[x,H]],'#fff4e2',9);
+                    }
+                    for (const side of [-1,1]) {
+                        const edge=x+side*width/2;
+                        this.line([[edge,y],[edge,H]],active?'#ff95be':'#ff4861',active?4:2);
+                    }
+                    c.restore();
+                }
+            }
+            if (g.state==='lost') return;
+            if (live3D && p.invulnerable>0) {
+                c.save();
+                c.globalAlpha=Math.min(.82,.24+p.invulnerable);
+                this.circle(p.x,p.y,37,'#52ecff',1.7,'#20cdff10');
+                c.restore();
+            }
+            if (this.focus && g.state==='running') {
+                c.save();
+                c.setLineDash([3,9]);
+                this.line([[p.x,p.y-37],[p.x,b&&!b.dead?b.y:48]],'#a4faff9e',1.5);
+                c.setLineDash([]);
+                for(let i=0;i<4;i++) {
+                    c.beginPath(); c.arc(p.x,p.y,22,i*Math.PI/2+.18,(i+1)*Math.PI/2-.18);
+                    c.strokeStyle='#93fcff';c.lineWidth=2;c.stroke();
+                }
+                c.restore();
+            }
+        }
+        hitMarker(g) {
+            if (!['running','paused','clearing'].includes(g.state)) return;
+            const {x,y,r}=g.player;
+            this.circle(x,y,r,'#041024',2.2,'#06213c');
+            this.circle(x,y,r-1,this.focus?'#ffdf62':'#53faff',1.6);
+            this.circle(x,y,this.focus?4:3.45,'white',.8,'white');
+        }
+        combatHud(game) {
+            const c=this.ctx,p=this.palette,b=game.boss;
+            const chain=game.combo>=3, boss=b&&!b.dead;
             c.save();
-            if (!this.reduced && this.shake > 0) c.translate(Math.sin(this.time * 131) * this.shake * 9, Math.cos(this.time * 117) * this.shake * 8);
-            this.fx?.apply(c);
+            const grad=c.createLinearGradient(0,0,0,boss?79:51);
+            grad.addColorStop(0,'#040721e8');grad.addColorStop(.55,'#03082388');grad.addColorStop(1,'#06081b00');
+            c.fillStyle=grad;c.fillRect(0,0,W,boss?79:51);
+            this.text(String(game.level).padStart(2,'0')+' / '+game.config.zone,17,26,14,p.ink,'left');
+            this.text(chain?game.combo+' CHAIN ×'+Math.min(4,1+Math.floor(game.combo/12)):
+                this.focus?'精準飛行':'AUTO FIRE',W-17,26,14,chain?p.gold:p.cyan,'right');
+            if (boss) {
+                const total=b.maxHp+b.nodes.reduce((v,n)=>v+n.maxHp,0), hp=b.hp+b.nodes.reduce((v,n)=>v+n.hp,0);
+                c.fillStyle='#111124';c.fillRect(17,36,W-34,6);
+                c.fillStyle=b.rage?'#ff4769':b.phase==='armor'?p.gold:'#ff74ef';
+                c.fillRect(17,36,(W-34)*hp/total,6);
+                c.shadowColor='#000';c.shadowBlur=6;
+                this.text(game.config.boss+'  ·  '+({armor:'擊破金色裝甲',core:'核心暴露',rage:'核心過載'}[b.phase]),W/2,61,15,p.ink);
+            } else {
+                c.fillStyle='#78faffbb';
+                c.fillRect(0,0,W*Math.min(1,game.time/game.config.duration),2);
+            }
+            c.restore();
+        }
+        drawFlat(game) {
+            const p=this.palette,c=this.ctx;
             for (const e of game.enemies) this.enemy(e);
             this.boss(game.boss, game.level);
             for (const s of game.shots) {
@@ -273,15 +382,6 @@
                 this.line([[beam.x, beam.y], [beam.x, 0]], p.ink, 3);
             }
             c.globalAlpha = 1; c.shadowBlur = 0;
-            for (const item of game.items) {
-                const colors = { laser: 'cyan', spread: 'violet', wing: 'cyan', repair: 'gold', bomb: 'gold' }, color = p[colors[item.type]];
-                c.save(); c.translate(item.x, item.y); this.glow(color, 9);
-                const pulse = this.reduced ? 0 : Math.sin(this.time * 5) * 2;
-                this.circle(0, 0, 22 + pulse, color, 1);
-                this.line([[0, -16], [16, 0], [0, 16], [-16, 0]], color, 1.5, true, p.deep); c.shadowBlur = 0;
-                this.text({ laser: 'L', spread: 'S', wing: 'W', repair: '+', bomb: 'B' }[item.type], 0, 5, 15, color);
-                this.text(NeonAssault.ITEMS[item.type], 0, 37, 12, color); c.restore();
-            }
             if (game.state !== 'lost') this.player(game.player, game.wings, game.player.invulnerable);
             for (const w of this.wrecks) {
                 c.save(); c.translate(w.x, w.y); c.rotate(w.angle); c.globalAlpha = Math.min(.8, w.life);
@@ -291,8 +391,41 @@
                 this.line([[-13,-17],[8,-5],[-5,12],[11,25]], p.danger, 2);
                 this.circle(0, 0, w.core ? 19 : 9, p.danger, 1.5); c.restore();
             }
-            // Hostile bullets always render above decorative particles and use a warm outline.
+        }
+        draw(game, theme = 'dark', focus = false) {
+            const c=this.ctx;
+            this.dirty=false;
+            this.focus=focus;
+            this.light=theme==='light';
+            this.palette=palettes[this.light?'light':'dark'];
+            const p=this.palette, offset=this.offset();
+            c.setTransform(this.dpr,0,0,this.dpr,0,0);
+            c.globalAlpha=1; c.shadowBlur=0;
+            if (this.scene && !this.light) {
+                try { this.scene.draw(game,this,offset); }
+                catch(error) { this.fallback(error); }
+            }
+            const live3D=this.scene && !this.light;
+            if (live3D) {
+                c.clearRect(0,0,W,H);
+                if (game.state==='ready') return;
+            } else this.background(game.level);
+            c.save();
+            c.translate(offset.x,offset.y);
+            if (!live3D) this.drawFlat(game);
+            this.guidance(game,live3D);
+            for (const item of game.items) {
+                const colors = { laser: 'cyan', spread: 'violet', wing: 'cyan', repair: 'gold', bomb: 'gold' }, color = p[colors[item.type]];
+                c.save(); c.translate(item.x, item.y); this.glow(color, 9);
+                const pulse = this.reduced ? 0 : Math.sin(this.time * 5) * 2;
+                if (!live3D) this.circle(0, 0, 22 + pulse, color, 1);
+                this.line([[0, -16], [16, 0], [0, 16], [-16, 0]], color, 1.5, true, p.deep); c.shadowBlur = 0;
+                this.text({ laser: 'L', spread: 'S', wing: 'W', repair: '+', bomb: 'B' }[item.type], 0, 5, 15, color);
+                c.shadowBlur=5; c.shadowColor='#000';
+                this.text(NeonAssault.ITEMS[item.type], 0, 37, 14, color); c.restore();
+            }
             for (const particle of this.particles) {
+                if (live3D && particle.debris) continue;
                 c.save(); c.translate(particle.x, particle.y); c.rotate(particle.angle); c.globalAlpha = particle.life / particle.max;
                 if (particle.debris) this.line([[-particle.size, -4], [particle.size, -8], [particle.size * .7, 6], [-particle.size, 9]], p[particle.color], 1, true, p.panel);
                 else { c.rotate(-particle.angle); this.line([[0, 0], [-particle.vx * .05, -particle.vy * .05]], p[particle.color], Math.max(1, particle.size * .55)); }
@@ -300,24 +433,20 @@
             }
             for (const r of this.rings) { c.globalAlpha = r.life / r.max * .8; this.circle(r.x, r.y, r.r, p[r.color], 2); }
             c.globalAlpha = 1;
+            this.fx?.draw(c,W,H);
+            this.hitMarker(game);
+            // The final pass keeps hazards visible over the 3D models and bursts.
             for (const b of game.bullets) {
-                this.circle(b.x, b.y, b.r + 2, p.bg, 2, p.bg);
-                this.circle(b.x, b.y, b.r, p.danger, 2, p.gold);
-                c.fillStyle = this.light ? '#fff' : '#fff1d8'; c.fillRect(b.x - 1.5, b.y - 1.5, 3, 3);
+                this.circle(b.x,b.y,b.r+1,'#360526',2,'#ff2255');
+                this.circle(b.x,b.y,b.r-.65,'#ff7840',1.5,'#ffdf58');
+                c.fillStyle='#fffce9'; c.fillRect(b.x-1.6,b.y-1.6,3.2,3.2);
             }
-            this.fx?.draw(c, W, H);
             c.restore();
             if (!this.reduced && this.pulse > 0) { c.globalAlpha = Math.min(.10, this.pulse * .4); c.fillStyle = p.cyan; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
             for (const l of this.labels) { c.globalAlpha = Math.min(1, l.life * 2); this.text(l.text, Math.max(100, Math.min(W - 100, l.x)), l.y, 15, p[l.color]); }
             c.globalAlpha = 1; c.shadowBlur = 0;
-            this.text(`${String(game.level).padStart(2, '0')} / ${game.config.zone}`, 31, 32, 11, p.muted, 'left');
-            this.text(game.combo >= 3 ? `${game.combo} CHAIN ×${Math.min(4, 1 + Math.floor(game.combo / 12))}` : 'AUTO FIRE', W - 31, 32, 11, game.combo >= 3 ? p.gold : p.muted, 'right');
-            if (game.boss && !game.boss.dead) {
-                const b = game.boss, total = b.maxHp + b.nodes.reduce((v, n) => v + n.maxHp, 0), hp = b.hp + b.nodes.reduce((v, n) => v + n.hp, 0);
-                c.fillStyle = p.deep; c.fillRect(32, 49, W - 64, 7); c.fillStyle = b.rage ? p.danger : p.violet; c.fillRect(32, 49, (W - 64) * hp / total, 7);
-                this.text(game.config.boss + ' / ' + ({ armor: '擊破裝甲', core: '核心暴露', rage: '核心過載' }[b.phase]), W / 2, 76, 12, p.ink);
-            }
-            if (!this.light) globalThis.CashArcadeFX?.crt(c, W, H, .05);
+            this.combatHud(game);
+            if (!live3D && !this.light) globalThis.CashArcadeFX?.crt(c,W,H,.05);
         }
     }
     globalThis.NeonAssaultRenderer = Renderer;

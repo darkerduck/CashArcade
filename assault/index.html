@@ -2,55 +2,149 @@
 <html lang="zh-Hant">
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="theme-color" content="#070c1c"><meta name="description" content="霓虹強襲：三關直向射擊戰役，駕駛原創戰機、拾取雷射與僚機，拆解巨型機械頭目。電腦與手機皆可玩。">
+    <meta name="theme-color" content="#070c1c"><meta name="description" content="霓虹強襲：3D 霓虹垂直卷軸射擊戰役，駕駛原創戰機、拾取雷射與僚機，拆解巨型機械頭目。電腦與手機皆可玩。">
     <title>CashArcade — 霓虹強襲</title>
     <link rel="icon" href="../favicon.ico?v=1" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
     <link rel="icon" href="../assets/brand/favicon-32.png?v=1" type="image/png" sizes="32x32">
     <link rel="icon" href="../assets/brand/favicon-16.png?v=1" type="image/png" sizes="16x16">
     <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
     <link rel="manifest" href="../site.webmanifest?v=1">
-    <link rel="stylesheet" href="./style.css?v=2"><link rel="stylesheet" href="../brand.css?v=2">
+    <link rel="stylesheet" href="./style.css?v=3"><link rel="stylesheet" href="../brand.css?v=2">
 </head>
 <body>
 <main class="shell">
     <header class="site-header">
-        <a class="brand" href="../" aria-label="CashArcade 首頁"><img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt="" aria-hidden="true"><span><strong>CashArcade</strong><small>POCKET-SIZED ARCADE</small></span></a>
-        <div class="header-controls"><button id="sound-toggle" class="icon-button" aria-label="關閉音效" aria-pressed="true" title="關閉音效">♪</button></div>
+        <a class="brand" href="../" aria-label="CashArcade 首頁"><img class="brand-logo" src="../assets/brand/casharcade-logo.png?v=1" width="44" height="44" alt="" aria-hidden="true"><strong>CashArcade</strong></a>
+        <h1>霓虹強襲 <span>NEON ONSLAUGHT</span></h1>
+        <div class="header-controls">
+            <button id="sound-toggle" aria-label="關閉音效" aria-pressed="true" title="關閉音效"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="on" d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/><path class="off" d="M16 9L22 15M16 15L22 9"/></svg></button>
+            <a href="../" aria-label="返回大廳"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11L12 3L21 11M5 9V20H10V14H14V20H19V9"/></svg><span>遊戲大廳</span></a>
+        </div>
     </header>
-    <section class="heading"><div><p class="eyebrow">ARCADE 005 / VERTICAL SHOOTER</p><h1>霓虹強襲 <span>NEON ONSLAUGHT</span></h1></div><span class="online"><i></i> FLIGHT SYSTEM ONLINE</span></section>
     <div class="layout">
-        <section class="machine" aria-label="霓虹強襲遊戲機台">
-            <div class="hud"><div><small>SCORE / 分數</small><strong id="score">000000</strong></div><div><small>BEST / 最高分</small><strong id="best">000000</strong></div><div><small>HULL / 裝甲</small><strong id="health" aria-label="裝甲 5 / 5">▰▰▰▰▰</strong></div></div>
-            <div class="arena" id="arena">
-                <canvas id="game-canvas" width="540" height="780" tabindex="0" aria-label="直向射擊戰場。方向鍵或 WASD 移動，自動射擊；Shift 慢速，空白鍵釋放脈衝彈。手機按住戰場拖曳移動。"></canvas>
-                <div class="overlay" id="overlay" data-payment="false">
-                    <p class="eyebrow" id="overlay-kicker">PILOT, YOU ARE CLEARED</p>
-                    <div class="flight-emblem" aria-hidden="true"><svg viewBox="0 0 120 120"><path d="M60 12 76 51 108 90 74 79 66 98 54 98 46 79 12 90 44 51Z"/><path d="m60 32 8 29-8 14-8-14Z"/><path d="M55 101 60 116 65 101"/></svg></div>
-                    <h2 id="overlay-title">突破最後一道防線</h2>
-                    <p id="overlay-message">駕駛「隼光」戰機，穿越光城與離子裂谷。收集火力強化，拆解三大機械頭目。</p>
-                    <button id="start" class="primary">啟動戰機 <span aria-hidden="true">→</span></button>
-                    <p id="payment-status" class="payment-status" role="status"></p>
-                    <a id="payment-link" class="payment-link" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>開啟 CashLink 付款頁 ↗</a>
-                    <button id="payment-cancel" type="button" hidden>取消付款視窗</button>
-                    <span class="overlay-hint" id="overlay-hint">自動射擊 · 方向鍵 / WASD / 拖曳移動</span>
+        <section id="machine" class="machine" aria-label="霓虹強襲遊戲機台" data-mode="ready">
+            <div class="console">
+                <div class="hud">
+                    <div><small>SCORE</small><strong id="score" aria-label="分數">000000</strong></div>
+                    <div><small>BEST</small><strong id="best" aria-label="最高分">000000</strong></div>
+                    <div><small>HULL</small><strong id="health" aria-label="裝甲 5 / 5">▰▰▰▰▰</strong></div>
+                    <button id="fullscreen" title="切換全螢幕" aria-label="全螢幕"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button>
                 </div>
-                <div class="fullscreen-bar"><button id="full-pause">暫停／繼續</button><button id="full-bomb">脈衝彈</button><button id="full-exit">離開全螢幕</button></div>
+                <div class="arena" id="arena" data-render="canvas">
+                    <canvas id="world" width="540" height="780" aria-hidden="true" hidden></canvas>
+                    <canvas id="game-canvas" width="540" height="780" tabindex="0" aria-label="垂直卷軸射擊。方向鍵或 WASD 移動，自動射擊。Shift 精準飛行，空白鍵釋放脈衝彈。觸控拖曳移動，加按一指慢飛。"></canvas>
+                    <div class="overlay" id="overlay" data-payment="false">
+                        <p id="overlay-kicker">NEON ONSLAUGHT</p>
+                        <h2 id="overlay-title">霓虹強襲</h2>
+                        <p id="overlay-message">駕駛隼光戰機，突破三道防線</p>
+                        <button id="start">啟動戰機</button>
+                        <p id="payment-status" class="payment-status" role="status"></p>
+                        <a id="payment-link" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>開啟 CashLink 付款頁 ↗</a>
+                        <button id="payment-cancel" type="button" hidden>取消付款視窗</button>
+                        <span id="overlay-hint">方向鍵或拖曳移動 · 自動射擊</span>
+                    </div>
+                </div>
+                <div class="combat-bar">
+                    <div class="weapons"><b id="weapon">脈衝機砲 Lv.1</b><span id="wings">僚機 0 / 2</span></div>
+                    <button id="precision" aria-pressed="false" title="按住精準飛行（Shift）" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1V7M12 17V23M1 12H7M17 12H23"/></svg>精準</button>
+                    <button id="bomb" title="清除敵彈（Space 或 X）" disabled>脈衝彈 <b id="bomb-count">2</b></button>
+                    <button id="pause" title="暫停或繼續（P）" disabled>暫停</button>
+                </div>
             </div>
-            <div class="combat-bar"><span id="weapon">脈衝機砲 <b>LV.1</b></span><span id="wings">僚機 0 / 2</span><button id="bomb" disabled><span aria-hidden="true">✦</span> 脈衝彈 <b id="bomb-count">2</b></button></div>
-            <div class="actions"><button id="pause" disabled>暫停</button><button id="retry" disabled>重試本關</button><button id="new">新戰役</button><button id="fullscreen">全螢幕</button></div>
         </section>
+        <aside class="route-deck">
+            <section class="mission-panel">
+                <div class="panel-heading"><h2>戰役航線</h2><span id="level">01 / 03</span></div>
+                <div class="mission-title"><span id="mission-name">穿越光城</span><span id="status" role="status">準備出擊</span></div>
+                <div class="progress" role="progressbar" aria-label="本關航程" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><span id="progress-fill"></span></div>
+                <ol class="route">
+                    <li class="current" data-stage="1">
+                        <svg viewBox="0 0 100 64" aria-hidden="true">
+                            <defs><linearGradient id="sky" x2=".6" y2="1"><stop stop-color="#0c2958"/><stop offset="1" stop-color="#02e1ff"/></linearGradient></defs>
+                            <path fill="url(#sky)" d="M0 0H100V64H0Z"/><circle fill="#6fffff" cx="56" cy="26" r="14"/>
+                            <path fill="#1d4c89" d="M0 27H20V10H27V27H39V15H45V35H62V23H71V19H79V8H88V41H100V64H0Z"/>
+                            <path fill="#0b1845" d="M0 60V12H16V35H22V23H32V12L37 4L42 12V43H46V31H54V48H64V33H70V16L76 9V28H85V19H95V4H100V64H0Z"/>
+                            <path stroke="#5ffbff" d="M15 15V39M22 50V23H27M32 37V12L37 4V31M42 12V43M46 33H52M46 37H52M71 28V17L76 12M85 19H95M87 22V36M89 22V36"/>
+                            <path fill="#06102a" d="M0 34L53 53L100 29V64H0Z"/>
+                            <path stroke="#fa3397" d="M1 39L51 54M86 28H95M86 31H95M71 33V23M4 21H16M4 24H16M4 27H16"/>
+                            <path stroke="#12dbff" d="M0 48L51 54L100 36M16 63L51 54L90 63M100 51L51 54"/>
+                        </svg>
+                        <div>穿越光城<small>LUMEN CITY</small></div><b>01</b>
+                    </li>
+                    <li data-stage="2">
+                        <svg viewBox="0 0 100 64" aria-hidden="true">
+                            <defs><radialGradient id="violet"><stop stop-color="#fa69fe"/><stop offset="1" stop-color="#261454"/></radialGradient></defs>
+                            <path fill="url(#violet)" d="M0 0H100V64H0Z"/>
+                            <path fill="#7333df" d="M15 60L9 20L29 34L44 60L46 34L73 2L71 28L58 53L81 34L96 35L60 64Z"/>
+                            <path fill="#ec62ff" d="M46 34L73 2L57 29L52 54L9 20L32 48L45 60Z"/>
+                            <path fill="#b2b5ff" d="M47 35L73 2L48 40L45 61Z"/>
+                            <path fill="#360f78" d="M44 64L28 20L36 6L44 21L53 61L72 33L85 26L76 49L61 64Z"/>
+                            <path fill="#ae73ff" d="M28 20L36 6L34 24L46 61L29 36L11 27L22 48L40 60L16 32L30 41Z"/>
+                            <path fill="#0f0d39" d="M0 39L24 49L10 48L38 62L77 50L67 51L100 33V64H0ZM61 9L54 10L56 16ZM14 2L20 6L14 14Z"/>
+                            <path stroke="#ffbaff" d="M16 32L30 41L42 59M34 24L36 6L44 21L49 38M52 58L72 33L85 26L64 55M6 5H7M9 18H10M83 13H85M93 21H94M46 8H47"/>
+                        </svg>
+                        <div>離子裂谷<small>ION RIFT</small></div><b>02</b>
+                    </li>
+                    <li data-stage="3">
+                        <svg viewBox="0 0 100 64" aria-hidden="true">
+                            <defs><radialGradient id="orbit" cx=".24" cy=".22" r=".76"><stop stop-color="#fff4b5"/><stop offset=".32" stop-color="#ffa331"/><stop offset=".64" stop-color="#db3976"/><stop offset="1" stop-color="#221343"/></radialGradient></defs>
+                            <path fill="#211334" d="M0 0H100V64H0Z"/>
+                            <g transform="rotate(-26 50 32)">
+                                <ellipse cx="50" cy="32" rx="50" ry="10" stroke="#e2706e" fill="none"/>
+                                <circle cx="50" cy="32" r="23" fill="url(#orbit)"/>
+                                <path fill="#ff937b" opacity=".4" d="M29 23Q52 33 69 19L71 22Q49 33 28 26ZM28 35Q50 48 73 29L72 34Q48 49 29 38Z"/>
+                                <path stroke="#ffdb8d" stroke-width="3" fill="none" d="M2 32C2 45 98 45 98 32"/>
+                                <path stroke="#fe718c" fill="none" d="M-3 32C-3 50 103 50 103 32"/>
+                            </g>
+                            <path stroke="#ffefa1" d="M17 5V13M13 9H21M83 43V47M81 45H85M21 28H22M8 34H9M70 54H71M82 8H84M90 38H92M15 19H16"/>
+                        </svg>
+                        <div>終焉軌道<small>TERMINAL ORBIT</small></div><b>03</b>
+                    </li>
+                </ol>
+                <div class="actions"><button id="retry" disabled>重試本關</button><button id="new">新戰役</button></div>
+            </section>
+            <section class="music-panel" aria-label="背景音樂控制">
+                <div class="panel-heading"><h2>背景音樂</h2><button id="music-toggle" aria-label="關閉背景音樂" aria-pressed="true">♫ 音樂：開</button></div>
+                <p id="music-track">光城出擊 · 待命</p>
+                <label for="music-volume">音量 <output id="music-volume-value" for="music-volume">65%</output></label>
+                <input id="music-volume" type="range" min="0" max="100" step="5" value="65">
+                <button id="preview-sound">試播戰鬥音效</button>
+            </section>
+        </aside>
         <aside class="flight-deck">
-            <section class="mission-panel"><p class="eyebrow">MISSION CONTROL</p><div class="mission-title"><h2 id="mission-name">穿越光城</h2><span id="level">01 / 03</span></div><p id="status" role="status">準備出擊</p><div class="progress" role="progressbar" aria-label="本關航程" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><span id="progress-fill"></span></div><ol class="route"><li class="current" data-stage="1"><span>01</span><div>穿越光城<small>LUMEN CITY</small></div><b>↗</b></li><li data-stage="2"><span>02</span><div>離子裂谷<small>ION RIFT</small></div><b>↗</b></li><li data-stage="3"><span>03</span><div>終焉軌道<small>TERMINAL ORBIT</small></div><b>↗</b></li></ol></section>
-            <section class="armory"><p class="eyebrow">COLLECT. UPGRADE. OVERDRIVE.</p><h2>把火力，推到極限。</h2><div class="equipment"><span class="item-badge violet">S</span><div><b>散射風暴</b><p>扇形火網，掃除整列敵機。</p></div></div><div class="equipment"><span class="item-badge">L</span><div><b>聚束雷射</b><p>貫穿機群，集中摧毀裝甲。</p></div></div><div class="equipment"><span class="item-badge">W</span><div><b>雙翼護航</b><p>最多兩架僚機，持續支援火力。</p></div></div><p class="armory-note">拾取 S / L 切換主武器並提升火力，最高 Lv.3。金色 + 修復裝甲，B 補充脈衝彈。</p></section>
-            <section class="music-panel" aria-label="背景音樂控制"><div class="music-top"><p class="eyebrow">ORIGINAL 8-BIT SOUNDTRACK</p><button id="music-toggle" aria-label="關閉背景音樂" aria-pressed="true">♫ 音樂：開</button></div><p id="music-track">光城出擊 · 待命</p><label for="music-volume">音樂音量 <output id="music-volume-value" for="music-volume">65%</output></label><input id="music-volume" type="range" min="0" max="100" step="5" value="65"><button id="preview-sound" class="sound-preview">♪ 試播戰鬥音效</button></section>
-            <details class="guide"><summary>飛行手冊 <span>＋</span></summary><p><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> 移動<br><kbd>Shift</kbd> 慢速精準閃避<br><kbd>Space</kbd> / <kbd>X</kbd> 脈衝彈清場<br><kbd>P</kbd> / <kbd>Esc</kbd> 暫停 · <kbd>R</kbd> 重試</p><p>滑鼠與手機：按住戰場拖曳，戰機跟隨位移。按下「脈衝彈」清除敵彈。</p><p>機身中央白點是受擊判定；受擊後短暫無敵。每關結束修復一格裝甲、補一枚脈衝彈。頭目先拆金色裝甲，再攻擊中央核心；紅色直線是即將發射的光束。</p><p>局中進度自動儲存，重載後按「繼續戰役」恢復。只有死亡後重試本關或開新戰役需要 CashLink 解鎖；其他重開與暫停／繼續免費。</p></details>
+            <section class="controls">
+                <div class="panel-heading"><h2>飛行操作</h2><span>FLIGHT</span></div>
+                <dl>
+                    <div><dt>移動</dt><dd><kbd>WASD</kbd> <kbd>↑↓←→</kbd></dd></div>
+                    <div><dt>精準慢飛</dt><dd><kbd>Shift</kbd></dd></div>
+                    <div><dt>脈衝彈</dt><dd><kbd>Space</kbd> <kbd>X</kbd></dd></div>
+                    <div><dt>暫停</dt><dd><kbd>P</kbd> <kbd>Esc</kbd></dd></div>
+                </dl>
+                <p>按住戰場任一處拖曳，加按一指就能慢飛。用機身中央的<b>白點</b>閃避敵彈。</p>
+            </section>
+            <section class="armory">
+                <div class="panel-heading"><h2>空投補給</h2><span>SUPPLY</span></div>
+                <ul>
+                    <li><i>S</i><div>散射風暴<small>扇形火網，清掃機群</small></div></li>
+                    <li><i>L</i><div>聚束雷射<small>貫穿敵機，集中破甲</small></div></li>
+                    <li><i>W</i><div>雙翼護航<small>最多兩架僚機支援</small></div></li>
+                    <li><i>+</i><div>裝甲修復<small>恢復一格裝甲</small></div></li>
+                    <li><i>B</i><div>脈衝彈<small>清除敵彈，短暫無敵</small></div></li>
+                </ul>
+            </section>
+            <details class="guide">
+                <summary>飛行手冊</summary>
+                <p>拾取 S 或 L 切換主武器並提升火力，最高 Lv.3。每關結束時修復一格裝甲、補一枚脈衝彈。</p>
+                <p>先破壞頭目的金色裝甲，再攻擊中央核心。紅色警告線會鎖定光束的射程，趁發射前左右閃避。</p>
+                <p>進度自動儲存。按 R 重試本關，重載後可繼續戰役。只有死亡後重試或新開戰役需要 CashLink 解鎖。</p>
+            </details>
         </aside>
     </div>
     <p id="storage-note" class="notice" role="status"></p><p id="live" class="sr-only" aria-live="polite"></p>
-    <footer><a href="../">← ALL GAMES</a><span>THREE SECTORS. FULL THROTTLE.</span><a href="https://github.com/darkerduck/CashArcade">SOURCE ↗</a></footer>
+    <footer><a href="../">← 所有遊戲</a><span>CASHARCADE　/　005</span><a href="https://github.com/darkerduck/CashArcade">SOURCE ↗</a></footer>
 </main>
 <script src="../audio.js?v=8" defer></script><script src="../music.js?v=2" defer></script>
 <script src="https://linkincash.cc/arcade/sdk/v1.js" defer referrerpolicy="no-referrer"></script>
-<script src="./engine.js?v=2" defer></script><script src="./storage.js?v=1" defer></script><script src="./payment-gate.js?v=1" defer></script>
-<script src="../arcade-fx.js?v=1" defer></script><script src="./renderer.js?v=2" defer></script><script src="./music.js?v=1" defer></script><script src="../neon-glow.js?v=1" defer></script><script src="./game.js?v=5" defer></script>
+<script src="./engine.js?v=3" defer></script><script src="./storage.js?v=1" defer></script><script src="./payment-gate.js?v=1" defer></script>
+<script src="../arcade-fx.js?v=1" defer></script><script src="./renderer.js?v=3" defer></script><script src="./music.js?v=1" defer></script><script src="../neon-glow.js?v=1" defer></script><script src="./game.js?v=6" defer></script>
 </body></html>

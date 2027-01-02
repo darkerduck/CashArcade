@@ -2,7 +2,7 @@
 
 [本機大廳](http://127.0.0.1:4173/CashArcade/)　·　[直接試玩](http://127.0.0.1:4173/CashArcade/ferry/)　·　[玩家指南](PLAYER_GUIDE.md#夜市別翻船)　·　[存檔說明](STORAGE_AND_PAYMENTS.md#夜市別翻船)
 
-從專案根目錄執行 `node tests/serve.mjs`，在大廳選「18 / NIGHT MARKET FERRY」的「上船開攤」。左上角 CashArcade 圖示可回大廳。關卡與無盡模式都能直接按「再來一次」，沒有付款流程。
+從專案根目錄執行 `node tests/serve.mjs`，在大廳選「18 / NIGHT MARKET FERRY」的「上船開攤」。左上角 CashArcade 圖示可回大廳。第五階段原版可直接重試。現行版在失敗後的下一局使用 CashLink，詳見[付款與恢復規則](STORAGE_AND_PAYMENTS.md#夜市別翻船)。
 
 ## 整合內容
 

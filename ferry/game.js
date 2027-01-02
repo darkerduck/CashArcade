@@ -166,7 +166,7 @@
         setText($('menu'), local.map(d => d.name + ' $' + d.price).join('　'));
         const previewConfig = menuFor(id, preferred);
         setText($('lesson'), previewConfig.lesson);
-        setText($('depart-text'), '第 ' + two(id) + ' 晚開攤');
+        setText($('depart-text'), (needsUnlock() ? '付費解鎖 · ' : '') + '第 ' + two(id) + ' 晚開攤');
         renderStars($('goals'), level, record);
         $('signature').hidden = !specials.length;
         const conflict = level.port.menu.find(d => d.id === preferred);
@@ -196,7 +196,7 @@
         preview(id);
     }
     function choose(id) {
-        if (route.open || guide.open || settings.open || game.state === 'playing') return;
+        if (payment.open || paying || route.open || guide.open || settings.open || game.state === 'playing') return;
         progress.reload();
         preferred = game.state === 'ready' ? progress.data.signature : game.config.signature || progress.data.signature;
         const { total, unlocked, endless } = progress.access;
@@ -258,7 +258,7 @@
         }
         if (e.key !== FerryStorage.KEY) return;
         progress.reload();
-        if (game.state === 'ready') titleScreen();
+        if (game.state === 'ready') { titleScreen(); updateFee(); }
     });
 
     function dish(id) {
@@ -457,7 +457,7 @@
             row.append(label, element('td', '', scoreText(key, game[key])), element('td', '', scoreText(key, best[key])));
             return row;
         }));
-        setText($('star-note'), paused ? '翻船才會結算。重開或離開會放棄本局。' :
+        setText($('star-note'), paused ? '翻船才會結算。重開或回標題會放棄本局。' :
             added.length ? added.length + ' 項新紀錄 · 再來一次從淡水出發' : '個人最佳已保留 · 再來一次從淡水出發');
     }
     function nightTicket(paused) {
@@ -513,7 +513,10 @@
         document.querySelectorAll('.control').forEach(btn => { btn.disabled = !running; });
         if (paused || finished) {
             clearInput();
-            if (finished && !result) result = progress.finish(game);
+            if (finished && !result) {
+                finishShift();
+                result = progress.finish(game);
+            }
             ticket(paused);
         } else if (running) {
             canvas.focus({ preventScroll: true });
@@ -521,6 +524,7 @@
         } else {
             titleScreen();
         }
+        updateFee();
         if (!running) {
             setText(stat.act, '互動');
             $('act').classList.remove('available');
@@ -532,27 +536,163 @@
         playingPort = game.level.region;
         music.start(playingPort + 1);
     }
-    function start(config = game.endless ? null : game.config) {
-        if (guide.open || settings.open || route.open || game.state === 'playing') return;
-        const endless = config === null;
-        if (endless ? !progress.access.endless : config.level.id > progress.access.unlocked) return;
+    const shift = FerryShift.create();
+    const payment = $('payment');
+    let paying = false, restored = false, invalidSave = shift.blocked;
+    let checkpointTime = 0;
+    const phase = () => shift.record?.phase;
+    const needsUnlock = () => ['lost','pending'].includes(phase());
+    function checkout(url) {
+        const a = $('checkout');
+        a.hidden = !url;
+        if (url) a.href = url;
+        else a.removeAttribute('href');
+    }
+    const status = message => setText($('payment-status'), message);
+    const gate = FerryPayment.create({ status: message => { if (paying) status(message); }, link: checkout });
+    function describe(trip) {
+        return trip.id ? '第 ' + two(trip.id) + ' 晚 · ' + levels[trip.id - 1].name : '無盡模式 · 淡水出發';
+    }
+    function paymentPanel(message, storageIssue = false) {
+        const paid = phase() === 'paid';
+        const blocked = invalidSave || shift.blocked;
+        setText($('payment-title'), blocked || storageIssue ? '請確認存檔' : paid ? '已解鎖' : '失敗後再來一局');
+        setText($('payment-trip'), !blocked && shift.record?.trip ? describe(shift.record.trip) : '');
+        setText($('recover'), paid ? '繼續開攤' : '恢復付款');
+        $('recover').hidden = blocked || paying || !['pending','paid'].includes(phase());
+        setText($('payment-close'), paying ? '取消付款' : '返回遊戲');
+        if (message) status(message);
+        if (!payment.open) payment.showModal();
+    }
+    function storageError() {
+        checkout('');
+        paymentPanel(shift.blocked || invalidSave ? '無法確認本局或其他分頁已更新進度。請保留網站資料並重新載入。' :
+            phase() === 'paid' ? '付款已確認，存檔失敗。請保留本頁並允許瀏覽器儲存，再繼續開攤，無須再次付款。' :
+            '無法保存本局。請保留本頁並允許瀏覽器儲存後再試，請勿重複付款。', true);
+    }
+    function tripFor(config) {
+        return config ? { id: config.level.id, signature: config.signature } :
+            { id: 0, seed: Math.floor(Math.random() * 4294967296) };
+    }
+    function configFor(trip) {
+        if (!trip.id) {
+            if (!progress.access.endless) throw Error('Endless unavailable');
+            return null;
+        }
+        const special = choices(trip.id).find(d => d.id === trip.signature);
+        if (trip.id > progress.access.unlocked || (trip.signature && !special)) throw Error('Invalid menu');
+        return prepare(trip.id, special);
+    }
+    function checkpoint() {
+        if (phase() !== 'active') return true;
+        checkpointTime = game.time;
+        return shift.save('active', shift.record.trip, FerryShift.snapshot(game));
+    }
+    function updateFee() {
+        $('retry-note').hidden = game.state !== 'lost';
+        setText($('retry'), phase() === 'paid' ? '繼續開攤' : phase() === 'pending' ? '恢復付款' :
+            needsUnlock() ? '付費再來一次' : '再來一次');
+        if (game.state === 'ready') {
+            if (needsUnlock()) setText($('high-score'), '須付費解鎖');
+            if (needsUnlock() || phase() === 'paid') {
+                setText($('goal'), phase() === 'paid' ? '已解鎖 · 繼續開攤' : '下局須 CashLink 付費解鎖');
+                setText($('start-text'), phase() === 'paid' ? '繼續開攤' : phase() === 'pending' ? '恢復付款' : '選擇下一局');
+            }
+        }
+    }
+    function finishShift() {
+        if (game.state === 'lost') {
+            const trip = game.endless ? { id: 0, seed: game.config.seed } : tripFor(game.config);
+            if (!shift.save('lost', trip)) storageError();
+        } else if (phase() === 'active' && !shift.save('free')) storageError();
+    }
+
+    async function requestPayment(trip) {
+        // Recheck the journal after acquiring the lock, before opening checkout.
+        const request = async lock => {
+            if (!lock) {
+                status('另一個分頁正在付款。請回到該分頁完成，或關閉該分頁後重新載入。');
+                return false;
+            }
+            if (!shift.save('pending', trip)) return null;
+            paymentPanel('正在準備 CashLink 付款頁…');
+            if (!await gate.unlock()) return false;
+            checkout('');
+            return shift.save('paid', trip) ? true : null;
+        };
+        paying = true;
+        let unlocked;
+        try {
+            const locks = globalThis.navigator?.locks;
+            unlocked = locks ? await locks.request(FerryShift.KEY, { ifAvailable: true }, request) : await request(true);
+        } catch {
+            status('暫時無法確認解鎖，請保留本頁再試。');
+            unlocked = false;
+        } finally {
+            paying = false;
+        }
+        if (unlocked === null) storageError();
+        else if (!unlocked) paymentPanel();
+        return unlocked;
+    }
+
+    // Every way to begin a new shift goes through here. Resume never calls this.
+    async function start(config = game.endless ? null : game.config, recovery = null) {
+        if (paying || guide.open || settings.open || route.open || game.state === 'playing') return;
+        if (invalidSave || !shift.synced()) return storageError();
+        if (config === null ? !progress.access.endless : config.level.id > progress.access.unlocked) return;
+        if (!needsUnlock() && phase() !== 'paid') {
+            return begin(config, tripFor(config));
+        }
+        const trip = phase() === 'paid' ? shift.record.trip : recovery || tripFor(config);
+        if (phase() === 'paid') {
+            try { config = configFor(trip); }
+            catch { invalidSave = true; return storageError(); }
+        } else if (!await requestPayment(trip)) return;
+        if (payment.open) payment.close();
+        begin(config, trip);
+    }
+    function closePayment() {
+        if (paying) { gate.cancel(); return; }
+        checkout('');
+        payment.close();
+        updateFee();
+    }
+    $('payment-close').addEventListener('click', closePayment);
+    payment.addEventListener('cancel', e => { e.preventDefault(); closePayment(); });
+    function retry() {
+        if (phase() !== 'pending') return start();
+        try { return start(configFor(shift.record.trip), shift.record.trip); }
+        catch { invalidSave = true; storageError(); }
+    }
+    $('recover').addEventListener('click', retry);
+
+    function shiftHud() {
+        for (const el of orders) el.dataset.snapshot = 'new';
+        setText($('quota'), game.endless ? '0 份' : '/ $' + game.target);
+        $('earnings').title = game.endless ? '進度條代表本局已開放的料理數' : '營收進度';
+        if (!game.endless) setText($('shift-name'), game.level.port.short + ' ' + two(game.level.id));
+    }
+    function begin(config, trip) {
         clearInput();
         view.clear();
-        prev = capsize = 0;
+        prev = capsize = checkpointTime = 0;
+        restored = false;
         result = null;
-        if (endless) {
-            const seed = Math.floor(Math.random() * 4294967296);
-            game = new FerryEndless.EndlessGame(seed);
+        if (!config) {
+            game = new FerryEndless.EndlessGame(trip.seed);
             game.start();
         } else {
             progress.remember(config.signature);
             if (game.endless) game = new FerryEngine.Game(config);
             game.start(config);
         }
-        for (const el of orders) el.dataset.snapshot = 'new';
-        setText($('quota'), endless ? '0 份' : '/ $' + game.target);
-        $('earnings').title = endless ? '進度條代表本局已開放的料理數' : '營收進度';
-        if (!endless) setText($('shift-name'), game.level.port.short + ' ' + two(game.level.id));
+        shiftHud();
+        if (!shift.save('active', trip, FerryShift.snapshot(game)) || document.hidden) {
+            restored = true;
+            pause(true);
+            return;
+        }
         setText($('announce'), game.config.lesson);
         audio.play('start');
         playPort();
@@ -562,19 +702,38 @@
         }
         syncScreen();
     }
+    function restoreShift() {
+        const record = shift.record;
+        if (!record || record.phase === 'free' || invalidSave) return;
+        try {
+            const config = configFor(record.trip);
+            if (phase() === 'active') {
+                game = FerryShift.restore(config ? new FerryEngine.Game(config) : new FerryEndless.EndlessGame(record.trip.seed), record.snapshot);
+                restored = true;
+                shiftHud();
+            } else if (config) game = new FerryEngine.Game(config);
+        } catch {
+            invalidSave = true;
+        }
+    }
     function pause(auto = false) {
         if (game.state !== 'playing') return;
         game.pause();
+        const saved = checkpoint();
         music.pause();
         if (!auto) audio.play('pause');
         syncScreen();
+        if (!saved) storageError();
     }
     function resume() {
-        if (guide.open || settings.open || route.open || game.state !== 'paused') return;
+        if (payment.open || guide.open || settings.open || route.open || game.state !== 'paused') return;
+        if (!checkpoint()) return storageError();
         clearInput();
         prev = 0;
         game.resume();
-        music.resume();
+        if (restored) playPort();
+        else music.resume();
+        restored = false;
         audio.play('confirm');
         syncScreen();
     }
@@ -626,6 +785,7 @@
             game.step(dt, { dir: Number(pressed('right')) - Number(pressed('left')), pump: pressed('pump') });
             drainEvents();
             if (game.state === 'playing') {
+                if (phase() === 'active' && game.time - checkpointTime >= .5 && !checkpoint()) { pause(true); requestAnimationFrame(frame); return; }
                 refresh();
                 draw();
             } else {
@@ -644,8 +804,10 @@
     }
 
     function openShift() {
-        if (game.state === 'ready' && choices(game.level.id).length) choose(game.level.id);
-        else start();
+        if (game.state === 'ready' && (phase() === 'pending' || phase() === 'paid')) {
+            paymentPanel(phase() === 'paid' ? '本局已解鎖，繼續開攤不會再次收費。' : '可恢復原訂單，請勿重複付款。');
+        } else if (game.state === 'ready' && (choices(game.level.id).length || needsUnlock())) choose(game.level.id);
+        else retry();
     }
     function challenge() {
         if (game.state === 'ready' || game.state === 'won' && game.level.id === 5) start(null);
@@ -653,10 +815,12 @@
     $('endless').addEventListener('click', challenge);
     $('challenge').addEventListener('click', challenge);
     $('start').addEventListener('click', openShift);
-    $('retry').addEventListener('click', () => start());
+    $('retry').addEventListener('click', retry);
     $('pause').addEventListener('click', () => pause());
     $('resume').addEventListener('click', resume);
     $('home').addEventListener('click', () => {
+        if (paying || payment.open || game.state === 'playing') return;
+        if (phase() === 'active' && (!shift.synced() || !shift.save('free'))) return storageError();
         clearInput();
         view.clear();
         result = null;
@@ -668,9 +832,10 @@
         $('start').focus({ preventScroll: true });
     });
     function openDialog(dialog) {
+        if (paying || payment.open) return;
         resumeAfterDialog = game.state === 'playing';
         if (resumeAfterDialog) pause(true);
-        dialog.showModal();
+        if (!payment.open) dialog.showModal();
     }
     $('preferences').addEventListener('click', () => openDialog(settings));
     $('help').addEventListener('click', () => {
@@ -729,7 +894,7 @@
     }
     for (const name of ['pointerup','pointercancel']) window.addEventListener(name, e => release(e.pointerId));
     window.addEventListener('keydown', e => {
-        if (route.open || guide.open || settings.open || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (payment.open || paying || route.open || guide.open || settings.open || e.altKey || e.ctrlKey || e.metaKey) return;
         if (e.code === 'Escape' && machine.classList.contains('expanded')) {
             machine.classList.remove('expanded');
             syncSize();
@@ -754,7 +919,7 @@
         } else if (!e.repeat && e.code === 'KeyF') {
             e.preventDefault();
             fullscreen();
-        } else if (!e.repeat && e.code === 'KeyR' && ['won','lost'].includes(game.state)) start();
+        } else if (!e.repeat && e.code === 'KeyR' && ['won','lost'].includes(game.state)) retry();
     });
     window.addEventListener('keyup', e => release(e.code));
     function loseFocus() {
@@ -765,6 +930,11 @@
     window.addEventListener('blur', loseFocus);
     document.addEventListener('visibilitychange', () => { if (document.hidden) loseFocus(); });
     window.addEventListener('pagehide', loseFocus);
+    restoreShift();
     syncScreen();
+    if (invalidSave) storageError();
+    else if (phase() === 'pending' || phase() === 'paid') openShift();
     requestAnimationFrame(frame);
+    if (window.CashLinkArcade || document.readyState === 'complete') void gate.initialize();
+    else window.addEventListener('load', () => { void gate.initialize(); }, { once: true });
 })();

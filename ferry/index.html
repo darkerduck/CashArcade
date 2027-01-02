@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png?v=1" sizes="180x180">
     <link rel="manifest" href="../site.webmanifest?v=1">
     <link rel="stylesheet" href="../brand.css?v=2">
-    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./style.css?v=2">
 </head>
 <body>
 <main id="machine" data-state="ready" aria-label="夜市別翻船">
@@ -99,6 +99,7 @@
                 <p id="star-note"></p>
                 <p id="unlock" hidden>已開放基隆廟口與無盡模式</p>
                 <p id="save-warning" class="save-warning" hidden></p>
+                <p id="retry-note" hidden>上局失敗，換菜、換關或換模式後開攤也需解鎖一次。</p>
                 <div class="buttons">
                     <button type="button" class="gold" id="resume">繼續營業</button>
                     <button type="button" id="retry">再來一次</button>
@@ -126,6 +127,17 @@
         </button>
         <span class="pause-key"><kbd>P</kbd> 暫停</span>
     </section>
+    <dialog id="payment" aria-labelledby="payment-title" aria-describedby="payment-status">
+        <small>CashLink</small>
+        <h2 id="payment-title">失敗後再來一局</h2>
+        <p id="payment-trip"></p>
+        <p id="payment-status" role="status" aria-live="polite"></p>
+        <a id="checkout" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>手動開啟 CashLink 付款頁 ↗</a>
+        <div class="buttons">
+            <button type="button" class="gold" id="recover">恢復付款</button>
+            <button type="button" id="payment-close">稍後再試</button>
+        </div>
+    </dialog>
     <dialog id="route" aria-labelledby="route-title">
         <button type="button" class="close" id="route-close" aria-label="關閉選關">×</button>
         <div class="pier">
@@ -179,6 +191,7 @@
                 <li><b>再按一次端餐，走到客人旁送餐</b>每側會先收到同菜色最早的訂單。準時送達第 2 單起，每單加 10 元。倒數歸零會催單、斷連。補送照收餐費與品質加價，不影響新連單。</li>
                 <li><b>搬冰桶穩船</b>你和客人各重 1 份，冰桶重 2 份。兩側相差 3 份就進水。先送較重那側的客人下船，或用互動把冰桶搬到較輕側。</li>
                 <li><b>船穩了，記得抽水</b>到攤位右邊的幫浦，按住抽水。進水時只能減緩水位上升，穩住船才能排水。下雨時船身平衡也會積水。鬆手或走開就會停，積水達 100% 會翻船。</li>
+                <li><b>失敗後再來一局</b>首次開攤、過關、失敗前重開與暫停繼續免費。翻船（含無盡模式）或營收不足後，下次開攤須透過 CashLink 付費解鎖。換關或換菜也適用。價格以付款頁為準。</li>
                 <li id="campaign-rule"><b>撐到打烊就能結算</b>達到營收目標且沒翻船就過關。營收星、水位星可以分次補，只有過關才會記錄。各晚的目標可在選關或暫停時查看。</li>
                 <li id="endless-rule" hidden><b>無盡模式以單局總營收為主</b>前五位客人只點魚丸湯和阿給，第六位點烤香腸。之後新菜會進駐空攤，每局都能遇到六區的料理與事件。連續 36 秒沒送餐會引來連續船浪，送出一份餐就能阻止後續船浪。翻船才結算，五項紀錄各自取最高，暫停不計時。</li>
             </ol>
@@ -199,6 +212,9 @@
 <script src="./harbor.js"></script>
 <script src="./cast.js"></script>
 <script src="./renderer.js"></script>
-<script src="./game.js?v=1"></script>
+<script src="https://linkincash.cc/arcade/sdk/v1.js" referrerpolicy="no-referrer" async></script>
+<script src="./shift.js?v=1" defer></script>
+<script src="./payment-gate.js?v=1" defer></script>
+<script src="./game.js?v=2" defer></script>
 </body>
 </html>

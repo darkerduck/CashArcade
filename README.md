@@ -34,7 +34,7 @@ python3 -m http.server 4173 --bind 127.0.0.1
 
 - GitHub Pages 從 `main` 分支根目錄發布，公開路徑為 `/CashArcade/`；新增的 `docs/` 是文件目錄，不是 Pages 發布來源。
 - 遊戲本身沒有後端、登入、雲端同步或排行榜；最高分、偏好及支援的存檔都在目前瀏覽器。各款恢復能力不同，詳見[存檔對照](docs/STORAGE_AND_PAYMENTS.md)。
-- 貪吃蛇、打磚塊、天盾與霓虹強襲的部分重開路徑使用外部 CashLink 付款服務；霓虹飛行、霓虹甩尾與本次新增遊戲免費。付款用途是「再來一局」，沒有獎金、抽獎、代幣或可兌現獎勵。
+- 貪吃蛇、打磚塊、天盾、霓虹強襲與夜市別翻船的部分重開路徑使用外部 CashLink 付款服務；霓虹飛行與霓虹甩尾免費。夜市別翻船僅在失敗後的下一局收費，沒有獎金、抽獎、代幣或可兌現獎勵。
 - 本 repository 與 CashLink codebase 分離；此處只維護 CashArcade 的靜態檔案。
 
 <a id="brand"></a>
@@ -65,7 +65,7 @@ Logo以內建image_gen（imagegen技能）生成，採青藍／薄荷綠CA字母
 - [末班甩掛](https://darkerduck.github.io/CashArcade/express/)　看準車尾的切線，把貨車送進月台。五條自由路線、六區 30 份夜班合約與無盡接力，支援單鍵操作及免費重試。
 - [八秒共犯](https://darkerduck.github.io/CashArcade/heist/)　前一輪先引開警衛，下一輪再斷電。和四個自己合作，八秒內帶走目標。六區 30 關、90 顆星、電影回放與免費重試。
 
-- [夜市別翻船](ferry/)　在夜市船上左右跑攤，掌握烤物翻面時機，送餐賺錢，再把快淹水的船救回來。六區 30 關與無盡模式，重試免費。
+- [夜市別翻船](ferry/)　在夜市船上左右跑攤，掌握烤物翻面時機，送餐賺錢，再把快淹水的船救回來。六區 30 關與無盡模式，失敗後下一局須付費解鎖。
 
 - [霓虹甩尾](https://darkerduck.github.io/CashArcade/drift/)：三條 3D 霓虹賽道，每場 90 秒。自動油門，輕點微調、長按過彎。按住 Space／Shift 甩尾蓄能，放開衝刺。可用 `C` 切換追車與全景視角，手機支援雙拇指或滑動轉向。實體護欄、車輛耐久與兩台電腦對手；第一名且未毀車才逐道解鎖。解鎖、最快單圈、分數與連段紀錄保存在目前瀏覽器，全程免費。
 
@@ -345,11 +345,11 @@ Logo以內建image_gen（imagegen技能）生成，採青藍／薄荷綠CA字母
 
 SDK 管理訂單秘密與冪等鍵；遊戲保留本局的本機 checkpoint 與付款意圖，已解鎖存檔在分頁另有備援。付款頁連結的 fragment 含憑證，只交給玩家開啟，不送入日誌、query string 或分析服務。沒有獎金、抽獎、代幣或可兌現獎勵。純前端 gate 可以被修改，不是防作弊或具金錢獎勵遊戲的授權邊界。
 
-貪吃蛇、打磚塊、霓虹天盾與霓虹強襲的付款服務使用 `https://linkincash.cc` 的 localhost 公開預覽入口，不代表 CashLink 正式 production；正式收費上線前應確認服務可用性與付款／隱私條款。真實付款驗收需另行授權。四款遊戲的持久付款狀態與恢復限制詳見[存檔與付款](docs/STORAGE_AND_PAYMENTS.md)。
+貪吃蛇、打磚塊、霓虹天盾、霓虹強襲與夜市別翻船的付款服務使用 `https://linkincash.cc` 的 localhost 公開預覽入口，不代表 CashLink 正式 production；正式收費上線前應確認服務可用性與付款／隱私條款。真實付款驗收需另行授權。五款遊戲的持久付款狀態與恢復限制詳見[存檔與付款](docs/STORAGE_AND_PAYMENTS.md)。
 
 ## 技術
 
-CashArcade 使用 HTML、CSS、JavaScript、Canvas 與 WebGL 製作，不包含前端框架或追蹤程式。貪吃蛇、八秒共犯、星火玻璃工坊、霓虹強襲、霓虹甩尾、反應爐彈珠台與極光疾馳共用固定版 [Three.js r186](https://github.com/mrdoob/three.js/releases/tag/r186)。必要模組與 MIT 授權放在 `vendor/three-r186/`，不依賴執行期 CDN。打磚塊、貪吃蛇、霓虹天盾及霓虹強襲載入 CashLink Arcade SDK；霓虹飛行不使用付款服務。SDK 與 API 文件：<https://linkincash.cc/docs/arcade-api>。
+CashArcade 使用 HTML、CSS、JavaScript、Canvas 與 WebGL 製作，不包含前端框架或追蹤程式。貪吃蛇、八秒共犯、星火玻璃工坊、霓虹強襲、霓虹甩尾、反應爐彈珠台與極光疾馳共用固定版 [Three.js r186](https://github.com/mrdoob/three.js/releases/tag/r186)。必要模組與 MIT 授權放在 `vendor/three-r186/`，不依賴執行期 CDN。打磚塊、貪吃蛇、霓虹天盾、霓虹強襲及夜市別翻船載入 CashLink Arcade SDK；霓虹飛行不使用付款服務。SDK 與 API 文件：<https://linkincash.cc/docs/arcade-api>。
 
 打磚塊分為 `levels.js` 固定關卡資料、`engine.js` 純物理／規則、`renderer.js` Canvas 視覺、`storage.js` 驗證與遷移、`game.js` 輸入／頁面控制，付款 gate 獨立不變。執行 `node --test tests/*.test.mjs` 驗證遊戲與假 SDK；`tests/breakout-gallery.html` 提供 30 關初始／啟動後共 60 畫面、亮暗檢查、PNG 對照圖與實際 OfflineAudioContext 音訊量測，不載入付款服務。幾何通路測試逐層清除可抵達的碰撞面，另測移動門完整周期、三幕與三場首領；不是宣稱以任意自動操作即可通關。自動測試不進行真實付款。
 
@@ -394,9 +394,9 @@ Three.js 立體霓虹彈珠台，沿著青紫軌道追蹤反光鋼珠。命中�
 
 ## 夜市別翻船 / Night Market Ferry
 
-[立即遊玩](https://darkerduck.github.io/CashArcade/ferry/) · [返回大廳](https://darkerduck.github.io/CashArcade/) · 全程免費
+[立即遊玩](https://darkerduck.github.io/CashArcade/ferry/) · [返回大廳](https://darkerduck.github.io/CashArcade/) · 失敗後下一局付費
 
-每晚 90 秒，達到營收目標且撐到打烊就能前往下一晚。客人和冰桶都會影響船身平衡，先送較重那側的餐，再去右側幫浦抽水。六個港口各有兩道招牌小吃和一首原創配樂，通過淡水五晚即可挑戰無盡模式。失敗時可直接按「再來一次」。
+每晚 90 秒，達到營收目標且撐到打烊就能前往下一晚。客人和冰桶都會影響船身平衡，先送較重那側的餐，再去右側幫浦抽水。六個港口各有兩道招牌小吃和一首原創配樂，通過淡水五晚即可挑戰無盡模式。翻船或營收不足後，下次開攤須透過 CashLink 解鎖一次。首次開攤、過關後繼續、未失敗時重開與暫停後繼續都免費。
 
 在根目錄執行 `node tests/serve.mjs`，從[本機大廳](http://127.0.0.1:4173/CashArcade/)選第 18 號，或[直接開攤](http://127.0.0.1:4173/CashArcade/ferry/)。詳見[玩家指南](docs/PLAYER_GUIDE.md#夜市別翻船)、[存檔說明](docs/STORAGE_AND_PAYMENTS.md#夜市別翻船)和[第五階段驗收](docs/FERRY_STAGE5.md)。
 

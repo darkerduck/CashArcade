@@ -19,7 +19,7 @@ test('machine 18 has a local image, three tags, a Pages game link and a working 
     assert.match(body, /<h2>夜市別翻船<\/h2>/);
     assert.match(body, /src="\.\/assets\/covers\/ferry\.jpg\?v=\d+" alt="" width="1672" height="941"/);
     assert.equal([...body.matchAll(/<span>[^<]+<\/span>/g)].length, 3);
-    assert.match(body, /全程免費/);
+    assert.match(body, /失敗後付費/);
     const entry = body.match(/class="play-link" href="([^"]+)"/)[1];
     const back = read('ferry/index.html').match(/<a href="([^"]+)" class="brand" aria-label="返回 CashArcade 大廳">/)[1];
     for (const base of ['https://example.test/', 'https://example.test/CashArcade/']) {

@@ -733,3 +733,14 @@ main[data-mode=endless] #shift-name { letter-spacing: .02em; }
     #records .record span { padding-inline: 2px; }
 }
 main.reduced * { transition: none !important; animation: none !important; }
+#payment { color-scheme: dark; overflow-y: auto; touch-action: pan-y; }
+#payment h2 { font-size: clamp(21px,4vw,28px); }
+#payment-trip, #retry-note { color: var(--gold); font-weight: 700; margin-top: 9px; }
+#payment-status { font-size: 15px; line-height: 1.65; margin: 12px 0; color: #e2e8ff; }
+#checkout { color: var(--ice); text-decoration: underline; padding: 10px 0; }
+#payment .buttons { flex-wrap: wrap; }
+#payment-close { color: #eef2ff; }
+@media (max-height: 460px) {
+    #payment { padding: 12px; }
+    #payment p, #payment .buttons { margin-top: 6px; }
+}

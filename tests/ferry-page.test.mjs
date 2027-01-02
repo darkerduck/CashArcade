@@ -8,11 +8,13 @@ const read = file => readFileSync(path(file), 'utf8');
 const html = read('index.html');
 const controller = read('game.js');
 
-test('the stand-alone page loads local scripts, has labeled controls and no payment dependency', () => {
+test('the stand-alone page loads the official SDK and local gate before the controller with labeled controls', () => {
     const sources = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-    for (const src of sources) assert.ok(existsSync(path(src)), src);
+    assert.deepEqual(sources.filter(src => src.startsWith('https:')), ['https://linkincash.cc/arcade/sdk/v1.js']);
+    for (const src of sources.filter(src => src.startsWith('.'))) assert.ok(existsSync(path(src)), src);
+    assert.match(sources.at(-2), /payment-gate/);
     assert.match(sources.at(-1), /^\.\/game\.js\?v=\d+$/);
-    assert.doesNotMatch(html + controller, /cashlink|linkincash/i);
+    assert.match(html, /失敗後再來一局/);
     const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
     assert.equal(ids.length, new Set(ids).size);
     for (const [, id] of controller.matchAll(/\$\('([^']+)'\)/g)) assert.ok(ids.includes(id), id);
@@ -22,8 +24,39 @@ test('the stand-alone page loads local scripts, has labeled controls and no paym
     assert.doesNotMatch(html + controller, /減少動態|完整動態|id="motion"|casharcade-ferry-motion/);
 });
 
-// Run the real engine and controller with synthetic frames, two fingers and no storage.
-function page(storage, dishes = [], systemReduced = false) {
+const flush = () => new Promise(resolve => setImmediate(resolve));
+const KEY = 'casharcade-ferry-shift-v1';
+function memory() {
+    const map = new Map();
+    return { getItem: k => map.get(k) ?? null, setItem: (k,v) => map.set(k,v), removeItem: k => map.delete(k) };
+}
+// Keep the progress-only fixtures independent of the shift journal.
+function page(storage, dishes = [], systemReduced = false, opts = {}) {
+    const shifts = opts.storage || memory();
+    const local = {
+        getItem(k) {
+            if (k === KEY) return shifts.getItem(k);
+            if (!storage) throw Error('No progress storage');
+            return storage.getItem(k);
+        },
+        setItem(k,v) {
+            if (k === KEY) return shifts.setItem(k,v);
+            if (!storage?.setItem) throw Error('No progress storage');
+            storage.setItem(k,v);
+        },
+    };
+    const attempts = [], listeners = {};
+    const arcade = {
+        handshake: async () => opts.handshake || { origin:'https://darkerduck.github.io', unlock_description:'失敗後再來一局' },
+        on: (key, fn) => { listeners[key] = fn; },
+        unlock() {
+            return new Promise((resolve, reject) => {
+                attempts.push({resolve, reject});
+                if (!opts.manual) resolve({credit_status:'consumed'});
+            });
+        },
+        cancel() { attempts.at(-1).reject({code:'cancelled'}); },
+    };
     let frame, game, now = 100;
     const motion = { matches: systemReduced, addEventListener(_name, fn) { this.change = fn; } };
     const elements = new Map();
@@ -33,6 +66,7 @@ function page(storage, dishes = [], systemReduced = false) {
         return {
             id, dataset: {}, style: {}, textContent: '', children: [],
             setAttribute(key, value) { this[key] = value; },
+            removeAttribute(key) { delete this[key]; },
             replaceChildren(...children) { this.children = children; },
             append(...children) { this.children.push(...children); },
             close() { this.open = false; this.fire('close'); },
@@ -58,12 +92,13 @@ function page(storage, dishes = [], systemReduced = false) {
         querySelectorAll: selector => selector === '.control' ? ['left', 'right', 'act', 'pump'].map(get) : [],
     };
     const window = target();
+    window.CashLinkArcade = { create({publishableKey}) { assert.equal(publishableKey, 'clgame_71oOL8zb4zPuCUYIWFWFhsxgz3l6rngqJtngkYlkUGTA5Vyy'); return arcade; } };
     const scope = vm.createContext({
-        window, document, localStorage: storage, HTMLButtonElement: class {}, HTMLAnchorElement: class {},
+        window, document, URL, localStorage: local, sessionStorage: opts.backup, HTMLButtonElement: class {}, HTMLAnchorElement: class {},
         requestAnimationFrame: fn => { frame = fn; }, matchMedia: () => motion,
         FerryRenderer: { drawTitle() {}, create: () => ({ clear() {}, notice() {}, render(g) { game = g; } }) },
     });
-    for (const file of ['../audio.js', '../music.js', 'score.js', 'levels.js', 'engine.js', 'endless.js', 'storage.js']) {
+    for (const file of ['../audio.js', '../music.js', 'score.js', 'levels.js', 'engine.js', 'endless.js', 'storage.js', 'shift.js', 'payment-gate.js']) {
         vm.runInContext(read(file), scope);
     }
     scope.CashArcadeAudio = window.CashArcadeAudio;
@@ -82,10 +117,12 @@ function page(storage, dishes = [], systemReduced = false) {
     const click = id => get(id).fire('click', { detail: 1 });
     const down = (id, pointerId) => get(id).fire('pointerdown', { pointerId });
     const key = (code, repeat = false) => window.fire('keydown', { code, repeat, target: document.activeElement });
-    click('start');
-    if (get('route').open) click('depart');
+    if (!opts.bootOnly) {
+        click('start');
+        if (get('route').open) click('depart');
+    }
     tick(0);
-    return { window, document, motion, get game() { return game; }, get, tick, click, down, key };
+    return { window, document, motion, attempts, listeners, shifts, scope, get game() { return game; }, get, tick, click, down, key };
 }
 
 test('repeating Space does not take the soup, a second pointer can deliver while running', () => {
@@ -139,15 +176,15 @@ test('the guide freezes time, losing focus keeps it paused, and resuming clears 
     assert.equal(game.state, 'paused');
 });
 
-test('a single retry during the capsize starts a clean shift, then a quota loss can also retry', () => {
+test('a single retry during the capsize starts a clean shift, then a quota loss can also retry', async () => {
     const { game, get, tick, key, click } = page();
     key('ArrowLeft');
-    tick(19000);
+    tick(19000); await flush();
     assert.equal(game.state, 'lost');
     assert.match(get('outcome').textContent, /翻船/);
     assert.match(get('detail').textContent, /左舷過重進水.*100%/);
     assert.equal(get('end-water').textContent, '100%');
-    click('retry');
+    click('retry'); await flush();
     tick(0);
     assert.equal(game.state, 'playing');
     assert.equal(get('clock').textContent, '1:30');
@@ -155,7 +192,7 @@ test('a single retry during the capsize starts a clean shift, then a quota loss 
     assert.equal(get('machine').classList.contains('capsized'), false);
     tick(90000);
     assert.match(get('outcome').textContent, /營收/);
-    key('KeyR');
+    key('KeyR'); await flush();
     assert.equal(game.state, 'playing');
     assert.equal(game.time, 0);
     assert.equal(get('money').textContent, '$0');
@@ -183,13 +220,13 @@ test('the first region previews five nights and keeps later nights locked', () =
     assert.ok(get('save-warning').textContent);
 });
 
-test('fixture menu can change at prep, a single retry immediately keeps the selected special', () => {
+test('fixture menu can change at prep, a single retry immediately keeps the selected special', async () => {
     const mock = ['A', 'B'].map(id => ({ id, name: '試菜' + id, seconds: 2, price: 65, bonus: 0 }));
     const storage = { getItem: () => JSON.stringify({ version: 1, records: [{ clear: true }] }) };
     const { click, game, get, tick } = page(storage, mock);
     assert.equal(game.level.id, 2);
     assert.equal(game.config.signature, 'A');
-    tick(90000);
+    tick(90000); await flush();
     assert.equal(game.state, 'lost');
     assert.equal(get('change').hidden, false);
     click('change');
@@ -197,17 +234,17 @@ test('fixture menu can change at prep, a single retry immediately keeps the sele
     assert.equal(get('signature').hidden, false);
     assert.equal(get('special').value, 'A');
     get('special').value = 'B';
-    click('depart');
+    click('depart'); await flush();
     assert.equal(game.config.signature, 'B');
     assert.equal(game.config.menu.map(item => item.id).join(','), 'soup,agei,B');
     get('special').value = 'A';
     tick(0);
     tick(10000);
     assert.equal(game.customers[4].dish, 'B');
-    tick(80000);
-    click('retry');
+    tick(80000); await flush();
+    click('retry'); await flush();
     const opening = game.customers;
-    click('retry');
+    click('retry'); await flush();
     assert.equal(game.customers, opening);
     assert.equal(game.time, 0);
     assert.equal(game.state, 'playing');
@@ -217,7 +254,7 @@ test('fixture menu can change at prep, a single retry immediately keeps the sele
     click('select-night');
     assert.equal(get('special').value, 'B');
     get('special').value = 'A';
-    click('depart');
+    click('depart'); await flush();
     assert.equal(game.config.signature, 'A');
     assert.equal(game.level.id, 2);
 });
@@ -227,7 +264,7 @@ function campaignPage(clears, signature, systemReduced) {
     return page({ getItem(key) { return key === 'casharcade-ferry-v1' ? json : null; }, setItem(_key, text) { json = text; } }, [], systemReduced);
 }
 
-test('night 27 retains both local dishes through retry and an explicit sausage to soup change', () => {
+test('night 27 retains both local dishes through retry and an explicit sausage to soup change', async () => {
     const { click, game, get, tick } = campaignPage(26, 'sausage');
     const menu = () => game.config.menu.map(d => d.id).join(',');
     assert.equal(menu(), 'cactus,cake,sausage');
@@ -240,15 +277,15 @@ test('night 27 retains both local dishes through retry and an explicit sausage t
     assert.doesNotMatch(onSide('port'), /仙人掌冰/);
     assert.match(onSide('starboard'), /仙人掌冰 ×3/);
     assert.match(get('lean').textContent, /右舷偏重/);
-    tick(80000);
+    tick(80000); await flush();
     assert.equal(game.state, 'lost');
     const firstConfig = game.config;
-    click('retry');
+    click('retry'); await flush();
     assert.equal(game.config, firstConfig);
     assert.equal(game.state, 'playing');
     assert.equal(get('route').open, false);
     tick(0);
-    tick(90000);
+    tick(90000); await flush();
     click('change');
     assert.equal(get('route').open, true);
     assert.equal(get('ports').children.length, 6);
@@ -258,7 +295,7 @@ test('night 27 retains both local dishes through retry and an explicit sausage t
     assert.match(get('menu').textContent, /仙人掌冰.*黑糖糕/);
     get('special').value = 'soup';
     get('special').fire('change');
-    click('depart');
+    click('depart'); await flush();
     assert.equal(game.level.id, 27);
     assert.equal(menu(), 'cactus,cake,soup');
     assert.equal(game.target, firstConfig.level.target);
@@ -318,7 +355,7 @@ test('the fifth checkout opens a fresh endless run without passing campaign choi
     assert.equal(p.get('machine').dataset.mode, 'endless');
 });
 
-test('a held pump and double retry cannot carry input, progress, queued hazards or duplicate the receipt', () => {
+test('a held pump and double retry cannot carry input, progress, queued hazards or duplicate the receipt', async () => {
     let json = JSON.stringify({ version: 1, signature: 'sausage', records: Array(30).fill({ clear: true }) });
     let saves = 0;
     const p = page({
@@ -352,7 +389,7 @@ test('a held pump and double retry cannot carry input, progress, queued hazards 
     p.tick(0);
     assert.equal(p.game.time, 31.65);
     p.down('pump', 3);
-    p.tick(130000);
+    p.tick(130000); await flush();
     assert.equal(p.game.reason, 'flood');
     assert.equal(p.get('pump').classList.contains('pressed'), false);
     assert.equal(saves, 1);
@@ -363,9 +400,9 @@ test('a held pump and double retry cannot carry input, progress, queued hazards 
     assert.equal(p.get('next').hidden, true);
     p.tick(4000);
     assert.equal(saves, 1);
-    p.click('retry');
+    p.click('retry'); await flush();
     const run = p.game;
-    p.click('retry');
+    p.click('retry'); await flush();
     assert.equal(p.game, run);
     assert.equal(p.get('route').open, false);
     assert.equal(p.game.state, 'playing');
@@ -385,13 +422,13 @@ test('a held pump and double retry cannot carry input, progress, queued hazards 
     assert.equal(saves, 1);
     assert.deepEqual(JSON.parse(json).best, best);
     assert.ok(p.get('best-results').children.every(c => c.className !== 'record'));
-    p.key('KeyR');
+    p.key('KeyR'); await flush();
     assert.equal(p.game.state, 'playing');
     p.click('pause');
     p.click('select-night');
     assert.match(p.get('night-title').textContent, /30/);
     assert.equal(p.get('special').value, 'sausage');
-    p.click('depart');
+    p.click('depart'); await flush();
     assert.equal(p.game.level.id, 30);
     assert.equal(p.get('machine').dataset.mode, 'campaign');
     assert.equal(p.get('clock').textContent, '1:30');
@@ -535,4 +572,247 @@ test('night 30 shows the flip timer during a leak and the fireworks, including r
     assert.equal(p.game.stoves[2].flipped, true);
     p.tick(7700);
     assert.equal(p.get('forecast').textContent, '左舷煙火升空');
+});
+
+const journal = p => JSON.parse(p.shifts.getItem(KEY));
+const reload = (p, storage, opts = {}) => page(storage, [], false,
+    { storage:p.shifts, manual:true, bootOnly:true, ...opts });
+
+test('only the resolved consumed order starts a shift, even with keyboard repeats and duplicate callbacks', async () => {
+    const p = page(memory(), [], false, { manual:true });
+    await flush();
+    p.click('pause');
+    p.click('resume');
+    p.click('pause');
+    p.click('retry');
+    p.tick(0);
+    p.tick(90000);
+    assert.equal(journal(p).phase, 'lost');
+    assert.equal(p.attempts.length, 0);
+    p.key('KeyR', true);
+    assert.equal(p.attempts.length, 0);
+    p.key('KeyR');
+    p.click('retry');
+    p.key('Enter');
+    p.key('Space');
+    p.click('recover');
+    assert.equal(p.attempts.length, 1);
+    p.listeners.payment_status({credit_status:'available'});
+    p.listeners.unlocked({credit_status:'consumed'});
+    assert.equal(p.game.state, 'lost');
+    p.attempts[0].resolve({credit_status:'available'});
+    await flush();
+    assert.equal(p.game.state, 'lost');
+    p.click('payment-close');
+    p.key('Space');
+    p.attempts[1].resolve({credit_status:'consumed'});
+    await flush();
+    assert.equal(p.game.state, 'playing');
+    assert.equal(journal(p).phase, 'active');
+    p.click('pause');
+    p.key('Enter');
+    p.click('pause');
+    p.click('retry');
+    assert.equal(p.game.state, 'playing');
+    assert.equal(p.attempts.length, 2);
+});
+
+test('popup fallback only links to CashLink, and cancel or network errors retain the locked shift', async () => {
+    const p = page(memory(), [], false, { manual:true });
+    await flush();
+    p.tick(90000);
+    p.key('Enter');
+    const checkoutUrl = 'https://linkincash.cc/arcade/checkout/abc-123#order=sample';
+    p.listeners.popup_blocked({checkoutUrl});
+    p.attempts[0].reject({code:'popup_blocked', checkoutUrl});
+    await flush();
+    assert.equal(p.get('checkout').href, checkoutUrl);
+    assert.doesNotMatch(p.shifts.getItem(KEY), /order=|checkout/);
+    p.click('recover');
+    p.attempts[1].reject({code:'popup_blocked', checkoutUrl:'https://example.org/arcade/checkout/abc-123#x'});
+    await flush();
+    assert.equal(p.get('checkout').hidden, true);
+    assert.equal(p.get('checkout').href, undefined);
+    p.click('recover');
+    p.click('payment-close');
+    await flush();
+    assert.match(p.get('payment-status').textContent, /取消/);
+    p.click('recover');
+    p.attempts[3].reject(new TypeError('network'));
+    await flush();
+    assert.match(p.get('payment-status').textContent, /連線/);
+    assert.equal(journal(p).phase, 'pending');
+    assert.equal(p.game.state, 'lost');
+    p.click('payment-close');
+    p.click('home');
+    p.click('start');
+    assert.equal(p.attempts.length, 4);
+    assert.equal(p.get('payment').open, true);
+});
+
+test('a loss survives home and reload, changing mode is gated and endless resumes from the exact paid deck', async () => {
+    const progress = memory();
+    progress.setItem('casharcade-ferry-v1', JSON.stringify({version:1, signature:'soup', records:Array(5).fill({clear:true})}));
+    const p = page(progress);
+    p.tick(90000);
+    p.click('home');
+    p.click('choose');
+    p.click('route-close');
+    assert.equal(p.attempts.length, 0);
+    assert.equal(journal(p).phase, 'lost');
+    const q = reload(p, progress);
+    await flush();
+    q.click('endless');
+    assert.equal(q.attempts.length, 1);
+    assert.equal(q.game.state, 'ready');
+    const seed = journal(q).trip.seed;
+    q.attempts[0].resolve({credit_status:'consumed'});
+    await flush();
+    q.tick(0);
+    q.tick(30000);
+    q.window.fire('pagehide');
+    assert.equal(q.game.state, 'paused');
+    const r = reload(q, progress);
+    await flush();
+    assert.equal(r.game.state, 'paused');
+    assert.equal(r.game.config.seed, seed);
+    assert.equal(r.game.time, q.game.time);
+    assert.equal(r.game.current.type, 'rain');
+    assert.equal(r.game._randomState, q.game._randomState);
+    assert.equal(JSON.stringify(r.game.customers), JSON.stringify(q.game.customers));
+    assert.equal(JSON.stringify(r.game.stoves), JSON.stringify(q.game.stoves));
+    r.click('resume');
+    r.tick(0);
+    r.tick(140000);
+    assert.equal(r.game.reason, 'flood');
+    assert.equal(journal(r).phase, 'lost');
+    r.click('select-night');
+    assert.equal(r.attempts.length, 0);
+    r.get('special').value = 'agei';
+    r.click('depart');
+    assert.equal(r.attempts.length, 1);
+    assert.equal(r.game.state, 'lost');
+    const s = reload(r, progress);
+    await flush();
+    assert.equal(s.attempts.length, 0);
+    assert.equal(s.get('payment').open, true);
+    s.click('recover');
+    s.attempts[0].resolve({credit_status:'consumed'});
+    await flush();
+    assert.equal(s.game.level.id, 6);
+    assert.equal(s.game.config.signature, 'agei');
+    assert.equal(s.game.state, 'playing');
+    s.tick(0);
+    s.tick(1800);
+    s.click('pause');
+    const t = reload(s, progress);
+    assert.equal(t.game.state, 'paused');
+    assert.equal(t.game.time, s.game.time);
+    t.click('resume');
+    assert.equal(t.game.state, 'playing');
+    assert.equal(t.attempts.length, 0);
+});
+
+test('an interrupted save after consumption recovers from the session without a second unlock', async () => {
+    const backup = memory(), storage = memory(), progress = memory();
+    const write = storage.setItem;
+    const p = page(progress, [], false, { manual:true, storage, backup });
+    await flush();
+    p.tick(90000);
+    p.click('retry');
+    storage.setItem = () => { throw Error('disk full'); };
+    p.attempts[0].resolve({credit_status:'consumed'});
+    await flush();
+    assert.equal(p.game.state, 'lost');
+    assert.match(p.get('payment-status').textContent, /付款已確認/);
+    storage.setItem = write;
+    const q = reload(p, progress, { backup });
+    await flush();
+    assert.equal(q.get('recover').textContent, '繼續開攤');
+    q.click('recover');
+    assert.equal(q.game.state, 'playing');
+    assert.equal(q.attempts.length, 0);
+    assert.equal(journal(q).phase, 'active');
+});
+
+test('do not charge when another tab has updated the record, saving fails or handshake disagrees', async () => {
+    const progress = memory();
+    const p = page(progress, [], false, {manual:true});
+    p.tick(90000);
+    const stale = reload(p, progress);
+    const wrong = reload(p, progress, {handshake:{origin:'https://darkerduck.github.io', unlock_description:'unrelated'}});
+    await flush();
+    wrong.click('choose');
+    wrong.click('depart');
+    await flush();
+    assert.equal(wrong.attempts.length, 0);
+    assert.match(wrong.get('payment-status').textContent, /不符/);
+    stale.click('choose');
+    stale.click('depart');
+    assert.equal(stale.attempts.length, 0);
+    assert.match(stale.get('payment-status').textContent, /其他分頁/);
+    const q = reload(wrong, progress);
+    await flush();
+    q.shifts.setItem = () => { throw Error('storage unavailable'); };
+    q.click('recover');
+    await flush();
+    assert.equal(q.attempts.length, 0);
+    assert.match(q.get('payment-status').textContent, /保存/);
+});
+
+test('saving and restoring throughout 30 routes and a long endless voyage preserves all deliveries', () => {
+    const { FerryShift, FerryEngine, FerryLevels, FerryEndless } = page(memory(), [], false, {bootOnly:true}).scope;
+    const routes = JSON.parse(readFileSync(new URL('./ferry-replays.json', import.meta.url), 'utf8'));
+    const endless = JSON.parse(readFileSync(new URL('./ferry-endless-replay.json', import.meta.url), 'utf8'));
+    for (const run of [...routes, endless]) {
+        const config = run.id && FerryLevels.prepare(run.id, FerryLevels.recipes.find(d => d.id === run.signature));
+        const create = () => config ? new FerryEngine.Game(config) : new FerryEndless.EndlessGame(run.seed);
+        let game = create();
+        game.start();
+        for (const cmd of (run.keys || run.commands.join(' ')).split(' ')) {
+            const saved = FerryShift.snapshot(game);
+            game = FerryShift.restore(create(), saved);
+            game.resume();
+            if (/^[PLRW]\d+$/.test(cmd)) {
+                game.step(Number(cmd.slice(1)) / 120, {
+                    dir: cmd[0] === 'L' ? -1 : cmd[0] === 'R' ? 1 : 0, pump:cmd[0] === 'P',
+                });
+            } else {
+                assert.equal(game.action(), cmd);
+                game.act();
+            }
+        }
+        assert.equal(game.state, config ? 'won' : 'lost');
+        assert.equal(game.revenue, run.revenue);
+        assert.equal(game.served, run.served);
+    }
+});
+
+test('waiting for CashLink does not block free play, cancellation or resume, and reconnection requires a new click', async () => {
+    let connect;
+    const handshake = new Promise(resolve => { connect = resolve; });
+    const progress = memory();
+    const p = page(progress, [], false, { handshake });
+    p.tick(2600);
+    p.click('pause');
+    const q = reload(p, progress, { handshake });
+    assert.equal(q.game.time, 2.6);
+    q.click('resume');
+    q.tick(0);
+    q.tick(90000);
+    q.click('retry');
+    q.click('payment-close');
+    await flush();
+    assert.match(q.get('payment-status').textContent, /取消/);
+    assert.equal(q.game.state, 'lost');
+    q.click('recover');
+    connect({ origin:'https://darkerduck.github.io', unlock_description:'失敗後再來一局' });
+    await flush();
+    assert.equal(q.attempts.length, 0);
+    assert.match(q.get('payment-status').textContent, /再按一次/);
+    q.click('recover');
+    assert.equal(q.attempts.length, 1);
+    q.attempts[0].resolve({credit_status:'consumed'});
+    await flush();
+    assert.equal(q.game.state, 'playing');
 });

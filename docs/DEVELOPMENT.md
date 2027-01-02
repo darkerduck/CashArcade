@@ -280,6 +280,8 @@ globalThis.CashArcadeNeon?.apply(canvas, { theme, strength: 1 });
 | `ferry/engine.js` | 左右移動、烹調、客人、營收、船身負重與水位。翻面時機開始送出 `flip`，玩家操作成功送出 `turned` |
 | `ferry/endless.js` | 用固定種子重現無盡模式的排隊、換菜、港口與天候 |
 | `ferry/storage.js` | 驗證與合併星星、解鎖和五項個人紀錄 |
+| `ferry/shift.js` | 保存失敗、付款意圖和已解鎖狀態，恢復關卡與無盡模式的局中進度 |
+| `ferry/payment-gate.js` | 核對 CashLink 付款用途、確認解鎖及處理取消、連線失敗與彈窗阻擋 |
 | `ferry/harbor.js`、`ferry/cast.js`、`ferry/renderer.js` | 快取港景與人物姿勢，繪製爐台、翻面、抽水、煙火和進水警示 |
 | `ferry/score.js` | 依港口編號 1 至 6 選曲，每首 16 小節，由共用 `music.js` 合成 |
 | `ferry/game.js` | 大廳和遊戲介面、輸入、設定、配樂、音效與深色主題光暈 |

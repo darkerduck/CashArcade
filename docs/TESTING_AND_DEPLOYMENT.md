@@ -98,7 +98,7 @@ node --test tests/*.test.mjs
 | 共用特效與光暈 | [arcade-fx.test.mjs](../tests/arcade-fx.test.mjs)、[neon-glow.test.mjs](../tests/neon-glow.test.mjs) | 鏡頭震動／停頓／粒子／高解析畫布、18 款 2D 遊戲霓虹後製載入順序與效能降級 |
 | 全站資源／主題／文件 | [theme-default.test.mjs](../tests/theme-default.test.mjs)、[site-icons.test.mjs](../tests/site-icons.test.mjs)、[site-covers.test.mjs](../tests/site-covers.test.mjs)、[docs-consistency.test.mjs](../tests/docs-consistency.test.mjs) | 除夜市別翻船與八秒共犯外固定深色、亮色樣式保留、ICO／PNG／manifest、28 款封面規範、指南與程式一致性 |
 | 餘光登樓 | [afterglow-engine.test.mjs](../tests/afterglow-engine.test.mjs)、[afterglow-stage2.test.mjs](../tests/afterglow-stage2.test.mjs)、[afterglow-stage3.test.mjs](../tests/afterglow-stage3.test.mjs)、[afterglow-page.test.mjs](../tests/afterglow-page.test.mjs)、[afterglow-storage.test.mjs](../tests/afterglow-storage.test.mjs)、[afterglow-launch.test.mjs](../tests/afterglow-launch.test.mjs) | 光圈與招牌規則、12 關與不夜城重播、配樂和聲、夜景圖、頁面流程與焦點、存檔合併、首頁與文件一致 |
-| 夜市別翻船 | [ferry-engine.test.mjs](../tests/ferry-engine.test.mjs)、[ferry-campaign.test.mjs](../tests/ferry-campaign.test.mjs)、[ferry-stage3.test.mjs](../tests/ferry-stage3.test.mjs)、[ferry-endless.test.mjs](../tests/ferry-endless.test.mjs)、[ferry-page.test.mjs](../tests/ferry-page.test.mjs)、[ferry-launch.test.mjs](../tests/ferry-launch.test.mjs) | 30 關、90 星、換菜、無盡長局、雙指輸入、設定、煙火和翻面提示；瀏覽器驗收見[第五階段](FERRY_STAGE5.md) |
+| 夜市別翻船 | [ferry-engine.test.mjs](../tests/ferry-engine.test.mjs)、[ferry-campaign.test.mjs](../tests/ferry-campaign.test.mjs)、[ferry-stage3.test.mjs](../tests/ferry-stage3.test.mjs)、[ferry-endless.test.mjs](../tests/ferry-endless.test.mjs)、[ferry-page.test.mjs](../tests/ferry-page.test.mjs)、[ferry-launch.test.mjs](../tests/ferry-launch.test.mjs) | 30 關、90 星、換菜、無盡長局、雙指輸入、設定、煙火、翻面提示、模擬付款與局中恢復；瀏覽器驗收見[第五階段](FERRY_STAGE5.md) |
 | 鏡花六影 | [sixfold-engine.test.mjs](../tests/sixfold-engine.test.mjs)、[sixfold-stage2.test.mjs](../tests/sixfold-stage2.test.mjs)、[sixfold-storage.test.mjs](../tests/sixfold-storage.test.mjs)、[sixfold-score.test.mjs](../tests/sixfold-score.test.mjs)、[sixfold-endless.test.mjs](../tests/sixfold-endless.test.mjs)、[sixfold-coach.test.mjs](../tests/sixfold-coach.test.mjs)、[sixfold-page.test.mjs](../tests/sixfold-page.test.mjs)、[sixfold-guards.test.mjs](../tests/sixfold-guards.test.mjs)、[sixfold-launch.test.mjs](../tests/sixfold-launch.test.mjs) | 鏡像合體規則、六種雜訊與 12 關三星重播、無盡萬花與萬花圖排版、多利安倒影配樂、第 1 關互動教學（達標打勾／被撞與滿格替換／延後首雜訊）、頁面與焦點、存檔合併、防護與回歸、首頁與文件一致 |
 
 測試多使用固定時鐘、假 DOM、假 AudioContext 或假 SDK。Node 測試通過不代表真實瀏覽器能播放聲音、手機一定無溢出或真實付款成功。蛇的固定種子回放以實際方向輸入逐步通關、不依賴道具；這證明指定路線可完成，不代表所有路線與玩家操作都能過關。
@@ -149,7 +149,7 @@ node --test tests/*.test.mjs
 
 ### 夜市別翻船的本機檢查
 
-執行 `node tests/serve.mjs` 後，從[本機大廳](http://127.0.0.1:4173/CashArcade/)點第 18 號卡片，檢查 `/CashArcade/ferry/` 和返回大廳的連結。在隔離資料中用烤魷魚重播第 30 晚，檢查煙火、翻面和進水同時出現時的左右訂單。用音符鍵調整音量與主題後重載，另測喇叭鍵、暫停、切換分頁及無盡換港。完整重現步驟及限制見[第五階段驗收](FERRY_STAGE5.md)。
+執行 `node tests/serve.mjs` 後，從[本機大廳](http://127.0.0.1:4173/CashArcade/)點第 18 號卡片，檢查 `/CashArcade/ferry/` 和返回大廳的連結。在隔離資料中用烤魷魚重播第 30 晚，檢查煙火、翻面和進水同時出現時的左右訂單。用音符鍵調整音量與主題後重載，另測喇叭鍵、暫停、切換分頁及無盡換港。模擬 SDK 驗證失敗後重試、改關、切換模式、取消、斷線、阻擋彈窗及重載恢復，勿建立真實訂單。原始玩法驗收見[第五階段驗收](FERRY_STAGE5.md)。
 
 ## GitHub Pages 設定
 
